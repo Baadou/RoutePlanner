@@ -2,4 +2,4 @@ SURNAME;Name;e-mail addres;telephone
 
 Sisi;Yin;yinsisi0@gmail.com;
 Hamme;Laure;laure.hamme@etu.u-paris.fr;
-Diep:Bao Thinh;bao-thinh.diep@etu.u-paris.fr;
+Diep;Bao Thinh;bao-thinh.diep@etu.u-paris.fr;
