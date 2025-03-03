@@ -1,7 +1,7 @@
 /**
  * 
  */
-package fr.u_paris.gla.project.idfm;
+package fr.u_paris.gla.tuktuk.idfm;
 
 import java.text.MessageFormat;
 import java.util.Objects;

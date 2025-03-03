@@ -1,7 +1,7 @@
 /**
  * 
  */
-package fr.u_paris.gla.project.idfm;
+package fr.u_paris.gla.tuktuk.idfm;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -25,10 +25,23 @@ public final class TraceEntry {
     // FIXME list of lists are bad practice in direct access...
     /** @return the list of paths */
     public List<List<StopEntry>> getPaths() {
-        return Collections.unmodifiableList(paths);
+        return new ArrayList<>(paths);
     }
 
     public void addPath(List<StopEntry> path) {
         paths.add(new ArrayList<>(path));
+    }
+
+    @Override
+    public String toString(){
+        String nom= "nomTrace: "+lname+"\n";
+        String arrets="arrets :";
+        for(List<StopEntry> e:paths){
+            for(StopEntry s:e){
+                arrets+=(s+"\n");
+            }
+        }
+        return nom+arrets;
+        
     }
 }

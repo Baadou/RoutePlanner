@@ -1,7 +1,7 @@
 /**
  * 
  */
-package fr.u_paris.gla.project.idfm;
+package fr.u_paris.gla.tuktuk.idfm;
 
 import java.io.IOException;
 import java.text.MessageFormat;
@@ -16,12 +16,13 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.stream.Stream;
 
+import org.apache.commons.lang3.ObjectUtils.Null;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-import fr.u_paris.gla.project.utils.CSVTools;
-import fr.u_paris.gla.project.utils.GPS;
+import fr.u_paris.gla.tuktuk.utils.CSVTools;
+import fr.u_paris.gla.tuktuk.utils.GPS;
 
 /** Code of an extractor for the data from IDF mobilite.
  * 
@@ -42,9 +43,9 @@ public class IDFMNetworkExtractor {
     private static final int IDFM_TRACE_SHAPE_INDEX = 6;
 
     private static final int IDFM_STOPS_RID_INDEX  = 0;
-    private static final int IDFM_STOPS_NAME_INDEX = 5;
-    private static final int IDFM_STOPS_LON_INDEX  = 6;
-    private static final int IDFM_STOPS_LAT_INDEX  = 7;
+    private static final int IDFM_STOPS_NAME_INDEX = 3;
+    private static final int IDFM_STOPS_LON_INDEX  = 4;
+    private static final int IDFM_STOPS_LAT_INDEX  = 5;
 
     // Magically chosen values
     /** A number of stops on each line */
@@ -58,11 +59,13 @@ public class IDFMNetworkExtractor {
      * 
      * @param args the arguments (expected one for the destination file) */
     public static void main(String[] args) {
+        
 
-        if (args.length != 1) {
+        String destination="test.txt";
+        /*if (args.length != 1) {
             LOGGER.severe("Invalid command line. Missing target file.");
             return;
-        }
+        }*/
 
         Map<String, TraceEntry> traces = new HashMap<>();
         try {
@@ -82,14 +85,20 @@ public class IDFMNetworkExtractor {
 
         cleanTraces(traces);
 
+        for(TraceEntry t:traces.values()){
+            System.out.println(t);
+        }
+
         CSVStreamProvider provider = new CSVStreamProvider(traces.values().iterator());
 
+        
+
         try {
-            CSVTools.writeCSVToFile(args[0], Stream.iterate(provider.next(),
+            CSVTools.writeCSVToFile(/*args[0]*/destination, Stream.iterate(provider.next(),
                     t -> provider.hasNext(), t -> provider.next()));
         } catch (IOException e) {
             LOGGER.log(Level.SEVERE, e,
-                    () -> MessageFormat.format("Could not write in file {0}", args[0]));
+                    () -> MessageFormat.format("Could not write in file {0}", /*args[0]*/destination));
         }
     }
 
@@ -130,6 +139,10 @@ public class IDFMNetworkExtractor {
 
     private static void addStop(String[] line, Map<String, TraceEntry> traces,
             List<StopEntry> stops) {
+        
+        /*for (int i=0;i<line.length;i++){
+            System.out.println(line[i]);
+        }*/
         StopEntry entry = new StopEntry(line[IDFM_STOPS_NAME_INDEX],
                 Double.parseDouble(line[IDFM_STOPS_LON_INDEX]),
                 Double.parseDouble(line[IDFM_STOPS_LAT_INDEX]));
@@ -142,6 +155,7 @@ public class IDFMNetworkExtractor {
     private static void addLine(String[] line, Map<String, TraceEntry> traces) {
         TraceEntry entry = new TraceEntry(line[IDFM_TRACE_SNAME_INDEX]);
         List<List<StopEntry>> buildPaths = buildPaths(line[IDFM_TRACE_SHAPE_INDEX]);
+        //getPaths must return a  modifiable List
         entry.getPaths().addAll(buildPaths);
         if (buildPaths.isEmpty()) {
             LOGGER.severe(() -> MessageFormat.format(

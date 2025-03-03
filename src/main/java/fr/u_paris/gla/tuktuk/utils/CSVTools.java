@@ -1,7 +1,7 @@
 /**
  * 
  */
-package fr.u_paris.gla.project.utils;
+package fr.u_paris.gla.tuktuk.utils;
 
 import java.io.BufferedReader;
 import java.io.FileWriter;

@@ -1,7 +1,7 @@
 /**
  * 
  */
-package fr.u_paris.gla.project.idfm;
+package fr.u_paris.gla.tuktuk.idfm;
 
 import java.text.MessageFormat;
 import java.text.NumberFormat;
@@ -15,8 +15,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-import fr.u_paris.gla.project.io.NetworkFormat;
-import fr.u_paris.gla.project.utils.GPS;
+import fr.u_paris.gla.tuktuk.io.NetworkFormat;
+import fr.u_paris.gla.tuktuk.utils.GPS;
 
 public final class CSVStreamProvider {
     private static final NumberFormat GPS_FORMATTER            = NetworkFormat
@@ -77,10 +77,12 @@ public final class CSVStreamProvider {
     }
 
     private void skipToNextNewSegment() {
+        int i=0;
         do {
             this.start = this.currentSegmentStart.next();
             this.lineSegments.putIfAbsent(this.start, new HashSet<>());
             this.end = this.currentSegmentEnd.next();
+            System.out.println("skip to Next:"+(i++));
         } while (this.lineSegments.get(this.start).contains(this.end)
                 && this.currentSegmentEnd.hasNext());
         if (!this.lineSegments.get(this.start).contains(this.end)) {
@@ -99,7 +101,9 @@ public final class CSVStreamProvider {
                 if (!this.currentTrace.hasNext()) {
                     this.hasNext = false;
                     this.onNext = true;
+                    System.out.println("skipto");
                     return;
+
                 }
                 TraceEntry trace = this.currentTrace.next();
                 this.currentPath = trace.getPaths().iterator();
@@ -118,6 +122,7 @@ public final class CSVStreamProvider {
     public String[] next() {
         if (!this.onNext) {
             skipToNext();
+
         }
         this.onNext = false;
 
@@ -139,6 +144,7 @@ public final class CSVStreamProvider {
      * @param nextLine
      * @param i */
     private static void fillStation(StopEntry stop, String[] nextLine, int index) {
+        System.out.println(stop);
         nextLine[index] = stop.lname;
         nextLine[index + 1] = MessageFormat.format("{0}, {1}", //$NON-NLS-1$
                 GPS_FORMATTER.format(stop.latitude),

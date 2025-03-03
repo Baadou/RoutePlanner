@@ -1,4 +1,4 @@
-package fr.u_paris.gla.project;
+package fr.u_paris.gla.tuktuk;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 

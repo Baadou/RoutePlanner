@@ -1,7 +1,7 @@
 /**
  * 
  */
-package fr.u_paris.gla.project.idfm;
+package fr.u_paris.gla.tuktuk.idfm;
 
 import java.text.MessageFormat;
 import java.util.ArrayList;
@@ -10,7 +10,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 
-import fr.u_paris.gla.project.utils.GPS;
+import fr.u_paris.gla.tuktuk.utils.GPS;
 
 /** A transport stop with unidentified name and potential candidates as to their
  * real value.
