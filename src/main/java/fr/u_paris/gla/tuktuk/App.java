@@ -1,4 +1,4 @@
-package fr.u_paris.gla.project;
+package fr.u_paris.gla.tuktuk;
 
 import java.awt.Graphics2D;
 import java.awt.Image;

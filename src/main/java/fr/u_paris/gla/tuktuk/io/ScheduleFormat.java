@@ -1,11 +1,14 @@
 /**
  * 
  */
-package fr.u_paris.gla.project.io;
+package fr.u_paris.gla.tuktuk.io;
 
 import java.time.format.DateTimeFormatter;
 import java.time.format.ResolverStyle;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
+import java.util.stream.Stream;
 
 /** A tool class for the schedule format.
  * 
@@ -26,9 +29,14 @@ public final class ScheduleFormat {
      * @param representation the representation
      * @return the sequence of branching */
     public static List<Integer> getTripSequence(String representation) {
-        // TODO Read a trip sequence from a string
+        List<String>tmp=List.of(representation.split(","));
+        return tmp.stream()
+                        .map(e->Integer.valueOf(e))
+                        .toList();
+        
 
-        throw new RuntimeException("Not implemented yet");
+
+        //throw new RuntimeException("Not implemented yet");
     }
     
     public static DateTimeFormatter getTimeFormatter() {

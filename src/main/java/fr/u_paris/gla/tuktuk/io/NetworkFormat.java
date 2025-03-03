@@ -1,7 +1,7 @@
 /**
  * 
  */
-package fr.u_paris.gla.project.io;
+package fr.u_paris.gla.tuktuk.io;
 
 import java.text.NumberFormat;
 import java.time.Duration;
@@ -36,6 +36,7 @@ public final class NetworkFormat {
     private static final NumberFormat      DURATION_SECONDS_FORMATTER = NumberFormat
             .getIntegerInstance(Locale.ENGLISH);
     static {
+        // permet de preciser le nombre chiffre minimale dans la prtie entiere à afficher. 
         DURATION_SECONDS_FORMATTER.setMinimumIntegerDigits(2);
     }
     private static final Temporal ZERO = LocalTime.parse("00:00:00");
@@ -44,11 +45,13 @@ public final class NetworkFormat {
     private NetworkFormat() {
         // Tool class
     }
-
+   //Cela retourne une valeur negative
     public static Duration parseDuration(String duration) {
         LocalTime time = LocalTime.parse("00:" + duration, DURATION_FORMATTER);
         return Duration.between(time, ZERO);
     }
+
+    // format MM:SS
 
     public static String formatDuration(Duration duration) {
         return Long.toString(duration.toMinutes()) + ":"
