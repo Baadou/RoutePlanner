@@ -14,6 +14,8 @@ import java.util.Map.Entry;
 import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import java.util.stream.Collector;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.apache.commons.lang3.ObjectUtils.Null;
@@ -37,6 +39,8 @@ public class IDFMNetworkExtractor {
     private static final String TRACE_FILE_URL = "https://data.iledefrance-mobilites.fr/api/explore/v2.1/catalog/datasets/traces-des-lignes-de-transport-en-commun-idfm/exports/csv?lang=fr&timezone=Europe%2FBerlin&use_labels=true&delimiter=%3B";
     private static final String STOPS_FILE_URL = "https://data.iledefrance-mobilites.fr/api/explore/v2.1/catalog/datasets/arrets-lignes/exports/csv?lang=fr&timezone=Europe%2FBerlin&use_labels=true&delimiter=%3B";
 
+
+
     // IDF mobilite csv formats
     private static final int IDFM_TRACE_ID_INDEX    = 0;
     private static final int IDFM_TRACE_SNAME_INDEX = 1;
@@ -46,6 +50,7 @@ public class IDFMNetworkExtractor {
     private static final int IDFM_STOPS_NAME_INDEX = 3;
     private static final int IDFM_STOPS_LON_INDEX  = 4;
     private static final int IDFM_STOPS_LAT_INDEX  = 5;
+    //private static final int DFM_STOP_ROUTE_INDEX=7;
 
     // Magically chosen values
     /** A number of stops on each line */
@@ -75,6 +80,7 @@ public class IDFMNetworkExtractor {
             LOGGER.log(Level.SEVERE, "Error while reading the line paths", e);
         }
 
+      
         List<StopEntry> stops = new ArrayList<>(traces.size() * GUESS_STOPS_BY_LINE);
         try {
             CSVTools.readCSVFromURL(STOPS_FILE_URL,
@@ -85,9 +91,28 @@ public class IDFMNetworkExtractor {
 
         cleanTraces(traces);
 
-        for(TraceEntry t:traces.values()){
-            System.out.println(t);
+        /*for(TraceEntry t:traces.values()){
+            if(t.getPaths().size()>1){
+                System.out.println("nom:"+t.lname +",nbr path:"+t.getPaths().size());
+            }
+            
+        }*/
+
+        //System.out.println(traces.get("IDFM:C00898").getPaths().get(0));
+        //System.out.println(traces.get("IDFM:C00898").getPaths().get(1));
+        
+        
+       /*  for(StopEntry []t :traces.get("IDFM:C01093").getPaths() ){
+            for(StopEntry s:t){
+                System.out.println(s);
+            }
         }
+
+        */
+
+
+
+        
 
         CSVStreamProvider provider = new CSVStreamProvider(traces.values().iterator());
 
@@ -102,6 +127,12 @@ public class IDFMNetworkExtractor {
         }
     }
 
+
+
+
+    /*
+     * Move all unidentifiedStopEntry on all lignes
+     */
     private static void cleanTraces(Map<String, TraceEntry> traces) {
         Set<String> toRemove = new HashSet<>();
         for (Entry<String, TraceEntry> traceEntry : traces.entrySet()) {
@@ -118,11 +149,13 @@ public class IDFMNetworkExtractor {
         }
     }
 
-    /** @param path */
-    private static boolean cleanLine(List<List<StopEntry>> stops) {
-        for (List<StopEntry> path : stops) {
-            for (int i = 0; i < path.size(); i++) {
-                StopEntry stop = path.get(i);
+    /** @param path 
+     * Remove all unidentified stop on a line
+    */
+    private static boolean cleanLine(List<StopEntry[]> stops) {
+        for (StopEntry [] path : stops) {
+            for (int i = 0; i < path.length; i++) {
+                StopEntry stop = path[i];
                 if (!(stop instanceof UnidentifiedStopEntry)) {
                     continue;
                 }
@@ -131,7 +164,7 @@ public class IDFMNetworkExtractor {
                 if (stopResolution == null) {
                     return false;
                 }
-                path.set(i, stopResolution);
+                path[i]=stopResolution;
             }
         }
         return true;
@@ -147,6 +180,8 @@ public class IDFMNetworkExtractor {
                 Double.parseDouble(line[IDFM_STOPS_LON_INDEX]),
                 Double.parseDouble(line[IDFM_STOPS_LAT_INDEX]));
         String rid = line[IDFM_STOPS_RID_INDEX];
+        //System.out.println("Dans addSTp    "+rid);
+        // System.out.println(entry);
         traces.computeIfPresent(rid,
                 (String k, TraceEntry trace) -> addCandidate(trace, entry));
         stops.add(entry);
@@ -155,8 +190,17 @@ public class IDFMNetworkExtractor {
     private static void addLine(String[] line, Map<String, TraceEntry> traces) {
         TraceEntry entry = new TraceEntry(line[IDFM_TRACE_SNAME_INDEX]);
         List<List<StopEntry>> buildPaths = buildPaths(line[IDFM_TRACE_SHAPE_INDEX]);
-        //getPaths must return a  modifiable List
-        entry.getPaths().addAll(buildPaths);
+        
+        //System.out.println("Dans addLine "+ line[IDFM_TRACE_ID_INDEX]);
+        //getPaths must return a  modifiable List 
+        // this modified just the copie of the Paths 
+        //entry.getPaths().addAll(buildPaths);
+
+
+        for(List<StopEntry> t:buildPaths){
+            entry.addPath(t);
+        }
+
         if (buildPaths.isEmpty()) {
             LOGGER.severe(() -> MessageFormat.format(
                     "Line {0} has no provided itinerary and was ignored", entry.lname));
@@ -166,13 +210,21 @@ public class IDFMNetworkExtractor {
     }
 
     private static TraceEntry addCandidate(TraceEntry trace, StopEntry entry) {
-        for (List<StopEntry> path : trace.getPaths()) {
+        //System.out.println("Dans addCandidate");
+        //System.out.println(trace.getPaths().size());
+        for (StopEntry [] path : trace.getPaths()) {
             for (StopEntry stopEntry : path) {
-                if (stopEntry instanceof UnidentifiedStopEntry unidentified
-                        && GPS.distance(entry.latitude, entry.longitude,
-                                stopEntry.latitude,
-                                stopEntry.longitude) < QUARTER_KILOMETER) {
-                    unidentified.addCandidate(entry);
+                if ( (stopEntry instanceof UnidentifiedStopEntry unidentified) ) {
+                    //System.out.println("je suis pas definie");
+
+                    if(GPS.distance(entry.latitude, entry.longitude,
+                    stopEntry.latitude,
+                    stopEntry.longitude) < QUARTER_KILOMETER){
+                        //System.out.println("ajouter dans liste"+entry);
+                        unidentified.addCandidate(entry);
+
+                    }
+                   
                 }
             }
         }
@@ -180,6 +232,7 @@ public class IDFMNetworkExtractor {
     }
 
     private static List<List<StopEntry>> buildPaths(String pathsJSON) {
+        //System.out.println("Dans build   "+pathsJSON);
         List<List<StopEntry>> all = new ArrayList<>();
         try {
             JSONObject json = new JSONObject(pathsJSON);
@@ -192,6 +245,7 @@ public class IDFMNetworkExtractor {
 
                     StopEntry entry = new UnidentifiedStopEntry(coordinates.getDouble(0),
                             coordinates.getDouble(1));
+                            //System.out.println(entry + "coordonnée "+coordinates.getDouble(0)+"   "+ coordinates.getDouble(1));
 
                     stopsPath.add(entry);
                 }
@@ -203,6 +257,8 @@ public class IDFMNetworkExtractor {
             LOGGER.log(Level.FINE, e,
                     () -> MessageFormat.format("Invalid json element {0}", pathsJSON)); //$NON-NLS-1$
         }
+        //System.out.println("taille de path "+all.size());
+
         return all;
     }
 }

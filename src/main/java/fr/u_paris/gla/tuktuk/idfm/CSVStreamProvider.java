@@ -38,7 +38,7 @@ public final class CSVStreamProvider {
     private String[] line = new String[NetworkFormat.NUMBER_COLUMNS];
 
     private Iterator<TraceEntry>      currentTrace;
-    private Iterator<List<StopEntry>> currentPath         = Collections.emptyIterator();
+    private Iterator<StopEntry[]> currentPath         = Collections.emptyIterator();
     private Iterator<StopEntry>       currentSegmentStart = Collections.emptyIterator();
     private Iterator<StopEntry>       currentSegmentEnd   = Collections.emptyIterator();
     Map<StopEntry, Set<StopEntry>>    lineSegments        = new HashMap<>();
@@ -77,12 +77,11 @@ public final class CSVStreamProvider {
     }
 
     private void skipToNextNewSegment() {
-        int i=0;
         do {
             this.start = this.currentSegmentStart.next();
             this.lineSegments.putIfAbsent(this.start, new HashSet<>());
             this.end = this.currentSegmentEnd.next();
-            System.out.println("skip to Next:"+(i++));
+
         } while (this.lineSegments.get(this.start).contains(this.end)
                 && this.currentSegmentEnd.hasNext());
         if (!this.lineSegments.get(this.start).contains(this.end)) {
@@ -101,7 +100,7 @@ public final class CSVStreamProvider {
                 if (!this.currentTrace.hasNext()) {
                     this.hasNext = false;
                     this.onNext = true;
-                    System.out.println("skipto");
+                   // System.out.println("skipto");
                     return;
 
                 }
@@ -110,11 +109,11 @@ public final class CSVStreamProvider {
                 this.line[NetworkFormat.LINE_INDEX] = trace.lname;
                 this.lineSegments.clear();
             }
-            List<StopEntry> path = this.currentPath.next();
-            this.currentSegmentEnd = path.iterator();
+            StopEntry []path = this.currentPath.next();
+            this.currentSegmentEnd = Arrays.asList(path).iterator();
             if (this.currentSegmentEnd.hasNext()) {
                 this.currentSegmentEnd.next();
-                this.currentSegmentStart = path.iterator();
+                this.currentSegmentStart = Arrays.asList(path).iterator();
             }
         } while (currentSegmentStart == null);
     }
@@ -144,7 +143,7 @@ public final class CSVStreamProvider {
      * @param nextLine
      * @param i */
     private static void fillStation(StopEntry stop, String[] nextLine, int index) {
-        System.out.println(stop);
+        //System.out.println(stop);
         nextLine[index] = stop.lname;
         nextLine[index + 1] = MessageFormat.format("{0}, {1}", //$NON-NLS-1$
                 GPS_FORMATTER.format(stop.latitude),

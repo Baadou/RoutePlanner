@@ -1,8 +1,15 @@
 # Maven
 target/
-notes/
+
 
 # Eclipse
 .settings/
 .project
 .classpath
+
+
+#perso
+
+test.txt
+notes/
+
