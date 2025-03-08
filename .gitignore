@@ -6,3 +6,6 @@ notes/
 .settings/
 .project
 .classpath
+
+# Visual Studio Code
+.vscode/
