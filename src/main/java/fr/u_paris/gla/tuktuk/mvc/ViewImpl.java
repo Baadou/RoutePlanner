@@ -3,7 +3,6 @@ package fr.u_paris.gla.tuktuk.mvc;
 import java.awt.Component;
 import java.awt.Container;
 import java.beans.PropertyChangeEvent;
-import java.util.function.Consumer;
 
 import javax.swing.Box;
 import javax.swing.JButton;
@@ -56,6 +55,7 @@ public final class ViewImpl implements View {
         frame.setVisible(true);
     }
 
+    @Override
     public void propertyChange(PropertyChangeEvent evt) {
         if (evt.getPropertyName().equals(Controller.PATH_PROPERTY)) {
             if (evt.getNewValue() instanceof Path p)
@@ -67,10 +67,15 @@ public final class ViewImpl implements View {
         frame.pack();
     }
 
+    /**
+     * Register a SubmitHandler to handle the submit action
+     *
+     * @param handler The SubmitHandler to be added
+     */
     public void onSubmit(SubmitHandler handler) {
         submitButton.addActionListener(e -> {
-                handler.handleSubmit(startInput.getText(), endInput.getText());
-            });
+            handler.handleSubmit(startInput.getText(), endInput.getText());
+        });
     }
 
     private void setPath(Path path) {
