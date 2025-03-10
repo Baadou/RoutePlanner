@@ -63,14 +63,17 @@ public class IDFMNetworkExtractor {
      * defined by this application.
      * 
      * @param args the arguments (expected one for the destination file) */
-    public static void main(String[] args) {
-        
 
-        String destination="test.txt";
-        /*if (args.length != 1) {
-            LOGGER.severe("Invalid command line. Missing target file.");
-            return;
-        }*/
+
+
+
+    /**
+     *  Reads files and extracts trace entries indexed by their traceID.
+     *  @param destination , filename where all line data will be saved
+     *  @return traces A Map<String,TraceEntry> where each trace is indexed by its traceID 
+     * 
+     */
+    public Map<String,TraceEntry> extractIDFM(String destination){
 
         Map<String, TraceEntry> traces = new HashMap<>();
         try {
@@ -90,30 +93,7 @@ public class IDFMNetworkExtractor {
         }
 
         cleanTraces(traces);
-
         
-
-                //System.out.println("nom:"+t.lname +",nbr path:"+t.getPaths().size());
-                
-            for(List<StopEntry> l: traces.get("IDFM:C00898").getPaths()){
-                System.out.println(l);
-            }
-            
-        
-
-        //System.out.println(traces.get("IDFM:C00898").getPaths().get(0));
-        //System.out.println(traces.get("IDFM:C00898").getPaths().get(1));
-        
-        
-       /*  for(StopEntry []t :traces.get("IDFM:C01093").getPaths() ){
-            for(StopEntry s:t){
-                System.out.println(s);
-            }
-        }
-
-        */
-
-
 
         
 
@@ -128,13 +108,19 @@ public class IDFMNetworkExtractor {
             LOGGER.log(Level.SEVERE, e,
                     () -> MessageFormat.format("Could not write in file {0}", /*args[0]*/destination));
         }
+
+        return traces;
+
     }
+  
 
 
 
 
-    /*
-     * Move all unidentifiedStopEntry on all lignes
+    /**
+     * Remove all unidentified stop entries from all lines
+     * @param traces A Map where each trace entries is indexed by it traceID
+     * @param void
      */
     private static void cleanTraces(Map<String, TraceEntry> traces) {
         Set<String> toRemove = new HashSet<>();
@@ -152,8 +138,11 @@ public class IDFMNetworkExtractor {
         }
     }
 
-    /** @param path 
-     * Remove all unidentified stop on a line
+    /** 
+     * Remove all unidentified stop from  a line
+     * @param stops a List<List<StopEntry>> , paths of a lines 
+     * @return true if all unidentified stop are remove from the line
+     * else false
     */
     private static boolean cleanLine(List<List<StopEntry>> stops) {
         for (List<StopEntry>  path : stops) {
@@ -173,18 +162,23 @@ public class IDFMNetworkExtractor {
         return true;
     }
 
+    /**
+     *  Add a stop to stop list and to the candidate list of all unidentified stop in each trace entry
+     * @param line , a line of CSV data
+     * @param traces , all trace entries of the idfm Network
+     * @param stops, a list of all known stops
+     * @return void
+     */
+
     private static void addStop(String[] line, Map<String, TraceEntry> traces,
             List<StopEntry> stops) {
         
-        /*for (int i=0;i<line.length;i++){
-            System.out.println(line[i]);
-        }*/
+       
         StopEntry entry = new StopEntry(line[IDFM_STOPS_NAME_INDEX],
                 Double.parseDouble(line[IDFM_STOPS_LON_INDEX]),
                 Double.parseDouble(line[IDFM_STOPS_LAT_INDEX]));
         String rid = line[IDFM_STOPS_RID_INDEX];
-        //System.out.println("Dans addSTp    "+rid);
-        // System.out.println(entry);
+        
         traces.computeIfPresent(rid,
                 (String k, TraceEntry trace) -> addCandidate(trace, entry));
         stops.add(entry);
@@ -193,12 +187,7 @@ public class IDFMNetworkExtractor {
     private static void addLine(String[] line, Map<String, TraceEntry> traces) {
         TraceEntry entry = new TraceEntry(line[IDFM_TRACE_SNAME_INDEX]);
         List<List<StopEntry>> buildPaths = buildPaths(line[IDFM_TRACE_SHAPE_INDEX]);
-        
-        //System.out.println("Dans addLine "+ line[IDFM_TRACE_ID_INDEX]);
-        //getPaths must return a  modifiable List 
-        // this modified just the copie of the Paths 
-        //entry.getPaths().addAll(buildPaths);
-
+       
 
         for(List<StopEntry> t:buildPaths){
             entry.addPath(t);
@@ -211,6 +200,15 @@ public class IDFMNetworkExtractor {
             traces.put(line[IDFM_TRACE_ID_INDEX], entry);
         }
     }
+    
+
+    /**
+     * add a stop to list candidate of each unidentified stop in each paths of the line trace
+     * @param trace line 
+     * @param entry a stop
+     * @return modified trace
+     * 
+     */
 
     private static TraceEntry addCandidate(TraceEntry trace, StopEntry entry) {
         //System.out.println("Dans addCandidate");
@@ -233,6 +231,14 @@ public class IDFMNetworkExtractor {
         }
         return trace;
     }
+
+
+    /**
+     * 
+     * @param pathsJSON
+     * @return
+     * 
+     */
 
     private static List<List<StopEntry>> buildPaths(String pathsJSON) {
         //System.out.println("Dans build   "+pathsJSON);
