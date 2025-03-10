@@ -6,6 +6,7 @@ import java.util.concurrent.Executors;
 /** An application controller following the MVC pattern */
 public final class Controller {
     public static final String PATH_PROPERTY = "path";
+    public static final String LOADING_PROPERTY = "loading";
 
     public Controller(View view, Model model) {
         model.addPropertyChangeListener(view);
