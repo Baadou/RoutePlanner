@@ -38,7 +38,7 @@ public final class CSVStreamProvider {
     private String[] line = new String[NetworkFormat.NUMBER_COLUMNS];
 
     private Iterator<TraceEntry>      currentTrace;
-    private Iterator<StopEntry[]> currentPath         = Collections.emptyIterator();
+    private Iterator<List<StopEntry>> currentPath         = Collections.emptyIterator();
     private Iterator<StopEntry>       currentSegmentStart = Collections.emptyIterator();
     private Iterator<StopEntry>       currentSegmentEnd   = Collections.emptyIterator();
     Map<StopEntry, Set<StopEntry>>    lineSegments        = new HashMap<>();
@@ -109,11 +109,11 @@ public final class CSVStreamProvider {
                 this.line[NetworkFormat.LINE_INDEX] = trace.lname;
                 this.lineSegments.clear();
             }
-            StopEntry []path = this.currentPath.next();
-            this.currentSegmentEnd = Arrays.asList(path).iterator();
+            List<StopEntry> path = this.currentPath.next();
+            this.currentSegmentEnd = path.iterator();
             if (this.currentSegmentEnd.hasNext()) {
                 this.currentSegmentEnd.next();
-                this.currentSegmentStart = Arrays.asList(path).iterator();
+                this.currentSegmentStart = path.iterator();
             }
         } while (currentSegmentStart == null);
     }
@@ -143,7 +143,6 @@ public final class CSVStreamProvider {
      * @param nextLine
      * @param i */
     private static void fillStation(StopEntry stop, String[] nextLine, int index) {
-        //System.out.println(stop);
         nextLine[index] = stop.lname;
         nextLine[index + 1] = MessageFormat.format("{0}, {1}", //$NON-NLS-1$
                 GPS_FORMATTER.format(stop.latitude),

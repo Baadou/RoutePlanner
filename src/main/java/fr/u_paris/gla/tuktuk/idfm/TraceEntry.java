@@ -28,10 +28,17 @@ public final class TraceEntry {
     /** @return the list of paths */
 
     /* note Map ??? pour plutard remplir l'horaire */
+    /* 
     public List<StopEntry[]> getPaths() {
         return paths.stream()
                     .map(path->path.toArray(new StopEntry[path.size()]))
                     .collect(Collectors.toList());
+       
+            
+    }*/
+
+    public List<List<StopEntry>> getPaths() {
+        return new ArrayList<>(paths);
        
             
     }

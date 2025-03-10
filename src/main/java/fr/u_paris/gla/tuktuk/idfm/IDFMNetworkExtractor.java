@@ -18,7 +18,7 @@ import java.util.stream.Collector;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import org.apache.commons.lang3.ObjectUtils.Null;
+//import org.apache.commons.lang3.ObjectUtils.Null;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -91,12 +91,15 @@ public class IDFMNetworkExtractor {
 
         cleanTraces(traces);
 
-        /*for(TraceEntry t:traces.values()){
-            if(t.getPaths().size()>1){
-                System.out.println("nom:"+t.lname +",nbr path:"+t.getPaths().size());
+        
+
+                //System.out.println("nom:"+t.lname +",nbr path:"+t.getPaths().size());
+                
+            for(List<StopEntry> l: traces.get("IDFM:C00898").getPaths()){
+                System.out.println(l);
             }
             
-        }*/
+        
 
         //System.out.println(traces.get("IDFM:C00898").getPaths().get(0));
         //System.out.println(traces.get("IDFM:C00898").getPaths().get(1));
@@ -152,10 +155,10 @@ public class IDFMNetworkExtractor {
     /** @param path 
      * Remove all unidentified stop on a line
     */
-    private static boolean cleanLine(List<StopEntry[]> stops) {
-        for (StopEntry [] path : stops) {
-            for (int i = 0; i < path.length; i++) {
-                StopEntry stop = path[i];
+    private static boolean cleanLine(List<List<StopEntry>> stops) {
+        for (List<StopEntry>  path : stops) {
+            for (int i = 0; i < path.size(); i++) {
+                StopEntry stop = path.get(i);
                 if (!(stop instanceof UnidentifiedStopEntry)) {
                     continue;
                 }
@@ -164,7 +167,7 @@ public class IDFMNetworkExtractor {
                 if (stopResolution == null) {
                     return false;
                 }
-                path[i]=stopResolution;
+                path.set(i, stopResolution);
             }
         }
         return true;
@@ -212,7 +215,7 @@ public class IDFMNetworkExtractor {
     private static TraceEntry addCandidate(TraceEntry trace, StopEntry entry) {
         //System.out.println("Dans addCandidate");
         //System.out.println(trace.getPaths().size());
-        for (StopEntry [] path : trace.getPaths()) {
+        for (List<StopEntry> path : trace.getPaths()) {
             for (StopEntry stopEntry : path) {
                 if ( (stopEntry instanceof UnidentifiedStopEntry unidentified) ) {
                     //System.out.println("je suis pas definie");
