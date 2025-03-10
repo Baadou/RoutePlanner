@@ -1,16 +1,21 @@
 package fr.u_paris.gla.tuktuk.mvc;
 
+import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Container;
+import java.awt.GridLayout;
 import java.beans.PropertyChangeEvent;
 
+import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JPanel;
 import javax.swing.JSplitPane;
 import javax.swing.JTextField;
+import javax.swing.border.Border;
 
 import fr.u_paris.gla.tuktuk.idfm.StopEntry;
 
@@ -24,6 +29,8 @@ public final class ViewImpl implements View {
 
     private Container pathPanel;
     private Component path;
+
+    private Container loadingPanel;
 
     public ViewImpl() {
         formPanel = Box.createVerticalBox();
@@ -42,13 +49,21 @@ public final class ViewImpl implements View {
         pathPanel = Box.createVerticalBox();
         setPath(null);
 
+        loadingPanel = new JPanel();
+        loadingPanel.add(new JLabel("chargement"));
+        setLoading(false);
+
+        var rightPanel = new JPanel();
+        rightPanel.add(pathPanel);
+        rightPanel.add(loadingPanel);
+
         frame = new JFrame();
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
-        var framePane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, formPanel, pathPanel);
+        var framePane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, formPanel, rightPanel);
         framePane.setResizeWeight(0.5);
         frame.setContentPane(framePane);
-        frame.setResizable(true);
+        frame.setResizable(false);
 
         frame.pack();
         frame.setSize(640, 480);
@@ -60,11 +75,13 @@ public final class ViewImpl implements View {
         if (evt.getPropertyName().equals(Controller.PATH_PROPERTY)) {
             if (evt.getNewValue() instanceof Path p)
                 setPath(p);
+        } else if (evt.getPropertyName().equals(Controller.LOADING_PROPERTY)) {
+            if (evt.getNewValue() instanceof Boolean p)
+                setLoading(p);
         }
 
         frame.revalidate();
         frame.repaint();
-        frame.pack();
     }
 
     /**
@@ -88,9 +105,6 @@ public final class ViewImpl implements View {
         this.path = container;
 
         if (path == null) {
-            var label = new JLabel("/");
-            label.setAlignmentX(JComponent.CENTER_ALIGNMENT);
-            container.add(label);
             return;
         }
 
@@ -99,5 +113,10 @@ public final class ViewImpl implements View {
             label.setAlignmentX(JComponent.CENTER_ALIGNMENT);
             container.add(label);
         }
+    }
+
+    private void setLoading(boolean loading) {
+        loadingPanel.setVisible(loading);
+        pathPanel.setVisible(!loading);
     }
 }

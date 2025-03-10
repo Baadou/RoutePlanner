@@ -10,6 +10,7 @@ import fr.u_paris.gla.tuktuk.idfm.StopEntry;
 /** An application model following the MVC pattern */
 public final class Model {
     private Path path;
+    private boolean loading;
 
     private PropertyChangeSupport support;
 
@@ -44,12 +45,17 @@ public final class Model {
         this.path = path;
     }
 
+    private void setLoading(boolean loading) {
+        support.firePropertyChange(Controller.LOADING_PROPERTY, this.loading, loading);
+        this.loading = loading;
+    }
+
     /**
      * Update the current path.
      * The change is broadcasted to the listener list
      */
     public void updatePath(String start, String end) {
-        setPath(null);
+        setLoading(true);
         // TODO: use the actual path finder once it exists
         // simulating a long process
         try {
@@ -61,5 +67,6 @@ public final class Model {
                 new StopEntry("def", 222, 222),
                 new StopEntry("hij", 333, 333),
                 new StopEntry(end, 444, 444))));
+        setLoading(false);
     }
 }
