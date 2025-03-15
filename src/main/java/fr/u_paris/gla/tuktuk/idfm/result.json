@@ -1,0 +1,22 @@
+{
+    "type":"FeatureCollection",
+    "bbox":[2.37835,48.827074,2.379719,48.829348],
+    "features":[
+        {
+            "bbox":[2.37835,48.827074,2.379719,48.829348],
+            "type":"Feature",
+            "properties":{"segments":[{"distance":365.4,"duration":263.0,"steps":[{"distance":49.6,"duration":35.7,"type":11,"instruction":"Head southeast","name":"-","way_points":[0,1]},{"distance":3.3,"duration":2.4,"type":5,"instruction":"Turn slight right","name":"-","way_points":[1,2]},{"distance":72.7,"duration":52.4,"type":1,"instruction":"Turn right","name":"-","way_points":[2,3]},{"distance":11.7,"duration":8.4,"type":0,"instruction":"Turn left","name":"-","way_points":[3,7]},{"distance":54.3,"duration":39.1,"type":5,"instruction":"Turn slight right","name":"-","way_points":[7,9]},{"distance":11.5,"duration":8.3,"type":1,"instruction":"Turn right","name":"-","way_points":[9,12]},{"distance":8.8,"duration":6.3,"type":0,"instruction":"Turn left","name":"-","way_points":[12,14]},{"distance":7.8,"duration":5.6,"type":0,"instruction":"Turn left","name":"-","way_points":[14,15]},{"distance":11.7,"duration":8.4,"type":1,"instruction":"Turn right","name":"-","way_points":[15,19]},{"distance":10.7,"duration":7.7,"type":1,"instruction":"Turn right","name":"-","way_points":[19,21]},{"distance":65.6,"duration":47.2,"type":1,"instruction":"Turn right","name":"-","way_points":[21,23]},{"distance":57.7,"duration":41.6,"type":0,"instruction":"Turn left onto Rue Jeanne Chauvin","name":"Rue Jeanne Chauvin","way_points":[23,24]},{"distance":0.0,"duration":0.0,"type":10,"instruction":"Arrive at Rue Jeanne Chauvin, straight ahead","name":"-","way_points":[24,24]}]}],"way_points":[0,24],
+                "summary":{"distance":365.4,"duration":263.0}
+            },
+            "geometry":{"coordinates":[[2.379354,48.829348],[2.379719,48.828973],[2.379713,48.828943],[2.378873,48.828594],[2.378884,48.828582],[2.378916,48.828551],[2.378946,48.82852],[2.378961,48.828507],[2.378964,48.828444],[2.379305,48.828083],[2.379281,48.828073],[2.379218,48.828047],[2.379171,48.828028],[2.379199,48.827995],[2.379177,48.827956],[2.379233,48.827896],[2.37921,48.827884],[2.379187,48.827862],[2.379193,48.82783],[2.379213,48.827807],[2.379114,48.827766],[2.379089,48.827757],[2.379052,48.827797],[2.37835,48.827512],[2.378774,48.827074]],
+            "type":"LineString"}
+        }
+    ],
+    "metadata":{
+        "attribution":"openrouteservice.org | OpenStreetMap contributors",
+        "service":"routing",
+        "timestamp":1742057887493,
+        "query":{"coordinates":[[2.3791547,48.8292637],[2.3787655,48.827071]],"profile":"foot-walking","profileName":"foot-walking","format":"json"},
+        "engine":{"version":"9.0.0","build_date":"2025-01-27T14:56:02Z","graph_date":"2025-01-27T09:22:38Z"}
+    }
+}
