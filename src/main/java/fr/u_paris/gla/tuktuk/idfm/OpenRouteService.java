@@ -5,6 +5,7 @@ import javax.ws.rs.client.ClientBuilder;
 import javax.ws.rs.client.Entity;
 import javax.ws.rs.core.Response;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
@@ -33,7 +34,11 @@ public class OpenRouteService {
         System.out.println("");
         String responseString = response.readEntity(String.class);
         System.out.println("body:" + responseString);
-        //JsonObject json = JsonParser.parseString(responseString).getAsJsonObject();
-        System.out.println(JsonParser.parseString(responseString).getAsJsonObject().getAsJsonObject("features").getAsJsonObject("properties").getAsJsonObject("summary").getAsString());
+        JsonObject json = JsonParser.parseString(responseString).getAsJsonObject();
+        JsonObject features = json.get("features").getAsJsonArray().get(0).getAsJsonObject();
+        JsonObject properties = features.get("properties").getAsJsonObject();
+        JsonObject summary = properties.get("summary").getAsJsonObject();
+        String distance = summary.get("distance").getAsString();
+        System.out.println(distance);
     }
 }
