@@ -164,7 +164,7 @@ public final class CSVStreamProvider {
      * 
      * @param distance the distance (in km)
      * @return the duration of the trip (in hours) */
-    private static double distanceToTime(double distance) {
+    public static double distanceToTime(double distance) {
         return Math.max(0, distance - TWO_ACCELERATION_DISTANCE) / MAX_SPEED
                 + Math.pow(Math.min(distance, TWO_ACCELERATION_DISTANCE) / MAX_SPEED, 2);
     }

@@ -3,9 +3,14 @@
  */
 package fr.u_paris.gla.tuktuk.idfm;
 
+import java.math.BigDecimal;
 import java.text.MessageFormat;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.Objects;
+
+import fr.u_paris.gla.tuktuk.utils.GPS;
 
 /** A transport stop data.
  * 
@@ -15,7 +20,13 @@ public class StopEntry implements Comparable<StopEntry> {
     public final double longitude;
     public final double latitude;
 
-    private LocalDateTime departTime;
+    private LocalDateTime departTime=null;
+    private LocalDateTime firsTime=null;
+    private LocalDateTime finDateTime=null;
+
+    private StopEntry precStop=null;
+
+    private int frequence=0;
     
 
     /** Create the stop
@@ -71,5 +82,40 @@ public class StopEntry implements Comparable<StopEntry> {
                 .doubleToLongBits(other.latitude) && Objects.equals(lname, other.lname)
                 && Double.doubleToLongBits(longitude) == Double
                         .doubleToLongBits(other.longitude);
+    }
+
+    public void setTime(LocalDateTime t,LocalDateTime end,int freq){
+        this.frequence=freq;
+        firsTime=t;
+        departTime=t;
+        finDateTime=end;
+    }
+
+    public LocalDateTime getTime(){
+        if(precStop==null){
+            while(departTime.isAfter(LocalDateTime.now())){
+                LocalDateTime temp=departTime.plusMinutes(frequence);
+                if(temp.isAfter(finDateTime)){
+                    firsTime=firsTime.plusDays(1);
+                    finDateTime=finDateTime.plusDays(1);
+                    departTime=firsTime;
+                    
+                }
+            }
+        }else{
+
+            if(departTime==null || departTime.isAfter(LocalDateTime.now())){
+
+                double distance=GPS.distance(precStop.latitude, precStop.longitude, this.latitude, this.longitude);
+                long duration=(long) (Math.ceil(CSVStreamProvider.distanceToTime(distance)* 3600));
+                departTime=precStop.getTime().plusSeconds(duration);
+            
+            }
+
+        }
+
+        return departTime;
+        
+        
     }
 }

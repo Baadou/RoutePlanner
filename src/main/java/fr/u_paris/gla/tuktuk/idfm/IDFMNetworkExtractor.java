@@ -14,8 +14,6 @@ import java.util.Map.Entry;
 import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import java.util.stream.Collector;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 //import org.apache.commons.lang3.ObjectUtils.Null;
@@ -45,6 +43,7 @@ public class IDFMNetworkExtractor {
     private static final int IDFM_TRACE_ID_INDEX    = 0;
     private static final int IDFM_TRACE_SNAME_INDEX = 1;
     private static final int IDFM_TRACE_SHAPE_INDEX = 6;
+    private static final int IDFM_TRACE_TYPE=3;
 
     private static final int IDFM_STOPS_RID_INDEX  = 0;
     private static final int IDFM_STOPS_NAME_INDEX = 3;
@@ -73,7 +72,11 @@ public class IDFMNetworkExtractor {
      *  @return traces A Map<String,TraceEntry> where each trace is indexed by its traceID 
      * 
      */
-    public Map<String,TraceEntry> extractIDFM(String destination){
+   // public Map<String,TraceEntry> extractIDFM(String destination){
+
+   public static void main(String []args){
+        String destination ="test.txt";
+   
 
         Map<String, TraceEntry> traces = new HashMap<>();
         try {
@@ -102,14 +105,14 @@ public class IDFMNetworkExtractor {
         
 
         try {
-            CSVTools.writeCSVToFile(/*args[0]*/destination, Stream.iterate(provider.next(),
+            CSVTools.writeCSVToFile(destination, Stream.iterate(provider.next(),
                     t -> provider.hasNext(), t -> provider.next()));
         } catch (IOException e) {
             LOGGER.log(Level.SEVERE, e,
-                    () -> MessageFormat.format("Could not write in file {0}", /*args[0]*/destination));
+                    () -> MessageFormat.format("Could not write in file {0}", destination));
         }
 
-        return traces;
+        //return traces;
 
     }
   
@@ -163,7 +166,7 @@ public class IDFMNetworkExtractor {
     }
 
     /**
-     *  Add a stop to stop list and to the candidate list of all unidentified stop in each trace entry
+     *  Add a stop to stop list and to the candidate list of all unidentified stop in each trace entry if there coordination is close
      * @param line , a line of CSV data
      * @param traces , all trace entries of the idfm Network
      * @param stops, a list of all known stops
@@ -185,7 +188,7 @@ public class IDFMNetworkExtractor {
     }
 
     private static void addLine(String[] line, Map<String, TraceEntry> traces) {
-        TraceEntry entry = new TraceEntry(line[IDFM_TRACE_SNAME_INDEX]);
+        TraceEntry entry = new TraceEntry(line[IDFM_TRACE_SNAME_INDEX],line[IDFM_TRACE_TYPE]);
         List<List<StopEntry>> buildPaths = buildPaths(line[IDFM_TRACE_SHAPE_INDEX]);
        
 
@@ -211,21 +214,16 @@ public class IDFMNetworkExtractor {
      */
 
     private static TraceEntry addCandidate(TraceEntry trace, StopEntry entry) {
-        //System.out.println("Dans addCandidate");
-        //System.out.println(trace.getPaths().size());
         for (List<StopEntry> path : trace.getPaths()) {
             for (StopEntry stopEntry : path) {
                 if ( (stopEntry instanceof UnidentifiedStopEntry unidentified) ) {
-                    //System.out.println("je suis pas definie");
 
                     if(GPS.distance(entry.latitude, entry.longitude,
                     stopEntry.latitude,
                     stopEntry.longitude) < QUARTER_KILOMETER){
-                        //System.out.println("ajouter dans liste"+entry);
                         unidentified.addCandidate(entry);
 
                     }
-                   
                 }
             }
         }
@@ -241,7 +239,6 @@ public class IDFMNetworkExtractor {
      */
 
     private static List<List<StopEntry>> buildPaths(String pathsJSON) {
-        //System.out.println("Dans build   "+pathsJSON);
         List<List<StopEntry>> all = new ArrayList<>();
         try {
             JSONObject json = new JSONObject(pathsJSON);
@@ -254,7 +251,6 @@ public class IDFMNetworkExtractor {
 
                     StopEntry entry = new UnidentifiedStopEntry(coordinates.getDouble(0),
                             coordinates.getDouble(1));
-                            //System.out.println(entry + "coordonnée "+coordinates.getDouble(0)+"   "+ coordinates.getDouble(1));
 
                     stopsPath.add(entry);
                 }
@@ -266,7 +262,6 @@ public class IDFMNetworkExtractor {
             LOGGER.log(Level.FINE, e,
                     () -> MessageFormat.format("Invalid json element {0}", pathsJSON)); //$NON-NLS-1$
         }
-        //System.out.println("taille de path "+all.size());
 
         return all;
     }
