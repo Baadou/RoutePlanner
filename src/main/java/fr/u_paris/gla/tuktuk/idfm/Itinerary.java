@@ -64,21 +64,6 @@ public class Itinerary {
         }
     }
 
-    // fonction cherchant tout les itinéraires possibles entre deux stations
-    public List<List<StopEntry>> getAllItinary (StopEntry departure, StopEntry destination){
-        // liste de tous les itinéraires possibles
-        List <List<StopEntry>> allItinary = new ArrayList<>();
-        // liste de l'itinéraire actuel
-        LinkedList <StopEntry> currentItinary = new LinkedList<>();
-        // pour éviter de passer par les mêmes stations plusieurs fois
-        // Set <StopEntry> visited = new HashSet <> ();
-        // fonction de recherche en profondeur pour trouver tout les itinéraires
-        // dfs(departure, destination, visited, currentItinary, allItinary);
-        return allItinary;
-    }
-
-  
-
     public void parseFile (String file, String station) {
         try (BufferedReader br = new BufferedReader(new FileReader(file))) {
             String line;
@@ -167,7 +152,6 @@ public class Itinerary {
                 for (Edge edge : edges) {
                     StopEntry neighbor = edge.destination;
                     float alt = distances.get(current) + edge.weight; // ou pour le temps : edge.minute * 60 + edge.second
-                    System.out.println(neighbor.lname);
                     if(distances.get(neighbor) != null) {
                         if (alt < distances.get(neighbor)) {
                             distances.put(neighbor, alt);
@@ -259,6 +243,6 @@ public class Itinerary {
         graph.parseFile("src/main/java/fr/u_paris/gla/tuktuk/idfm/test.txt", "");
         //graph.printAdjacencyList();
     
-        graph.printItinerary("Les Sablons", "Charles de Gaulle - Etoile - Champs-Élysées");
+        graph.printItinerary("Mairie des Lilas", "Serge Gainsbourg");
     }
 }
