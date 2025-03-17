@@ -167,12 +167,15 @@ public class Itinerary {
                 for (Edge edge : edges) {
                     StopEntry neighbor = edge.destination;
                     float alt = distances.get(current) + edge.weight; // ou pour le temps : edge.minute * 60 + edge.second
-                    if (alt < distances.get(neighbor)) {
-                        distances.put(neighbor, alt);
-                        previous.put(neighbor, current);
-                        // on met à jour la file de priorité
-                        queue.remove(neighbor);
-                        queue.add(neighbor);
+                    System.out.println(neighbor.lname);
+                    if(distances.get(neighbor) != null) {
+                        if (alt < distances.get(neighbor)) {
+                            distances.put(neighbor, alt);
+                            previous.put(neighbor, current);
+                            // on met à jour la file de priorité
+                            queue.remove(neighbor);
+                            queue.add(neighbor);
+                        }
                     }
                 }
             }
