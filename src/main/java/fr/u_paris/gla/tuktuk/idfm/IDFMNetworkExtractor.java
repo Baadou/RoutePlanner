@@ -72,10 +72,7 @@ public class IDFMNetworkExtractor {
      *  @return traces A Map<String,TraceEntry> where each trace is indexed by its traceID 
      * 
      */
-   // public Map<String,TraceEntry> extractIDFM(String destination){
-
-   public static void main(String []args){
-        String destination ="test.txt";
+   public Map<String,TraceEntry> extractIDFM(String destination){
    
 
         Map<String, TraceEntry> traces = new HashMap<>();
@@ -112,7 +109,7 @@ public class IDFMNetworkExtractor {
                     () -> MessageFormat.format("Could not write in file {0}", destination));
         }
 
-        //return traces;
+        return traces;
 
     }
   
