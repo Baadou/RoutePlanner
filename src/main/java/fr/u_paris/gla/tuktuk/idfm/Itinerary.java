@@ -50,9 +50,6 @@ public class Itinerary {
         if(!adjencyList.containsKey(station)) { 
             adjencyList.put(station, new ArrayList <> ());
         }
-        if(!adjencyList.containsKey(adjencyStation)) {
-            adjencyList.put(adjencyStation, new ArrayList <> ());
-        }
         // vérifie si les côtés adjacents existent déjà
         boolean edgeExist = false;
         for (Edge edge : adjencyList.get(station)) {
@@ -61,20 +58,9 @@ public class Itinerary {
                 break;
             }
         }
-        // Vérifier dans la liste des arêtes de 'adjencyStation'
-        if (!edgeExist) {
-            for (Edge edge : adjencyList.get(adjencyStation)) {
-                if (edge.destination.equals(station) && edge.weight == weight && edge.minute == edge.minute && edge.second == edge.second) {
-                    edgeExist = true;
-                    break;
-                }
-            }
-        }
-
         // Si l'arête n'existe pas, ajouter les deux directions de l'arête
         if (!edgeExist) {
             adjencyList.get(station).add(new Edge(adjencyStation, weight, minute, second,line));
-            adjencyList.get(adjencyStation).add(new Edge(station, weight, minute, second, line ));
         }
     }
 
