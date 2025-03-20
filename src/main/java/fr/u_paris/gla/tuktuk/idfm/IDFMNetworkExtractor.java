@@ -58,6 +58,12 @@ public class IDFMNetworkExtractor {
     // Well named constants
     private static final double QUARTER_KILOMETER = .25;
 
+
+    // instance of NETWORK has been constructed
+
+    private static Map<String,TraceEntry> network=null;
+    
+
     /** Main entry point for the extractor of IDF mobilite data into a network as
      * defined by this application.
      * 
@@ -72,7 +78,11 @@ public class IDFMNetworkExtractor {
      *  @return traces A Map<String,TraceEntry> where each trace is indexed by its traceID 
      * 
      */
-   public Map<String,TraceEntry> extractIDFM(String destination){
+   public static Map<String,TraceEntry> extractIDFM(String destination){
+
+        if(network!=null){
+            return network;
+        }
    
 
         Map<String, TraceEntry> traces = new HashMap<>();
@@ -108,6 +118,15 @@ public class IDFMNetworkExtractor {
             LOGGER.log(Level.SEVERE, e,
                     () -> MessageFormat.format("Could not write in file {0}", destination));
         }
+
+        for(int i=0;i<traces.size();i++){
+            for(TraceEntry trace : traces.values()){
+                trace.fillHoraire();
+
+            }
+        }
+
+        network=traces;
 
         return traces;
 

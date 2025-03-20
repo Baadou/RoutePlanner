@@ -47,7 +47,7 @@ public final class UnidentifiedStopEntry extends StopEntry {
                         s1.latitude, s1.longitude)
                         - GPS.distance(latitude, longitude, s2.latitude, s2.longitude))));
 
-        return candidates.get(0);
+        return new StopEntry(candidates.get(0));
     }
 
     /** Add a candidate.

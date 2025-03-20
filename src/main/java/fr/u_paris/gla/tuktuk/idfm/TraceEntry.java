@@ -25,11 +25,10 @@ public final class TraceEntry {
         super();
         this.lname = lname;
         this.type=convertoTraceType(tracetype);
-        System.out.println("type "+type+", nom:"+lname);
+        //System.out.println("type "+type+", nom:"+lname);
 
 
     }
-
 
     private enum TraceType {
 
@@ -51,6 +50,7 @@ public final class TraceEntry {
             this.firstpassing=d;
             this.lastPassing=e;
         }
+
 
         public String toString(){
 
@@ -109,10 +109,18 @@ public final class TraceEntry {
         paths.add(new ArrayList<>(path));
     }
 
+    /**
+     * @param void
+     * All terminus stop will fill with first passing time 
+     * need to be called before use traceEntry 
+     */
 
     public void fillHoraire(){
         for(List<StopEntry> l : paths){
             l.get(0).setTime(type.firstpassing,type.lastPassing,type.frequence);
+            for( int i=1;i<l.size();i++){
+                l.get(i).setPrec(l.get(i-1));
+            }
         }
     }
 

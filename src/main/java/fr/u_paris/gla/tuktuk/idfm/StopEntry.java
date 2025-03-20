@@ -3,11 +3,8 @@
  */
 package fr.u_paris.gla.tuktuk.idfm;
 
-import java.math.BigDecimal;
 import java.text.MessageFormat;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.util.Objects;
 
 import fr.u_paris.gla.tuktuk.utils.GPS;
@@ -39,6 +36,15 @@ public class StopEntry implements Comparable<StopEntry> {
         this.lname = lname;
         this.longitude = longitude;
         this.latitude = latitude;
+    }
+
+    public StopEntry(StopEntry stop){
+        super();
+        this.lname=stop.lname;
+        this.latitude=stop.latitude;
+        this.longitude=stop.longitude;
+
+
     }
 
     @Override
@@ -91,25 +97,29 @@ public class StopEntry implements Comparable<StopEntry> {
         finDateTime=end;
     }
 
+    public static LocalDateTime calculArrivedTime(double latitude1 ,double longitude1, double latitude2 , double longitude2, LocalDateTime precDepartDateTime){
+        
+        double distance=GPS.distance(latitude1,longitude1, latitude2, longitude2);
+        //System.out.println("disantance "+distance);
+        long duration=(long) Math.ceil(CSVStreamProvider.distanceToTime(distance) * (long)3600);
+        //System.out.println("temps "+duration);
+        return precDepartDateTime.plusSeconds(duration);
+        
+    }
+
+
+
     public LocalDateTime getTime(){
+        //System.out.println("instance appeler:"+this);
         if(precStop==null){
-            while(departTime.isAfter(LocalDateTime.now())){
-                LocalDateTime temp=departTime.plusMinutes(frequence);
-                if(temp.isAfter(finDateTime)){
-                    firsTime=firsTime.plusDays(1);
-                    finDateTime=finDateTime.plusDays(1);
-                    departTime=firsTime;
-                    
-                }
+            while(departTime.isBefore(LocalDateTime.now())){
+                departTime =departTime.plusMinutes(frequence);
             }
         }else{
 
             if(departTime==null || departTime.isAfter(LocalDateTime.now())){
 
-                double distance=GPS.distance(precStop.latitude, precStop.longitude, this.latitude, this.longitude);
-                long duration=(long) (Math.ceil(CSVStreamProvider.distanceToTime(distance)* 3600));
-                departTime=precStop.getTime().plusSeconds(duration);
-            
+                departTime=calculArrivedTime(precStop.latitude, precStop.longitude, latitude, longitude, precStop.getTime());
             }
 
         }
@@ -117,5 +127,14 @@ public class StopEntry implements Comparable<StopEntry> {
         return departTime;
         
         
+    }
+
+    /**
+     * @par
+     */
+
+    public void setPrec(StopEntry prec){
+        //System.out.println(super.toString());
+        this.precStop=prec;
     }
 }
