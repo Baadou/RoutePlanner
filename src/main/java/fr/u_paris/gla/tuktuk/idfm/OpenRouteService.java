@@ -11,9 +11,9 @@ import javax.ws.rs.core.MediaType;
 
 public class OpenRouteService {
 
-    static String apiKey = "5b3ce3597851110001cf624838efe7e707644f92b370438b6d4bc2e0"; //la clé de MASSET Mael -> https://api.openrouteservice.org/
-    static String apiURL = "https://api.openrouteservice.org/v2/directions/";
-    static String profile = "foot-walking"; //driving-car driving-hgv cycling-regular cycling-mountain cycling-road foot-walking foot-hiking wheelchair
+    private static final String API_KEY = "5b3ce3597851110001cf624838efe7e707644f92b370438b6d4bc2e0"; //la clé de MASSET Mael -> https://api.openrouteservice.org/
+    private static final String API_URL = "https://api.openrouteservice.org/v2/directions/";
+    private static final String PROFILE = "foot-walking"; //driving-car driving-hgv cycling-regular cycling-mountain cycling-road foot-walking foot-hiking wheelchair
     //static String startLon = "2.3791547";
     //static String startLat = "48.8292637";
     //static String endLon = "2.3787655";
@@ -29,7 +29,7 @@ public class OpenRouteService {
      * @return A JSON of the path in the String format
     */
     public static String getWalkingPathFromCoordinates(String startLon, String startLat, String endLon, String endLat) {
-        String completeURL = apiURL + profile + "?api_key=" + apiKey + "&start=" + startLon + "," + startLat + "&end=" + endLon + "," + endLat;
+        String completeURL = API_URL + PROFILE + "?api_key=" + API_KEY + "&start=" + startLon + "," + startLat + "&end=" + endLon + "," + endLat;
         Client client = ClientBuilder.newClient();
         Response response = client.target(completeURL)
         .request(MediaType.TEXT_PLAIN_TYPE)
