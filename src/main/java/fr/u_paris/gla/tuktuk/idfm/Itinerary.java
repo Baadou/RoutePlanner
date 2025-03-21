@@ -1,7 +1,9 @@
 package fr.u_paris.gla.tuktuk.idfm;
 
 import java.io.BufferedReader;
+import java.io.BufferedWriter;
 import java.io.FileReader;
+import java.io.FileWriter;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -64,16 +66,65 @@ public class Itinerary {
         }
     }
 
-    public void parseFile (String file, String station) {
+    public void parseFile(String file, String stationFilter) {
+        List<String> lines = new ArrayList<>();
+    
+        // lecture de toutes les lignes du CSV
         try (BufferedReader br = new BufferedReader(new FileReader(file))) {
             String line;
             while ((line = br.readLine()) != null) {
-                parseLine(line, station);
+                lines.add(line);
             }
         } catch (IOException e) {
             System.out.println("Erreur lors de la lecture du fichier: " + e.getMessage());
+            return;
+        }
+    
+        // on construit d'une carte des connexions : pour chaque station de départ, l'ensemble des destinations atteintes
+        Map<String, Set<String>> connections = new HashMap<>();
+        for (String line : lines) {
+            String[] parts = line.split(";");
+            if (parts.length >= 8) {
+                // normalisation des noms en minuscules et suppression des espaces superflus
+                String departure = parts[2].trim().replace("\"", "").toLowerCase();
+                String destination = parts[4].trim().replace("\"", "").toLowerCase();
+                connections.computeIfAbsent(departure, k -> new HashSet<>()).add(destination);
+            }
+        }
+    
+        // traitement de chaque ligne et vérification de l'existence de la connexion inverse
+        try (BufferedWriter errorWriter = new BufferedWriter(new FileWriter("errors.txt"))) {
+            for (String line : lines) {
+                String[] parts = line.split(";");
+                if (parts.length < 8) {
+                    // Format incorrect
+                    errorWriter.write(line);
+                    errorWriter.newLine();
+                    continue;
+                }
+                String departure = parts[2].trim().replace("\"", "").toLowerCase();
+                String destination = parts[4].trim().replace("\"", "").toLowerCase();
+    
+                // on vérifie que la connexion inverse existe : destination -> departure
+                if (!connections.containsKey(destination) || !connections.get(destination).contains(departure)) {
+                    errorWriter.write(line);
+                    errorWriter.newLine();
+                    continue; // on ignore la ligne problématique pour le traitement du graphe
+                }
+    
+                // Si tout est OK, on traite la ligne normalement
+                try {
+                    parseLine(line, stationFilter);
+                } catch (Exception e) {
+                    errorWriter.write(line);
+                    errorWriter.newLine();
+                }
+            }
+        } catch (IOException e) {
+            System.out.println("Erreur lors de l'écriture du fichier d'erreurs: " + e.getMessage());
         }
     }
+    
 
     public void parseLine(String line, String station) {
         String[] parts = line.split(";");
@@ -142,28 +193,32 @@ public class Itinerary {
         queue.add(source);
 
         while (!queue.isEmpty()) {
-            StopEntry current = queue.poll();
-            // si on a atteint la destination, on peut interrompre la recherche
-            if (current.equals(destination)) {
-                break;
-            }
-            List<Edge> edges = adjencyList.get(current);
-            if (edges != null) {
-                for (Edge edge : edges) {
-                    StopEntry neighbor = edge.destination;
-                    float alt = distances.get(current) + edge.weight; // ou pour le temps : edge.minute * 60 + edge.second
-                    if(distances.get(neighbor) != null) {
-                        if (alt < distances.get(neighbor)) {
-                            distances.put(neighbor, alt);
-                            previous.put(neighbor, current);
-                            // on met à jour la file de priorité
-                            queue.remove(neighbor);
-                            queue.add(neighbor);
-                        }
-                    }
+        StopEntry current = queue.poll();
+        // Si on a atteint la destination, on peut interrompre la recherche
+        if (current.equals(destination)) {
+            break;
+        }
+        List<Edge> edges = adjencyList.get(current);
+        if (edges != null) {
+            for (Edge edge : edges) {
+                StopEntry neighbor = edge.destination;
+                // Vérifier que la station a été initialisée
+                if (!distances.containsKey(neighbor)) {
+                    System.err.println("Station non initialisée dans distances: " + neighbor.lname);
+                    continue; // On ignore cette arête problématique
+                }
+                float alt = distances.get(current) + edge.weight; // ou pour le temps : edge.minute * 60 + edge.second
+                if (alt < distances.get(neighbor)) {
+                    distances.put(neighbor, alt);
+                    previous.put(neighbor, current);
+                    queue.remove(neighbor);
+                    queue.add(neighbor);
                 }
             }
+            
         }
+    }
+
 
         // reconstruction du chemin en partant de la destination
         LinkedList<StopEntry> path = new LinkedList<>();
@@ -243,6 +298,6 @@ public class Itinerary {
         graph.parseFile("src/main/java/fr/u_paris/gla/tuktuk/idfm/test.txt", "");
         //graph.printAdjacencyList();
     
-        graph.printItinerary("Mairie des Lilas", "Serge Gainsbourg");
+        graph.printItinerary("Claude Bernard", "Kennedy");
     }
 }
