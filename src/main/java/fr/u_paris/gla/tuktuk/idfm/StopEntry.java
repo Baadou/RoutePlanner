@@ -4,25 +4,25 @@
 package fr.u_paris.gla.tuktuk.idfm;
 
 import java.text.MessageFormat;
-import java.time.LocalDateTime;
 import java.util.Objects;
 
-/** A transport stop data.
+/**
+ * A transport stop data.
  * 
- * @author Emmanuel Bigeon */
+ * @author Emmanuel Bigeon
+ */
 public class StopEntry implements Comparable<StopEntry> {
     public final String lname;
     public final double longitude;
     public final double latitude;
 
-    private LocalDateTime departTime;
-    
-
-    /** Create the stop
+    /**
+     * Create the stop
      * 
      * @param lname
      * @param longitude
-     * @param latitude */
+     * @param latitude
+     */
     public StopEntry(String lname, double longitude, double latitude) {
         super();
         this.lname = lname;

@@ -8,7 +8,6 @@ import java.nio.file.Paths;
 import java.nio.file.Path;
 import java.text.MessageFormat;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Iterator;
@@ -17,15 +16,12 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.stream.Stream;
 import java.util.Scanner;
+import java.net.URISyntaxException;
 
 import com.opencsv.CSVParser;
 import com.opencsv.CSVParserBuilder;
 import com.opencsv.CSVReader;
 import com.opencsv.CSVReaderBuilder;
-import com.opencsv.CSVWriterBuilder;
-import com.opencsv.ICSVParser;
-import com.opencsv.ICSVWriter;
-import com.opencsv.exceptions.CsvValidationException;
 
 import fr.u_paris.gla.tuktuk.utils.CSVTools;
 
@@ -34,39 +30,46 @@ public class IDFAddressManager {
     private static final Logger LOGGER = Logger
             .getLogger(IDFMNetworkExtractor.class.getName());
 
-    private static final String VAL_DOISE_URL = "https://data.iledefrance.fr/api/explore/v2.1/catalog/datasets/base-adresse-95/exports/csv?lang=fr&timezone=Europe%2FBerlin&use_labels=true&delimiter=%3B"; //https://data.iledefrance.fr/explore/dataset/base-adresse-95/information/
-    private static final String YVELINES_URL = "https://data.iledefrance.fr/api/explore/v2.1/catalog/datasets/base-adresse-78/exports/csv?lang=fr&timezone=Europe%2FBerlin&use_labels=true&delimiter=%3B"; //https://data.iledefrance.fr/explore/dataset/base-adresse-78/information/
-    private static final String PARIS_URL = "https://data.iledefrance.fr/api/explore/v2.1/catalog/datasets/base-dadresses-nationale-ouverte-bano-paris/exports/csv?lang=fr&timezone=Europe%2FBerlin&use_labels=true&delimiter=%3B"; //https://data.iledefrance.fr/explore/dataset/base-dadresses-nationale-ouverte-bano-paris/information/
-    private static final String SEINE_ET_MARNE_URL = "https://data.iledefrance.fr/api/explore/v2.1/catalog/datasets/base-adresse-77/exports/csv?lang=fr&timezone=Europe%2FBerlin&use_labels=true&delimiter=%3B"; //https://data.iledefrance.fr/explore/dataset/base-adresse-77/information/
-    private static final String ESSONNE_URL = "https://data.iledefrance.fr/api/explore/v2.1/catalog/datasets/base-adresse-91/exports/csv?lang=fr&timezone=Europe%2FBerlin&use_labels=true&delimiter=%3B"; //https://data.iledefrance.fr/explore/dataset/base-adresse-91/information/
-    private static final String VAL_DE_MARNE_URL = "https://data.iledefrance.fr/api/explore/v2.1/catalog/datasets/base-adresse-94/exports/csv?lang=fr&timezone=Europe%2FBerlin&use_labels=true&delimiter=%3B"; //https://data.iledefrance.fr/explore/dataset/base-adresse-94/information/
-    private static final String HAUTS_DE_SEINE_URL = "https://data.iledefrance.fr/api/explore/v2.1/catalog/datasets/base-adresse-92/exports/csv?lang=fr&timezone=Europe%2FBerlin&use_labels=true&delimiter=%3B"; //https://data.iledefrance.fr/explore/dataset/base-adresse-92/information/
-    private static final String SEINE_SAINT_DENIS_URL = "https://data.iledefrance.fr/api/explore/v2.1/catalog/datasets/base-dadresses-nationale-ouverte-bano-seine-saint-denis/exports/csv?lang=fr&timezone=Europe%2FBerlin&use_labels=true&delimiter=%3B"; //https://data.iledefrance.fr/explore/dataset/base-dadresses-nationale-ouverte-bano-seine-saint-denis/information/
-    private static final String[] LIENS = {VAL_DOISE_URL, YVELINES_URL, PARIS_URL, SEINE_ET_MARNE_URL, ESSONNE_URL, VAL_DE_MARNE_URL, HAUTS_DE_SEINE_URL, SEINE_SAINT_DENIS_URL};
+    private static final String VAL_DOISE_URL = "https://data.iledefrance.fr/api/explore/v2.1/catalog/datasets/base-adresse-95/exports/csv?lang=fr&timezone=Europe%2FBerlin&use_labels=true&delimiter=%3B"; // https://data.iledefrance.fr/explore/dataset/base-adresse-95/information/
+    private static final String YVELINES_URL = "https://data.iledefrance.fr/api/explore/v2.1/catalog/datasets/base-adresse-78/exports/csv?lang=fr&timezone=Europe%2FBerlin&use_labels=true&delimiter=%3B"; // https://data.iledefrance.fr/explore/dataset/base-adresse-78/information/
+    private static final String PARIS_URL = "https://data.iledefrance.fr/api/explore/v2.1/catalog/datasets/base-dadresses-nationale-ouverte-bano-paris/exports/csv?lang=fr&timezone=Europe%2FBerlin&use_labels=true&delimiter=%3B"; // https://data.iledefrance.fr/explore/dataset/base-dadresses-nationale-ouverte-bano-paris/information/
+    private static final String SEINE_ET_MARNE_URL = "https://data.iledefrance.fr/api/explore/v2.1/catalog/datasets/base-adresse-77/exports/csv?lang=fr&timezone=Europe%2FBerlin&use_labels=true&delimiter=%3B"; // https://data.iledefrance.fr/explore/dataset/base-adresse-77/information/
+    private static final String ESSONNE_URL = "https://data.iledefrance.fr/api/explore/v2.1/catalog/datasets/base-adresse-91/exports/csv?lang=fr&timezone=Europe%2FBerlin&use_labels=true&delimiter=%3B"; // https://data.iledefrance.fr/explore/dataset/base-adresse-91/information/
+    private static final String VAL_DE_MARNE_URL = "https://data.iledefrance.fr/api/explore/v2.1/catalog/datasets/base-adresse-94/exports/csv?lang=fr&timezone=Europe%2FBerlin&use_labels=true&delimiter=%3B"; // https://data.iledefrance.fr/explore/dataset/base-adresse-94/information/
+    private static final String HAUTS_DE_SEINE_URL = "https://data.iledefrance.fr/api/explore/v2.1/catalog/datasets/base-adresse-92/exports/csv?lang=fr&timezone=Europe%2FBerlin&use_labels=true&delimiter=%3B"; // https://data.iledefrance.fr/explore/dataset/base-adresse-92/information/
+    private static final String SEINE_SAINT_DENIS_URL = "https://data.iledefrance.fr/api/explore/v2.1/catalog/datasets/base-dadresses-nationale-ouverte-bano-seine-saint-denis/exports/csv?lang=fr&timezone=Europe%2FBerlin&use_labels=true&delimiter=%3B"; // https://data.iledefrance.fr/explore/dataset/base-dadresses-nationale-ouverte-bano-seine-saint-denis/information/
+    private static final String[] LIENS = { VAL_DOISE_URL, YVELINES_URL, PARIS_URL, SEINE_ET_MARNE_URL, ESSONNE_URL,
+            VAL_DE_MARNE_URL, HAUTS_DE_SEINE_URL, SEINE_SAINT_DENIS_URL };
 
     private static final String CSV_PATH = "src/main/resources/fr/u_paris/gla/tuktuk/AddressIDF.csv";
 
     /**
      * Adds the address in the line to the list
-     * @param line The array of String containing the address to add
+     * 
+     * @param line     The array of String containing the address to add
      * @param adresses The list of addresses
      */
     private static void addAddress(String[] line, ArrayList<String[]> adresses) {
-        if(line.length == 9) { //spécifiquement pour la seine saint denis car le csv n'a pas le même format
-            String[] tmp = {line[1],line[2],line[4].split("'")[1],line[6],line[7]}; //numéro rue ville longitude latitude
+        if (line.length == 9) { // spécifiquement pour la seine saint denis car le csv n'a pas le même format
+            String[] tmp = { line[1], line[2], line[4].split("'")[1], line[6], line[7] }; // numéro rue ville longitude
+                                                                                          // latitude
             adresses.add(tmp);
         } else {
-            String[] tmp = {line[2]+line[3],line[4],line[7],line[12],line[13]}; //numéro rue ville longitude latitude
+            String[] tmp = { line[2] + line[3], line[4], line[7], line[12], line[13] }; // numéro rue ville longitude
+                                                                                        // latitude
             adresses.add(tmp);
         }
     }
 
-
     /**
      * Get the GPS coordinates of an address
-     * @param address The address to get the coords for. Must be formed in the following way: number,street,city (number is optional)
-     * @return An array containing the longitude in the first position and the latitude in the second
-     * @exception UnknownAddressException if the address doesn't exist in AddressIDF.csv
+     * 
+     * @param address The address to get the coords for. Must be formed in the
+     *                following way: number,street,city (number is optional)
+     * @return An array containing the longitude in the first position and the
+     *         latitude in the second
+     * @exception UnknownAddressException if the address doesn't exist in
+     *                                    AddressIDF.csv
      */
     public static String[] getCoordsFromAddress(String address) throws Exception {
 
@@ -86,7 +89,7 @@ public class IDFAddressManager {
             city = split[1].toLowerCase();
         }
 
-        System.out.println("Looking for "+number+" "+street+" "+city);
+        System.out.println("Looking for " + number + " " + street + " " + city);
 
         try {
             Path p = Paths.get(CSV_PATH);
@@ -105,7 +108,8 @@ public class IDFAddressManager {
                 }
             } else {
                 for (String[] s : l) {
-                    if (s[0].toLowerCase().equals(number) && s[1].toLowerCase().equals(street) && s[2].toLowerCase().equals(city)) {
+                    if (s[0].toLowerCase().equals(number) && s[1].toLowerCase().equals(street)
+                            && s[2].toLowerCase().equals(city)) {
                         longitude = s[3];
                         latitude = s[4];
                         break;
@@ -121,16 +125,17 @@ public class IDFAddressManager {
             throw new UnknownAddressException(address);
         }
 
-        String[] coords = {longitude, latitude};
+        String[] coords = { longitude, latitude };
         return coords;
     }
 
     /**
      * Extracts all addresses in IDF into a single CSV file
+     * 
      * @param destination The path to the destination file
      * @throws IOException
      */
-    public static void extractAddresses(String destination) throws IOException {
+    public static void extractAddresses(String destination) throws IOException, URISyntaxException {
 
         File f = new File(destination);
         boolean doFetch = true;
@@ -154,62 +159,64 @@ public class IDFAddressManager {
         if (doFetch) {
             System.out.println("Fetching all addresses. This might take several minutes...");
 
-            ArrayList<String[]> adresses = new ArrayList<>(); //numéro rue ville longitude latitude
-            String[] header = {"numéro","rue","ville","longitude","latitude"}; //en-tête du CSV
+            ArrayList<String[]> adresses = new ArrayList<>(); // numéro rue ville longitude latitude
+            String[] header = { "numéro", "rue", "ville", "longitude", "latitude" }; // en-tête du CSV
             adresses.add(header);
 
             try {
                 for (String departementURL : LIENS) {
-                    System.out.println("Fetching "+departementURL+"...");
+                    System.out.println("Fetching " + departementURL + "...");
                     CSVTools.readCSVFromURL(departementURL,
-                        (String[] line) -> addAddress(line,adresses));
+                            (String[] line) -> addAddress(line, adresses));
 
                 }
             } catch (IOException e) {
                 LOGGER.log(Level.SEVERE, "Error while reading the line paths", e);
             }
 
-            /*try { //test avec uniquement Paris
-                System.out.println("Fetching "+PARIS_URL+"...");
-                CSVTools.readCSVFromURL(PARIS_URL,
-                    (String[] line) -> addAdresse(line,adresses));
-
-            } catch (IOException e) {
-                LOGGER.log(Level.SEVERE, "Error while reading the line paths", e);
-            }*/ 
+            /*
+             * try { //test avec uniquement Paris
+             * System.out.println("Fetching "+PARIS_URL+"...");
+             * CSVTools.readCSVFromURL(PARIS_URL,
+             * (String[] line) -> addAdresse(line,adresses));
+             * 
+             * } catch (IOException e) {
+             * LOGGER.log(Level.SEVERE, "Error while reading the line paths", e);
+             * }
+             */
 
             try {
-                System.out.println("Sorting..."); //trié par nom de rue, puis numéro dans la rue, puis par ville
+                System.out.println("Sorting..."); // trié par nom de rue, puis numéro dans la rue, puis par ville
                 Collections.sort(adresses,
-                    new Comparator<String[]>() {
-                        public int compare(String[] strings, String[] otherStrings) {
-                            return strings[2].compareTo(otherStrings[2]);
-                        }
-                    }
-                );
+                        new Comparator<String[]>() {
+                            public int compare(String[] strings, String[] otherStrings) {
+                                return strings[2].compareTo(otherStrings[2]);
+                            }
+                        });
                 Collections.sort(adresses,
-                    new Comparator<String[]>() {
-                        public int compare(String[] strings, String[] otherStrings) {
-                            return strings[0].compareTo(otherStrings[0]);
-                        }
-                    }
-                );
+                        new Comparator<String[]>() {
+                            public int compare(String[] strings, String[] otherStrings) {
+                                return strings[0].compareTo(otherStrings[0]);
+                            }
+                        });
                 Collections.sort(adresses,
-                    new Comparator<String[]>() {
-                        public int compare(String[] strings, String[] otherStrings) {
-                            return strings[1].compareTo(otherStrings[1]);
-                        }
-                    }
-                );
-            } catch (Exception e) { System.out.println("exception lors du sort"); }
-    
+                        new Comparator<String[]>() {
+                            public int compare(String[] strings, String[] otherStrings) {
+                                return strings[1].compareTo(otherStrings[1]);
+                            }
+                        });
+            } catch (Exception e) {
+                System.out.println("exception lors du sort");
+            }
+
             Iterator<String[]> it = adresses.iterator();
 
             try {
                 System.out.println("Writing into CSV...");
                 CSVTools.writeCSVToFile(CSV_PATH, Stream.iterate(it.next(), t -> it.hasNext(), t -> it.next()));
             } catch (IOException e) {
-                LOGGER.log(Level.SEVERE, e, () -> MessageFormat.format("Could not write in file {0}", /*args[0]*/CSV_PATH));
+                LOGGER.log(Level.SEVERE, e,
+                        () -> MessageFormat.format("Could not write in file {0}", /* args[0] */CSV_PATH));
             }
 
         }
@@ -217,14 +224,16 @@ public class IDFAddressManager {
         System.out.println("Done");
     }
 
-    public static void main(String[] args) throws IOException {
+    public static void main(String[] args) throws IOException, URISyntaxException {
         extractAddresses(CSV_PATH);
         try {
-            String[] coords = getCoordsFromAddress("5a,église Saint-Léger,Morainvilliers"); //"5a";"église Saint-Léger";"Morainvilliers";"1.943736";"48.935137"
-            System.out.println(coords[0]+";"+coords[1]);
+            String[] coords = getCoordsFromAddress("5a,église Saint-Léger,Morainvilliers");
+            // "5a";"église Saint-Léger";"Morainvilliers";"1.943736";"48.935137"
+            System.out.println(coords[0] + ";" + coords[1]);
 
-            String[] coords2 = getCoordsFromAddress("6,avenue louis luc,choisy-le-roi"); //"6";"Avenue Louis Luc";"Choisy-le-Roi";"2.414764";"48.760416"
-            System.out.println(coords2[0]+";"+coords2[1]);
+            String[] coords2 = getCoordsFromAddress("6,avenue louis luc,choisy-le-roi");
+            // "6";"Avenue Louis Luc";"Choisy-le-Roi";"2.414764";"48.760416"
+            System.out.println(coords2[0] + ";" + coords2[1]);
         } catch (Exception e) {
             System.err.println("The address doesn't exist");
         }
