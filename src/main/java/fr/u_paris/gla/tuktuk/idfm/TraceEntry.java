@@ -4,19 +4,22 @@
 package fr.u_paris.gla.tuktuk.idfm;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
-/** Representation of a transport line
+/**
+ * Representation of a transport line
  * 
- * @author Emmanuel Bigeon */
+ * @author Emmanuel Bigeon
+ */
 public final class TraceEntry {
-    public final String           lname;
+    public final String lname;
     private List<List<StopEntry>> paths = new ArrayList<>();
 
-    /** Create a transport line.
+    /**
+     * Create a transport line.
      * 
-     * @param lname the name of the line */
+     * @param lname the name of the line
+     */
     public TraceEntry(String lname) {
         super();
         this.lname = lname;
@@ -24,24 +27,25 @@ public final class TraceEntry {
 
     // FIXME list of lists are bad practice in direct access...
     /** @return the list of paths */
+
+    /* note Map ??? pour plutard remplir l'horaire */
+    /*
+     * public List<StopEntry[]> getPaths() {
+     * return paths.stream()
+     * .map(path->path.toArray(new StopEntry[path.size()]))
+     * .collect(Collectors.toList());
+     * 
+     * 
+     * }
+     */
+
     public List<List<StopEntry>> getPaths() {
         return new ArrayList<>(paths);
+
     }
 
     public void addPath(List<StopEntry> path) {
         paths.add(new ArrayList<>(path));
     }
 
-    @Override
-    public String toString(){
-        String nom= "nomTrace: "+lname+"\n";
-        String arrets="arrets :";
-        for(List<StopEntry> e:paths){
-            for(StopEntry s:e){
-                arrets+=(s+"\n");
-            }
-        }
-        return nom+arrets;
-        
-    }
 }
