@@ -15,27 +15,31 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.WindowConstants;
 
-/** Simple application model.
+/**
+ * Simple application model.
  *
- * @author Emmanuel Bigeon */
+ * @author Emmanuel Bigeon
+ */
 public class App {
     /**
      * 
      */
-    private static final String UNSPECIFIED = "Unspecified";         //$NON-NLS-1$
+    private static final String UNSPECIFIED = "Unspecified"; //$NON-NLS-1$
     /** The logo image name. */
-    private static final String LOGO_NAME   = "uparis_logo_rvb.png"; //$NON-NLS-1$
+    private static final String LOGO_NAME = "uparis_logo_rvb.png"; //$NON-NLS-1$
     /** Image height. */
-    private static final int    HEIGHT      = 256;
+    private static final int HEIGHT = 256;
     /** Image width. */
-    private static final int    WIDTH       = HEIGHT;
+    private static final int WIDTH = HEIGHT;
 
-    /** Resizes an image.
+    /**
+     * Resizes an image.
      *
      * @param src source image
-     * @param w width
-     * @param h height
-     * @return the resized image */
+     * @param w   width
+     * @param h   height
+     * @return the resized image
+     */
     private static Image getScaledImage(Image src, int w, int h) {
         BufferedImage resizedImg = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
         Graphics2D g2d = resizedImg.createGraphics();
@@ -46,9 +50,11 @@ public class App {
         return resizedImg;
     }
 
-    /** Application entry point.
+    /**
+     * Application entry point.
      *
-     * @param args launching arguments */
+     * @param args launching arguments
+     */
     public static void main(String[] args) {
         if (args.length > 0) {
             for (String string : args) {
@@ -58,6 +64,9 @@ public class App {
                 }
                 if ("--gui".equals(string)) { //$NON-NLS-1$
                     showLogo();
+                }
+                if ("--term".equals(string)) {
+                    runTerminal();
                 }
             }
         }
@@ -110,5 +119,31 @@ public class App {
 
         frame.pack();
         frame.setVisible(true);
+    }
+
+    // TODO : Mettre tout bout à bout, demande à l'utilisateur une adresse de départ
+    // et une adresse d'arrivée, et affiche le chemin le plus court entre les deux
+    private static void runTerminal() {
+        System.out.println("Running terminal");
+        /*
+         * Appel de extractIDFM pour avoir le csv
+         * 
+         * Appel de getCoordsFromAddress pour avoir les coordonnées
+         * de départ et d'arrivée
+         * 
+         * Appel de findNearestStop pour avoir les stations les plus proches du départ
+         * et arrivé
+         * 
+         * Appel de getWalkingPathFromCoordinates entre départ et la station la plus
+         * proche
+         * 
+         * Appel de getWalkingPathFromCoordinates entre arrivé et la station la plus
+         * proche
+         * 
+         * Appel de printItinerary de Itinerary.java pour le
+         * chemin entre départ et arrivé
+         * 
+         * Rajout des partie des trajets à pied dans l'itinéraire
+         */
     }
 }
