@@ -5,10 +5,7 @@ package fr.u_paris.gla.tuktuk.io;
 
 import java.time.format.DateTimeFormatter;
 import java.time.format.ResolverStyle;
-import java.util.ArrayList;
-import java.util.Collection;
 import java.util.List;
-import java.util.stream.Stream;
 
 /** A tool class for the schedule format.
  * 

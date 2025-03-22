@@ -34,7 +34,7 @@ public final class CSVStreamProvider {
     /** Maximal speed in km/h */
     private static final double MAX_SPEED             = 20;
     /** Distance to reach maximal speed in km */
-    private static final double TWO_ACCELERATION_DISTANCE = 0.2;
+    private static final double TWO_ACCELERATION_DISTANCE = 0.5;
 
     private String[] line = new String[NetworkFormat.NUMBER_COLUMNS];
 
@@ -196,10 +196,5 @@ public final class CSVStreamProvider {
      */
 
 
-    public static void  main(String []args){
-        System.out.println(distanceToTime(0.2968)*3600);
-
-
-    }
 
 }

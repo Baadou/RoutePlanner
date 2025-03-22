@@ -111,8 +111,10 @@ public class StopEntry implements Comparable<StopEntry> {
 
     public LocalDateTime getTime(){
         if(precStop==null){
+            int i=1;
             while(departTime.isBefore(LocalDateTime.now())){
-                departTime =departTime.plusMinutes(frequence);
+                i=i*2;
+                departTime =departTime.plusMinutes(frequence*i);
                 
             }
         }else{

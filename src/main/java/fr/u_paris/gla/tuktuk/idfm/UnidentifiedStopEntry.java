@@ -40,7 +40,7 @@ public final class UnidentifiedStopEntry extends StopEntry {
             return null;
         }
         if (candidates.size() == 1) {
-            return candidates.get(0);
+            return new StopEntry(candidates.get(0));
         }
         Collections.sort(candidates, (Comparator<? super StopEntry>) (StopEntry s1,
                 StopEntry s2) -> (int) Math.signum((GPS.distance(latitude, longitude,

@@ -3,7 +3,6 @@ package fr.u_paris.gla.tuktuk;
 import fr.u_paris.gla.tuktuk.idfm.StopEntry;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -25,7 +24,7 @@ public class StopEntryTest{
 
         LocalDateTime depart=LocalDateTime.of(LocalDate.now(),LocalTime.of(17, 22, 00));
 
-        LocalDateTime expected=depart.plusMinutes(1).plusSeconds(11);
+        LocalDateTime expected=depart.plusMinutes(1).plusSeconds(33);
 
         LocalDateTime actual=StopEntry.calculArrivedTime(latitude1, longitude1, latitude2, longitude2, depart);
 
@@ -48,7 +47,7 @@ public class StopEntryTest{
 
         LocalDateTime depart=LocalDateTime.of(LocalDate.now(),LocalTime.of(23, 59, 50));
 
-        LocalDateTime expected=depart.plusMinutes(1).plusSeconds(11);
+        LocalDateTime expected=depart.plusMinutes(1).plusSeconds(33);
 
         LocalDateTime actual=StopEntry.calculArrivedTime(latitude1, longitude1, latitude2, longitude2, depart);
 

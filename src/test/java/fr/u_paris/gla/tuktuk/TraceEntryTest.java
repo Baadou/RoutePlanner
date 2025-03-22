@@ -53,30 +53,49 @@ public class TraceEntryTest {
     @Test
     public void testIfTimeCoincide(){
 
-        /* 
-        HashMap<String,List<LocalDateTime>> stations=new HashMap<>(); 
+        tracetotest=network.get("IDFM:C00833");
+
+
+        
+        List<List<StopEntry>> paths=tracetotest.getPaths();
+
+        
+
+        HashMap<StopEntry,HashMap<String,List<LocalDateTime>>> stationsInSameDirection=new HashMap<>();
+
+
+        
+
+        
         for(List<StopEntry> path : tracetotest.getPaths()){
+            if(!stationsInSameDirection.containsKey(path.getLast())){
+                stationsInSameDirection.put(path.getLast(),new HashMap<>());
+
+            }
+            HashMap<String,List<LocalDateTime>> stations =stationsInSameDirection.get(path.getLast());
+
             for(StopEntry s: path){
                 if(!stations.containsKey(s.lname)){
-                    stations.put(s.lname,new ArrayList<LocalDateTime>());
+                    stations.put(s.lname, new ArrayList<>());
                 }
                 stations.get(s.lname).add(s.getTime());
             }
         }
-
-        for(String key:stations.keySet()) {
-
-            List<LocalDateTime> tr=stations.get(key);
-            System.out.println(tr);
-            assertTrue(tr.size()==tr.stream().distinct().count(),"nom ligne :"+tracetotest.lname+" nom station :"+key+"\n" );
-    
         
+        for(HashMap<String,List<LocalDateTime>> stations :stationsInSameDirection.values()){
 
+            for(String key:stations.keySet()) {
+
+                List<LocalDateTime> tr=stations.get(key);
+                assertTrue(tr.size()==tr.stream().distinct().count(),"nom ligne :"+tracetotest.lname+" nom station :"+key+"\n" );
+        
+    
+            }
 
         }
+        
 
-        */
-        assertTrue(true,"faire passer le test");
+        
 
         
     }
