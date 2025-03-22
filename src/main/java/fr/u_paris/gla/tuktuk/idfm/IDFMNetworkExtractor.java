@@ -59,12 +59,16 @@ public class IDFMNetworkExtractor {
     // Well named constants
     private static final double QUARTER_KILOMETER = .25;
 
+
+    //List of all stops
+    private static List<StopEntry> stops = new ArrayList<StopEntry>();
+
+
+
     /** Main entry point for the extractor of IDF mobilite data into a network as
      * defined by this application.
      * 
      * @param args the arguments (expected one for the destination file) */
-
-
 
 
     /**
@@ -73,7 +77,7 @@ public class IDFMNetworkExtractor {
      *  @return traces A Map<String,TraceEntry> where each trace is indexed by its traceID 
      * 
      */
-    public Map<String,TraceEntry> extractIDFM(String destination){
+    public static Map<String,TraceEntry> extractIDFM(String destination){
 
         Map<String, TraceEntry> traces = new HashMap<>();
         try {
@@ -84,7 +88,7 @@ public class IDFMNetworkExtractor {
         }
 
       
-        List<StopEntry> stops = new ArrayList<>(traces.size() * GUESS_STOPS_BY_LINE);
+        stops = new ArrayList<>(traces.size() * GUESS_STOPS_BY_LINE);
         try {
             CSVTools.readCSVFromURL(STOPS_FILE_URL,
                     (String[] line) -> addStop(line, traces, stops));
@@ -112,9 +116,14 @@ public class IDFMNetworkExtractor {
         return traces;
 
     }
-  
 
-
+    /**
+     * Get all stops
+     * @return a list of all stops
+     */
+    public static List<StopEntry> getAllStops() {
+        return new ArrayList<>(stops); // return a copy for safety
+    }
 
 
     /**

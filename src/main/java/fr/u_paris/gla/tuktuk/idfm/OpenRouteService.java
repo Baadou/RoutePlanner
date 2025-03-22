@@ -1,5 +1,7 @@
 package fr.u_paris.gla.tuktuk.idfm;
 
+import java.util.List;
+
 import javax.ws.rs.client.Client;
 import javax.ws.rs.client.ClientBuilder;
 import javax.ws.rs.core.Response;
@@ -40,6 +42,27 @@ public class OpenRouteService {
         return response.readEntity(String.class);
     }
 
+
+    /**
+     * Trouve la station la plus proche d'un point donné
+     * 
+     * @param stops List of all stops
+     * @param latitude
+     * @param longitude
+     * @return the closest station
+     */
+    public static StopEntry findNearestStop(List<StopEntry> stops, double latitude, double longitude) {
+        UnidentifiedStopEntry tempPoint = new UnidentifiedStopEntry(longitude, latitude);
+
+        // Ajoute toutes les stations comme candidates
+        for (StopEntry stop : stops) {
+            tempPoint.addCandidate(stop);
+        }
+
+        // Trouve la station la plus proche
+        StopEntry nearestStop = tempPoint.resolve();
+        return nearestStop;
+    }
 
 
     /**
@@ -111,8 +134,18 @@ public class OpenRouteService {
         System.out.println(distance);
         */
 
-        String[] stations = {"2.3787655,48.827071", "2.3787655,48.827081", "2.3787655,48.827091"};
-        String closestStation = getClosestStationFromStartingPoint("2.3791547","48.8292637",stations);
+       // String[] stations = {"2.3787655,48.827071", "2.3787655,48.827081", "2.3787655,48.827091"};
+       // String closestStation = getClosestStationFromStartingPoint("2.3791547","48.8292637",stations);
+       // System.out.println(closestStation);
+
+        IDFMNetworkExtractor.extractIDFM("IDMNetwork.csv");
+
+        List<StopEntry> stops = IDFMNetworkExtractor.getAllStops();
+        // String[] stations = { "2.3787655,48.827071", "2.3787655,48.827081",
+        // "2.3787655,48.827091" };
+        StopEntry closestStation = findNearestStop(stops, 2.45, 48.8292637);
+        // String closestStation = getClosestStationFromStartingPoint("2.3791547",
+        // "48.8292637", stations);
         System.out.println(closestStation);
     }
 }
