@@ -11,19 +11,18 @@ import fr.u_paris.gla.tuktuk.utils.GPS;
 
 public class OpenRouteServiceTest {
 
+    private static final String TEST_CSV_PATH = "src/test/resources/fr/u_paris/gla/tuktuk/test_stations.csv";
     private static List<StopEntry> stops;
 
     @BeforeAll
     public static void setup() {
-        // Load sample data (use the real extractor or manually create it)
-        IDFMNetworkExtractor.extractIDFM("test.csv");
+        IDFMNetworkExtractor.extractIDFM(TEST_CSV_PATH);
         stops = IDFMNetworkExtractor.getAllStops();
         assertFalse(stops.isEmpty(), "The list of stops should not be empty.");
     }
 
     @Test
     public void testFindNearestStopReturnsAResult() {
-        // Coordinates close to a real Paris location
         double lat = 48.85;
         double lon = 2.35;
 
@@ -41,10 +40,10 @@ public class OpenRouteServiceTest {
     @Test
     public void testFindNearestStopIsClosest() {
         StopEntry manualNearest = stops.stream()
-            .min((s1, s2) -> Double.compare(
-                GPS.distance(48.85, 2.35, s1.latitude, s1.longitude),
-                GPS.distance(48.85, 2.35, s2.latitude, s2.longitude)))
-            .orElse(null);
+                .min((s1, s2) -> Double.compare(
+                        GPS.distance(48.85, 2.35, s1.latitude, s1.longitude),
+                        GPS.distance(48.85, 2.35, s2.latitude, s2.longitude)))
+                .orElse(null);
 
         StopEntry serviceNearest = OpenRouteService.findNearestStop(stops, 48.85, 2.35);
         assertEquals(manualNearest, serviceNearest, "The resolved nearest should match manual calculation.");
