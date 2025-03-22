@@ -126,7 +126,7 @@ public final class TraceEntry {
     }
 
     public LocalDateTime lastPassing(){
-        return lastPassing();
+        return this.type.lastPassing;
     }
    
 }

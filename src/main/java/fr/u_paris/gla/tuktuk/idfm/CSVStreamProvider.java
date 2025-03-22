@@ -3,6 +3,7 @@
  */
 package fr.u_paris.gla.tuktuk.idfm;
 
+import java.math.BigDecimal;
 import java.text.MessageFormat;
 import java.text.NumberFormat;
 import java.util.Arrays;
@@ -31,7 +32,7 @@ public final class CSVStreamProvider {
     private static final long SECONDS_IN_HOURS   = 3_600;
     // Magically chosen values
     /** Maximal speed in km/h */
-    private static final double MAX_SPEED             = 5;
+    private static final double MAX_SPEED             = 20;
     /** Distance to reach maximal speed in km */
     private static final double TWO_ACCELERATION_DISTANCE = 0.2;
 
@@ -166,8 +167,39 @@ public final class CSVStreamProvider {
      * @param distance the distance (in km)
      * @return the duration of the trip (in hours) */
     public static double distanceToTime(double distance) {
+        if(distance==0) return 0;
+
+        /* 1)phase acceleration  */
+        
+        double acceleration= Math.pow(MAX_SPEED, 2)/TWO_ACCELERATION_DISTANCE;
+        double time=0;
+        
+        double timeacce_decc=Math.sqrt(distance/(2*acceleration))*2; 
+
+        if(distance>TWO_ACCELERATION_DISTANCE){
+            time=(distance-TWO_ACCELERATION_DISTANCE)/MAX_SPEED;
+        }
+        return time+timeacce_decc;
+        
+
+        /* 
         return Math.max(0, distance - TWO_ACCELERATION_DISTANCE) / MAX_SPEED
                 + Math.pow(Math.min(distance, TWO_ACCELERATION_DISTANCE) / MAX_SPEED, 2);
+                */
+        
+    }
+
+
+    /**
+     * 
+     * 
+     */
+
+
+    public static void  main(String []args){
+        System.out.println(distanceToTime(0.2968)*3600);
+
+
     }
 
 }

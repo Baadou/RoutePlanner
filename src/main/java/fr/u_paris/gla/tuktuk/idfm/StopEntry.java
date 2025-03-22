@@ -119,8 +119,8 @@ public class StopEntry implements Comparable<StopEntry> {
 
             if(departTime==null || departTime.isBefore(LocalDateTime.now())){
                 
-
-                departTime=calculArrivedTime(precStop.latitude, precStop.longitude, latitude, longitude,precStop.getTime());
+                LocalDateTime start=precStop.getTime();
+                departTime=calculArrivedTime(precStop.latitude, precStop.longitude, latitude, longitude,start);
             }
 
         }
