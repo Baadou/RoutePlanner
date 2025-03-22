@@ -116,10 +116,11 @@ public final class TraceEntry {
      */
 
     public void fillHoraire(){
-        for(List<StopEntry> l : paths){
-            l.get(0).setTime(type.firstpassing,type.lastPassing,type.frequence);
-            for( int i=1;i<l.size();i++){
-                l.get(i).setPrec(l.get(i-1));
+        for(int i=0;i<paths.size();i++){
+            List<StopEntry> l=paths.get(i);
+            l.get(0).setTime(type.firstpassing.plusMinutes(i*60), type.lastPassing, type.frequence);
+            for( int j=1;j<l.size();j++){
+               l.get(j).setPrec(l.get(j-1));
             }
         }
     }

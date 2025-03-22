@@ -133,6 +133,7 @@ public final class CSVStreamProvider {
                 .format(distance);
         this.line[NetworkFormat.DURATION_INDEX] = formatTime(
                 (long) Math.ceil(distanceToTime(distance) * SECONDS_IN_HOURS));
+        
         this.line[NetworkFormat.VARIANT_INDEX] = Integer
                 .toString(this.lineSegments.get(this.start).size() - 1);
 

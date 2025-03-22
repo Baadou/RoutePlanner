@@ -110,16 +110,17 @@ public class StopEntry implements Comparable<StopEntry> {
 
 
     public LocalDateTime getTime(){
-        //System.out.println("instance appeler:"+this);
         if(precStop==null){
             while(departTime.isBefore(LocalDateTime.now())){
                 departTime =departTime.plusMinutes(frequence);
+                
             }
         }else{
 
-            if(departTime==null || departTime.isAfter(LocalDateTime.now())){
+            if(departTime==null || departTime.isBefore(LocalDateTime.now())){
+                
 
-                departTime=calculArrivedTime(precStop.latitude, precStop.longitude, latitude, longitude, precStop.getTime());
+                departTime=calculArrivedTime(precStop.latitude, precStop.longitude, latitude, longitude,precStop.getTime());
             }
 
         }
