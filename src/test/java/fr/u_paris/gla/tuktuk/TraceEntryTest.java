@@ -53,7 +53,7 @@ public class TraceEntryTest {
     @Test
     public void testIfTimeCoincide(){
 
-        tracetotest=network.get("IDFM:C00833");
+        //tracetotest=network.get("IDFM:C00833");
 
 
         
