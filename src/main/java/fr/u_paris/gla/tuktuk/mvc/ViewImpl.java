@@ -1,12 +1,11 @@
 package fr.u_paris.gla.tuktuk.mvc;
 
-import java.awt.BorderLayout;
-import java.awt.Component;
 import java.awt.Container;
-import java.awt.GridLayout;
+import java.awt.event.ActionListener;
 import java.beans.PropertyChangeEvent;
+import java.util.List;
+import java.util.function.Consumer;
 
-import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.JButton;
 import javax.swing.JComponent;
@@ -14,8 +13,6 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JSplitPane;
-import javax.swing.JTextField;
-import javax.swing.border.Border;
 
 import fr.u_paris.gla.tuktuk.idfm.StopEntry;
 
@@ -23,30 +20,28 @@ public final class ViewImpl implements View {
     private JFrame frame;
 
     private Container formPanel;
-    private JTextField startInput;
-    private JTextField endInput;
+    private CompletableTextField startInput;
+    private CompletableTextField endInput;
     private JButton submitButton;
 
-    private Container pathPanel;
-    private Component path;
-
+    private Container path;
     private Container loadingPanel;
 
     public ViewImpl() {
         formPanel = Box.createVerticalBox();
 
-        startInput = new JTextField();
+        startInput = new CompletableTextField();
         formPanel.add(new JLabel("début"));
         formPanel.add(startInput);
 
-        endInput = new JTextField();
+        endInput = new CompletableTextField();
         formPanel.add(new JLabel("fin"));
         formPanel.add(endInput);
 
         submitButton = new JButton("Y aller");
         formPanel.add(submitButton);
 
-        pathPanel = Box.createVerticalBox();
+        path = Box.createVerticalBox();
         setPath(null);
 
         loadingPanel = new JPanel();
@@ -54,8 +49,9 @@ public final class ViewImpl implements View {
         setLoading(false);
 
         var rightPanel = new JPanel();
-        rightPanel.add(pathPanel);
+        rightPanel.add(path);
         rightPanel.add(loadingPanel);
+        rightPanel.setPreferredSize(formPanel.getPreferredSize());
 
         frame = new JFrame();
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -71,6 +67,7 @@ public final class ViewImpl implements View {
     }
 
     @Override
+    @SuppressWarnings("unchecked")
     public void propertyChange(PropertyChangeEvent evt) {
         if (evt.getPropertyName().equals(Controller.PATH_PROPERTY)) {
             if (evt.getNewValue() instanceof Path p)
@@ -78,31 +75,44 @@ public final class ViewImpl implements View {
         } else if (evt.getPropertyName().equals(Controller.LOADING_PROPERTY)) {
             if (evt.getNewValue() instanceof Boolean p)
                 setLoading(p);
+        } else if (evt.getPropertyName().equals(Controller.START_COMPLETIONS_PROPERTY)) {
+            if (evt.getNewValue() instanceof List<?> l)
+                setStartCompletions((List<StopEntry>) l);
+        } else if (evt.getPropertyName().equals(Controller.END_COMPLETIONS_PROPERTY)) {
+            if (evt.getNewValue() instanceof List<?> l)
+                setEndCompletions((List<StopEntry>) l);
+        } else {
+            System.err.printf("unknown Event: %s: %s\n", evt.getPropertyName(), evt.getNewValue());
         }
 
         frame.revalidate();
         frame.repaint();
     }
 
-    /**
-     * Register a SubmitHandler to handle the submit action
-     *
-     * @param handler The SubmitHandler to be added
-     */
+    @Override
     public void onSubmit(SubmitHandler handler) {
-        submitButton.addActionListener(e -> {
-            handler.handleSubmit(startInput.getText(), endInput.getText());
-        });
+        ActionListener al = e -> handler.handleSubmit(startInput.getText(), endInput.getText());
+
+        submitButton.addActionListener(al);
+        startInput.addActionListener(al);
+        endInput.addActionListener(al);
+    }
+
+    @Override
+    public void onEditStart(Consumer<String> handler) {
+        startInput.onModified(handler);
+    }
+
+    @Override
+    public void onEditEnd(Consumer<String> handler) {
+        endInput.onModified(handler);
     }
 
     private void setPath(Path path) {
-        if (this.path != null) {
-            pathPanel.remove(this.path);
-        }
+        this.path.removeAll();
 
         var container = Box.createVerticalBox();
-        pathPanel.add(container);
-        this.path = container;
+        this.path.add(container);
 
         if (path == null) {
             return;
@@ -117,6 +127,23 @@ public final class ViewImpl implements View {
 
     private void setLoading(boolean loading) {
         loadingPanel.setVisible(loading);
-        pathPanel.setVisible(!loading);
+        path.setVisible(!loading);
+    }
+
+    private void setStartCompletions(List<StopEntry> completions) {
+        setCompletions(completions, startInput);
+    }
+
+    private void setEndCompletions(List<StopEntry> completions) {
+        setCompletions(completions, endInput);
+    }
+
+    private void setCompletions(List<StopEntry> completions, CompletableTextField input) {
+        if (completions == null) {
+            completions = List.of();
+        }
+
+        input.setCompletions(completions);
     }
 }
+
