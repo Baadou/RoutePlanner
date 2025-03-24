@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.PrintStream;
 import java.util.Properties;
+import java.util.Scanner;
 
 import javax.imageio.ImageIO;
 import javax.swing.ImageIcon;
@@ -15,6 +16,11 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.WindowConstants;
 
+import fr.u_paris.gla.tuktuk.idfm.IDFMNetworkExtractor;
+import fr.u_paris.gla.tuktuk.idfm.Itinerary;
+import fr.u_paris.gla.tuktuk.idfm.OpenRouteService;
+
+import fr.u_paris.gla.tuktuk.idfm.StopEntry;
 /**
  * Simple application model.
  *
@@ -67,6 +73,7 @@ public class App {
                 }
                 if ("--term".equals(string)) {
                     runTerminal();
+                    return;
                 }
             }
         }
@@ -128,6 +135,8 @@ public class App {
         /*
          * Appel de extractIDFM pour avoir le csv
          * 
+         * 
+         * 
          * Appel de getCoordsFromAddress pour avoir les coordonnées
          * de départ et d'arrivée
          * 
@@ -145,5 +154,71 @@ public class App {
          * 
          * Rajout des partie des trajets à pied dans l'itinéraire
          */
+        
+        IDFMNetworkExtractor.extractIDFM("test.txt");
+
+        Scanner scan = new Scanner(System.in);
+        System.out.println("Entrer les corrdonées de départ : ");
+        System.out.print("latitude : ");
+        String input=scan.nextLine().trim().replace(",", ".");
+
+        double latitude1 = Double.parseDouble(input);
+        System.out.println();
+        System.out.print("longitude : ");
+        input=scan.nextLine().trim().replace(",", ".");
+        double longitude1=Double.parseDouble(input);
+
+        System.out.println();
+
+        StopEntry depart =OpenRouteService.findNearestStop(IDFMNetworkExtractor.getAllStops(), latitude1, longitude1);
+
+
+        System.out.println("Entrer les corrdonées de arrivée : ");
+        System.out.print("latitude : ");
+        input=scan.nextLine().trim().replace(",", ".");
+        double latitude2 =Double.parseDouble(input);
+        System.out.println();
+        System.out.print("longitude : ");
+        input=scan.nextLine().trim().replace(",", ".");
+        double longitude2=Double.parseDouble(input);
+
+        System.out.println();
+
+
+        StopEntry arrive =OpenRouteService.findNearestStop(IDFMNetworkExtractor.getAllStops(), latitude2, longitude2);
+
+        
+
+        /* getWalking path */
+
+        String path=OpenRouteService.getWalkingPathFromCoordinates(Double.toString(longitude1), Double.toString(latitude1), Double.toString(depart.longitude), Double.toString(depart.latitude));
+
+        
+
+
+
+        String path2=OpenRouteService.getWalkingPathFromCoordinates(Double.toString(arrive.longitude), Double.toString(arrive.latitude),Double.toString(longitude2), Double.toString(latitude2));
+
+
+        System.out.println("TRAJET À PIED");
+
+        System.out.println(path);
+
+        System.out.println("TRAJET AVEC TRANSPORT COMMUN");
+        Itinerary i=new Itinerary();
+        i.printItinerary(depart.lname, arrive.lname);
+
+        System.out.println("TRAJET À PIED");
+        System.out.println(path2);
+
+        
+
+
+        
+
+
     }
+
+
+   
 }
