@@ -11,6 +11,8 @@ import fr.u_paris.gla.tuktuk.idfm.StopEntry;
 public final class Model {
     private Path path;
     private boolean loading;
+    private List<StopEntry> startCompletions;
+    private List<StopEntry> endCompletions;
 
     private PropertyChangeSupport support;
 
@@ -50,6 +52,16 @@ public final class Model {
         this.loading = loading;
     }
 
+    private void setStartCompletions(List<StopEntry> startCompletions) {
+        support.firePropertyChange(Controller.START_COMPLETIONS_PROPERTY, this.startCompletions, startCompletions);
+        this.startCompletions = startCompletions;
+    }
+
+    private void setEndCompletions(List<StopEntry> endCompletions) {
+        support.firePropertyChange(Controller.END_COMPLETIONS_PROPERTY, this.endCompletions, endCompletions);
+        this.endCompletions = endCompletions;
+    }
+
     /**
      * Update the current path.
      * The change is broadcasted to the listener list
@@ -68,5 +80,20 @@ public final class Model {
                 new StopEntry("hij", 333, 333),
                 new StopEntry(end, 444, 444))));
         setLoading(false);
+    }
+
+    public void updateStartInput(String startInput) {
+        setStartCompletions(getCompletions(startInput));
+    }
+
+    public void updateEndInput(String endInput) {
+        setEndCompletions(getCompletions(endInput));
+    }
+
+    private List<StopEntry> getCompletions(String input) {
+        // TODO: use the actual stops once we got them
+        return List.of(new StopEntry("a".repeat(input.length()), Math.random(), Math.random()),
+                       new StopEntry("b".repeat(input.length()), Math.random(), Math.random()),
+                       new StopEntry("c".repeat(input.length()), Math.random(), Math.random()));
     }
 }

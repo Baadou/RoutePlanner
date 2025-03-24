@@ -7,6 +7,8 @@ import java.util.concurrent.Executors;
 public final class Controller {
     public static final String PATH_PROPERTY = "path";
     public static final String LOADING_PROPERTY = "loading";
+    public static final String START_COMPLETIONS_PROPERTY = "startCompletions";
+    public static final String END_COMPLETIONS_PROPERTY = "endCompletions";
 
     public Controller(View view, Model model) {
         model.addPropertyChangeListener(view);
@@ -17,5 +19,7 @@ public final class Controller {
         ExecutorService threadPool = Executors.newCachedThreadPool();
 
         view.onSubmit((start, end) -> threadPool.execute(() -> model.updatePath(start, end)));
+        view.onEditStart(startInput -> threadPool.execute(() -> model.updateStartInput(startInput)));
+        view.onEditEnd(endInput -> threadPool.execute(() -> model.updateEndInput(endInput)));
     }
 }
