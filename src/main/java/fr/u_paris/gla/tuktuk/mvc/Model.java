@@ -74,7 +74,20 @@ public final class Model {
         setLoading(true);
 
         StopEntry startEntry = itinerary.getStopEntry(start.trim());
+        if (startEntry == null) {
+            System.err.printf("station invalide: %s\n", start);
+            setPath(List.of());
+            setLoading(false);
+            return;
+        }
+
         StopEntry endEntry = itinerary.getStopEntry(end.trim());
+        if (endEntry == null) {
+            System.err.printf("station invalide: %s\n", end);
+            setPath(List.of());
+            setLoading(false);
+            return;
+        }
 
         setPath(itinerary.dijkstraShortestPath(startEntry, endEntry));
         setLoading(false);
