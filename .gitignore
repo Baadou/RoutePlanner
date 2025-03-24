@@ -1,8 +1,18 @@
 # Maven
 target/
-notes/
+
 
 # Eclipse
 .settings/
 .project
 .classpath
+
+#vscode
+.vscode/
+
+
+#perso
+
+test.txt
+notes/
+
