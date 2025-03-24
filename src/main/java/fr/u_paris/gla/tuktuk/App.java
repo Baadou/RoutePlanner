@@ -7,6 +7,7 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.PrintStream;
+import java.util.List;
 import java.util.Properties;
 import java.util.Scanner;
 
@@ -16,11 +17,8 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.WindowConstants;
 
-import fr.u_paris.gla.tuktuk.idfm.IDFMNetworkExtractor;
-import fr.u_paris.gla.tuktuk.idfm.Itinerary;
-import fr.u_paris.gla.tuktuk.idfm.OpenRouteService;
+import fr.u_paris.gla.tuktuk.idfm.*;
 
-import fr.u_paris.gla.tuktuk.idfm.StopEntry;
 /**
  * Simple application model.
  *
@@ -128,10 +126,48 @@ public class App {
         frame.setVisible(true);
     }
 
-    // TODO : Mettre tout bout à bout, demande à l'utilisateur une adresse de départ
-    // et une adresse d'arrivée, et affiche le chemin le plus court entre les deux
+    /*
+     * Simulate the software running in terminal
+     * 
+     */
     private static void runTerminal() {
         System.out.println("Running terminal");
+        IDFMNetworkExtractor.extractIDFM("src/main/resources/fr/u_paris/gla/tuktuk/stations.txt");
+
+        Scanner scanner = new Scanner(System.in);
+        System.out.print("Enter the starting address: ");
+        String startAddress = scanner.nextLine();
+        System.out.print("Enter the destination address: ");
+        String destinationAddress = scanner.nextLine();
+        scanner.close();
+
+        try {
+            double[] startCoords = IDFAddressManager.getCoordsFromAddress(startAddress);
+            double[] destinationCoords = IDFAddressManager.getCoordsFromAddress(destinationAddress);
+
+            List<StopEntry> stops = IDFMNetworkExtractor.getAllStops();
+
+            StopEntry startNearestStop = OpenRouteService.findNearestStop(stops, startCoords[0], startCoords[1]);
+            StopEntry destinationNearestStop = OpenRouteService.findNearestStop(
+                    stops, destinationCoords[0], destinationCoords[1]);
+
+            String walkingPathToStartStop = OpenRouteService.getWalkingPathFromCoordinates(
+                    String.valueOf(startCoords[0]), String.valueOf(startCoords[1]),
+                    String.valueOf(startNearestStop.longitude), String.valueOf(startNearestStop.latitude));
+            String walkingPathToDestination = OpenRouteService.getWalkingPathFromCoordinates(
+                    String.valueOf(destinationCoords[0]), String.valueOf(destinationCoords[1]),
+                    String.valueOf(destinationNearestStop.longitude), String.valueOf(destinationNearestStop.latitude));
+
+            Itinerary itinerary = new Itinerary();
+            itinerary.parseFile("src/main/resources/fr/u_paris/gla/tuktuk/stations.txt", "");
+
+            System.out.println("Walking path to start station: " + walkingPathToStartStop);
+            itinerary.printItinerary(startNearestStop.lname, destinationNearestStop.lname);
+            System.out.println("Walking path to destination station: " + walkingPathToDestination);
+        } catch (Exception e) {
+            System.err.println("An error occurred: " + e.getMessage());
+        }
+
         /*
          * Appel de extractIDFM pour avoir le csv
          * 
@@ -155,6 +191,7 @@ public class App {
          * Rajout des partie des trajets à pied dans l'itinéraire
          */
         
+        /* 
         IDFMNetworkExtractor.extractIDFM("test.txt");
 
         Scanner scan = new Scanner(System.in);
@@ -191,6 +228,8 @@ public class App {
 
         /* getWalking path */
 
+        /* 
+
         String path=OpenRouteService.getWalkingPathFromCoordinates(Double.toString(longitude1), Double.toString(latitude1), Double.toString(depart.longitude), Double.toString(depart.latitude));
 
         
@@ -211,6 +250,8 @@ public class App {
         System.out.println("TRAJET À PIED");
         System.out.println(path2);
 
+        */
+
         
 
 
@@ -220,5 +261,4 @@ public class App {
     }
 
 
-   
 }
