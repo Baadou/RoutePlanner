@@ -1,92 +1,157 @@
 package fr.u_paris.gla.tuktuk.mvc;
 
-import java.awt.Container;
-import java.awt.event.ActionListener;
+import java.awt.*;
 import java.beans.PropertyChangeEvent;
 import java.util.List;
 import java.util.function.Consumer;
+import javax.swing.*;
 
-import javax.swing.Box;
-import javax.swing.JButton;
-import javax.swing.JComponent;
-import javax.swing.JFrame;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.JSplitPane;
+import java.awt.event.ActionListener;
+import java.awt.event.FocusEvent;
+import java.awt.event.FocusListener;
+import org.jxmapviewer.JXMapViewer;
+import org.jxmapviewer.OSMTileFactoryInfo;
+import org.jxmapviewer.viewer.DefaultTileFactory;
+import org.jxmapviewer.viewer.TileFactoryInfo;
+import org.jxmapviewer.input.PanMouseInputListener;
+import org.jxmapviewer.input.ZoomMouseWheelListenerCursor;
+import org.jxmapviewer.viewer.GeoPosition;
+
+import javax.swing.event.MouseInputListener;
 
 import fr.u_paris.gla.tuktuk.idfm.StopEntry;
 
 public final class ViewImpl implements View {
     private JFrame frame;
-
-    private Container formPanel;
+    private JPanel menuPanel;
     private CompletableTextField startInput;
     private CompletableTextField endInput;
     private JButton submitButton;
+    private JTextArea itineraryDisplay;
 
-    private Container path;
     private Container loadingPanel;
+    private Container path;
+
+    private JXMapViewer mapViewer; // map
 
     public ViewImpl() {
-        formPanel = Box.createVerticalBox();
+        frame = new JFrame("Itinéraire");
+        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        frame.setSize(1200, 1000);
+        frame.setLayout(new BorderLayout());
+
+        //Menu gauche
+        menuPanel = new JPanel();
+        menuPanel.setLayout(new BorderLayout());
+        menuPanel.setPreferredSize(new Dimension(260, frame.getHeight()));
+        menuPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+
+        // Recherche
+        JPanel searchPanel = new JPanel();
+        searchPanel.setLayout(new GridLayout(3, 1, 5, 5));
 
         startInput = new CompletableTextField();
-        formPanel.add(new JLabel("début"));
-        formPanel.add(startInput);
+        startInput.setColumns(20);
+        startInput.setText("Recherche / Départ");
+        startInput.setForeground(Color.GRAY);
+        startInput.addFocusListener(new FocusListener() {
+            @Override
+            public void focusGained(FocusEvent e) {
+                if (startInput.getText().equals("Recherche / Départ")) {
+                    startInput.setText("");
+                    startInput.setForeground(Color.BLACK);
+                }
+            }
+
+            @Override
+            public void focusLost(FocusEvent e) {
+                if (startInput.getText().isEmpty()) {
+                    startInput.setText("Recherche / Départ");
+                    startInput.setForeground(Color.GRAY);
+                }
+            }
+        });
 
         endInput = new CompletableTextField();
-        formPanel.add(new JLabel("fin"));
-        formPanel.add(endInput);
+        endInput.setColumns(20);
+        endInput.setText("Destination");
+        endInput.setForeground(Color.GRAY);
+        endInput.addFocusListener(new FocusListener() {
+            @Override
+            public void focusGained(FocusEvent e) {
+                if (endInput.getText().equals("Destination")) {
+                    endInput.setText("");
+                    endInput.setForeground(Color.BLACK);
+                }
+            }
+
+            @Override
+            public void focusLost(FocusEvent e) {
+                if (endInput.getText().isEmpty()) {
+                    endInput.setText("Destination");
+                    endInput.setForeground(Color.GRAY);
+                }
+            }
+        });
 
         submitButton = new JButton("Y aller");
-        formPanel.add(submitButton);
 
-        path = Box.createVerticalBox();
-        setPath(null);
+        searchPanel.add(startInput);
+        searchPanel.add(endInput);
+        searchPanel.add(submitButton);
 
-        loadingPanel = new JPanel();
-        loadingPanel.add(new JLabel("chargement"));
-        setLoading(false);
+        // Resultat
+        itineraryDisplay = new JTextArea();
+        itineraryDisplay.setEditable(false);
+        itineraryDisplay.setLineWrap(true);
+        itineraryDisplay.setWrapStyleWord(true);
 
-        var rightPanel = new JPanel();
-        rightPanel.add(path);
-        rightPanel.add(loadingPanel);
-        rightPanel.setPreferredSize(formPanel.getPreferredSize());
+        JScrollPane itineraryScroll = new JScrollPane(itineraryDisplay);
 
-        frame = new JFrame();
-        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        menuPanel.add(searchPanel, BorderLayout.NORTH);
+        menuPanel.add(itineraryScroll, BorderLayout.CENTER);
 
-        var framePane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, formPanel, rightPanel);
-        framePane.setResizeWeight(0.5);
-        frame.setContentPane(framePane);
-        frame.setResizable(false);
+        // Configuration de la map
+        mapViewer = new JXMapViewer();
+        TileFactoryInfo info = new OSMTileFactoryInfo();
+        DefaultTileFactory tileFactory = new DefaultTileFactory(info);
+        mapViewer.setTileFactory(tileFactory);
 
-        frame.pack();
-        frame.setSize(640, 480);
+        // Position de départ (zoom)
+        mapViewer.setZoom(4);  
+        mapViewer.setAddressLocation(new GeoPosition(48.8566, 2.35223));
+
+        // Controe avec la souris
+        MouseInputListener mia = new PanMouseInputListener(mapViewer);
+        mapViewer.addMouseListener(mia);
+        mapViewer.addMouseMotionListener(mia);
+        mapViewer.addMouseWheelListener(new ZoomMouseWheelListenerCursor(mapViewer));
+
+        // Ajout des composants dans la fenêtre
+        frame.add(menuPanel, BorderLayout.WEST);
+        frame.add(mapViewer, BorderLayout.CENTER);
         frame.setVisible(true);
     }
 
-    @Override
     @SuppressWarnings("unchecked")
+    @Override
     public void propertyChange(PropertyChangeEvent evt) {
         if (evt.getPropertyName().equals(Controller.PATH_PROPERTY)) {
+            itineraryDisplay.setText(evt.getNewValue().toString());
             if (evt.getNewValue() instanceof List<?> l)
                 setPath((List<StopEntry>) l);
         } else if (evt.getPropertyName().equals(Controller.LOADING_PROPERTY)) {
             if (evt.getNewValue() instanceof Boolean p)
                 setLoading(p);
         } else if (evt.getPropertyName().equals(Controller.START_COMPLETIONS_PROPERTY)) {
-            if (evt.getNewValue() instanceof List<?> l)
-                setStartCompletions((List<StopEntry>) l);
+            if (evt.getNewValue() instanceof List<?>) {
+                setStartCompletions((List<StopEntry>) evt.getNewValue());
+            }
         } else if (evt.getPropertyName().equals(Controller.END_COMPLETIONS_PROPERTY)) {
-            if (evt.getNewValue() instanceof List<?> l)
-                setEndCompletions((List<StopEntry>) l);
-        } else {
-            System.err.printf("unknown Event: %s: %s\n", evt.getPropertyName(), evt.getNewValue());
+            if (evt.getNewValue() instanceof List<?>) {
+                setEndCompletions((List<StopEntry>) evt.getNewValue());
+            }
         }
-
-        frame.revalidate();
-        frame.repaint();
     }
 
     @Override
@@ -98,12 +163,10 @@ public final class ViewImpl implements View {
         endInput.addActionListener(al);
     }
 
-    @Override
     public void onEditStart(Consumer<String> handler) {
         startInput.onModified(handler);
     }
 
-    @Override
     public void onEditEnd(Consumer<String> handler) {
         endInput.onModified(handler);
     }
@@ -137,7 +200,7 @@ public final class ViewImpl implements View {
     private void setEndCompletions(List<StopEntry> completions) {
         setCompletions(completions, endInput);
     }
-
+    
     private void setCompletions(List<StopEntry> completions, CompletableTextField input) {
         if (completions == null) {
             completions = List.of();
@@ -146,4 +209,3 @@ public final class ViewImpl implements View {
         input.setCompletions(completions);
     }
 }
-
