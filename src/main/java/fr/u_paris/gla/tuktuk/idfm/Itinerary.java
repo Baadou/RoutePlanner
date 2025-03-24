@@ -6,6 +6,7 @@ import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedList;
@@ -46,6 +47,13 @@ public class Itinerary {
         return stations.get(key);
     }
 
+    public StopEntry getStopEntry(String name) {
+        return stations.get(name);
+    }
+
+    public Set<String> getStations() {
+        return Collections.unmodifiableSet(stations.keySet());
+    }
 
     // fonction temporaire d'ajout de lien entre deux stations en attendant l'extraction des données
     public void addingAdjencyList (StopEntry station, StopEntry adjencyStation, float weight, int minute, int second, String line) {
