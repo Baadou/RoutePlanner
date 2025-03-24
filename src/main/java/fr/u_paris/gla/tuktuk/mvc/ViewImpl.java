@@ -70,8 +70,8 @@ public final class ViewImpl implements View {
     @SuppressWarnings("unchecked")
     public void propertyChange(PropertyChangeEvent evt) {
         if (evt.getPropertyName().equals(Controller.PATH_PROPERTY)) {
-            if (evt.getNewValue() instanceof Path p)
-                setPath(p);
+            if (evt.getNewValue() instanceof List<?> l)
+                setPath((List<StopEntry>) l);
         } else if (evt.getPropertyName().equals(Controller.LOADING_PROPERTY)) {
             if (evt.getNewValue() instanceof Boolean p)
                 setLoading(p);
@@ -108,7 +108,7 @@ public final class ViewImpl implements View {
         endInput.onModified(handler);
     }
 
-    private void setPath(Path path) {
+    private void setPath(List<StopEntry> path) {
         this.path.removeAll();
 
         var container = Box.createVerticalBox();
@@ -118,7 +118,7 @@ public final class ViewImpl implements View {
             return;
         }
 
-        for (StopEntry stop : path.stops()) {
+        for (StopEntry stop : path) {
             var label = new JLabel(stop.toString());
             label.setAlignmentX(JComponent.CENTER_ALIGNMENT);
             container.add(label);
