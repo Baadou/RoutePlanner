@@ -2,6 +2,7 @@ package fr.u_paris.gla.tuktuk.mvc;
 
 import java.awt.*;
 import java.beans.PropertyChangeEvent;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -11,7 +12,6 @@ import javax.swing.*;
 import java.awt.event.ActionListener;
 import java.awt.event.FocusEvent;
 import java.awt.event.FocusListener;
-import java.awt.geom.Point2D;
 
 import org.jxmapviewer.JXMapViewer;
 import org.jxmapviewer.OSMTileFactoryInfo;
@@ -22,6 +22,7 @@ import org.jxmapviewer.viewer.Waypoint;
 import org.jxmapviewer.viewer.WaypointPainter;
 import org.jxmapviewer.input.PanMouseInputListener;
 import org.jxmapviewer.input.ZoomMouseWheelListenerCursor;
+import org.jxmapviewer.painter.CompoundPainter;
 import org.jxmapviewer.viewer.GeoPosition;
 
 import javax.swing.event.MouseInputListener;
@@ -159,7 +160,7 @@ public final class ViewImpl implements View {
             if (evt.getNewValue() instanceof List<?> l){
                 List<StopEntry> path = (List<StopEntry>) l;
                 setPath(path);
-                setWaypoints(path); 
+                drawPath(path);
             }
         } else if (evt.getPropertyName().equals(Controller.LOADING_PROPERTY)) {
             if (evt.getNewValue() instanceof Boolean p)
@@ -230,16 +231,36 @@ public final class ViewImpl implements View {
         input.setCompletions(completions);
     }
 
-    private void setWaypoints(List<StopEntry> path) {
-        if(path == null || path.isEmpty()) return;
+    @SuppressWarnings("unchecked")
+    private void drawPath(List<StopEntry> path) {
+        if (path == null || path.isEmpty()) return;
+    
+        List<GeoPosition> routePoints = new ArrayList<>();
         Set<Waypoint> waypoints = new HashSet<>();
+    
+        for (StopEntry stop : path) {
+            routePoints.add(new GeoPosition(stop.longitude, stop.latitude));
+        }
+
+        // Ajout des waypoints de départ et de destination
         StopEntry start = path.get(0);
         StopEntry end = path.get(path.size() - 1);
         waypoints.add(new DefaultWaypoint(new GeoPosition(start.longitude, start.latitude)));
         waypoints.add(new DefaultWaypoint(new GeoPosition(end.longitude, end.latitude)));
+        
+        // Création du painter pour le tracé
+        PathDrawing routePainter = new PathDrawing(routePoints);
+    
+        // Création du painter pour les waypoints
         WaypointPainter<Waypoint> waypointPainter = new WaypointPainter<>();
         waypointPainter.setWaypoints(waypoints);
-        mapViewer.setOverlayPainter(waypointPainter);
+    
+        // Superposition des deux painters
+        CompoundPainter<JXMapViewer> compoundPainter = new CompoundPainter<>();
+        compoundPainter.setPainters(routePainter, waypointPainter);
+        mapViewer.setOverlayPainter(compoundPainter);
+
         mapViewer.repaint();
-}
+    }
+    
 }
