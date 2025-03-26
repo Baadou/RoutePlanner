@@ -2,17 +2,24 @@ package fr.u_paris.gla.tuktuk.mvc;
 
 import java.awt.*;
 import java.beans.PropertyChangeEvent;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
 import javax.swing.*;
 
 import java.awt.event.ActionListener;
 import java.awt.event.FocusEvent;
 import java.awt.event.FocusListener;
+import java.awt.geom.Point2D;
+
 import org.jxmapviewer.JXMapViewer;
 import org.jxmapviewer.OSMTileFactoryInfo;
 import org.jxmapviewer.viewer.DefaultTileFactory;
+import org.jxmapviewer.viewer.DefaultWaypoint;
 import org.jxmapviewer.viewer.TileFactoryInfo;
+import org.jxmapviewer.viewer.Waypoint;
+import org.jxmapviewer.viewer.WaypointPainter;
 import org.jxmapviewer.input.PanMouseInputListener;
 import org.jxmapviewer.input.ZoomMouseWheelListenerCursor;
 import org.jxmapviewer.viewer.GeoPosition;
@@ -149,8 +156,11 @@ public final class ViewImpl implements View {
     @Override
     public void propertyChange(PropertyChangeEvent evt) {
         if (evt.getPropertyName().equals(Controller.PATH_PROPERTY)) {
-            if (evt.getNewValue() instanceof List<?> l)
-                setPath((List<StopEntry>) l);
+            if (evt.getNewValue() instanceof List<?> l){
+                List<StopEntry> path = (List<StopEntry>) l;
+                setPath(path);
+                setWaypoints(path); 
+            }
         } else if (evt.getPropertyName().equals(Controller.LOADING_PROPERTY)) {
             if (evt.getNewValue() instanceof Boolean p)
                 setLoading(p);
@@ -219,4 +229,17 @@ public final class ViewImpl implements View {
 
         input.setCompletions(completions);
     }
+
+    private void setWaypoints(List<StopEntry> path) {
+        if(path == null || path.isEmpty()) return;
+        Set<Waypoint> waypoints = new HashSet<>();
+        StopEntry start = path.get(0);
+        StopEntry end = path.get(path.size() - 1);
+        waypoints.add(new DefaultWaypoint(new GeoPosition(start.longitude, start.latitude)));
+        waypoints.add(new DefaultWaypoint(new GeoPosition(end.longitude, end.latitude)));
+        WaypointPainter<Waypoint> waypointPainter = new WaypointPainter<>();
+        waypointPainter.setWaypoints(waypoints);
+        mapViewer.setOverlayPainter(waypointPainter);
+        mapViewer.repaint();
+}
 }
