@@ -27,7 +27,6 @@ public final class ViewImpl implements View {
     private CompletableTextField startInput;
     private CompletableTextField endInput;
     private JButton submitButton;
-    private JTextArea itineraryDisplay;
 
     private Container loadingPanel;
     private Container path;
@@ -37,7 +36,10 @@ public final class ViewImpl implements View {
     public ViewImpl() {
         frame = new JFrame("Itinéraire");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        frame.setSize(1200, 1000);
+        Dimension screenSize = Toolkit.getDefaultToolkit().getScreenSize();
+        int width = (int) (screenSize.width*0.7), height = (int) (screenSize.height*0.7);
+        frame.setSize(width, height);
+        frame.setLocationRelativeTo(null);
         frame.setLayout(new BorderLayout());
 
         //Menu gauche
@@ -100,15 +102,25 @@ public final class ViewImpl implements View {
         searchPanel.add(endInput);
         searchPanel.add(submitButton);
 
-        // Resultat
-        itineraryDisplay = new JTextArea();
-        itineraryDisplay.setEditable(false);
-        itineraryDisplay.setLineWrap(true);
-        itineraryDisplay.setWrapStyleWord(true);
+        path = new JPanel();
+        path.setLayout(new BoxLayout(path, BoxLayout.Y_AXIS));
+        menuPanel.add(path, BorderLayout.SOUTH);
 
-        JScrollPane itineraryScroll = new JScrollPane(itineraryDisplay);
+
+        loadingPanel = new JPanel();
+        loadingPanel.add(new JLabel("chargement"));
+        setLoading(false);
+
+        // Resultat
+        // itineraryDisplay = new JTextArea();
+        // itineraryDisplay.setEditable(false);
+        // itineraryDisplay.setLineWrap(true);
+        // itineraryDisplay.setWrapStyleWord(true);
+
+        JScrollPane itineraryScroll = new JScrollPane(path);
 
         menuPanel.add(searchPanel, BorderLayout.NORTH);
+        menuPanel.add(loadingPanel, BorderLayout.CENTER);
         menuPanel.add(itineraryScroll, BorderLayout.CENTER);
 
         // Configuration de la map
@@ -137,7 +149,6 @@ public final class ViewImpl implements View {
     @Override
     public void propertyChange(PropertyChangeEvent evt) {
         if (evt.getPropertyName().equals(Controller.PATH_PROPERTY)) {
-            itineraryDisplay.setText(evt.getNewValue().toString());
             if (evt.getNewValue() instanceof List<?> l)
                 setPath((List<StopEntry>) l);
         } else if (evt.getPropertyName().equals(Controller.LOADING_PROPERTY)) {
@@ -189,7 +200,7 @@ public final class ViewImpl implements View {
     }
 
     private void setLoading(boolean loading) {
-        loadingPanel.setVisible(loading);
+        loadingPanel.setVisible(!loading);
         path.setVisible(!loading);
     }
 
