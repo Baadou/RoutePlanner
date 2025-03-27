@@ -135,11 +135,30 @@ public class App {
         IDFMNetworkExtractor.extractIDFM("src/main/resources/fr/u_paris/gla/tuktuk/stations.txt");
 
         Scanner scanner = new Scanner(System.in);
-        System.out.print("Enter the starting address: ");
-        String startAddress = scanner.nextLine();
-        System.out.print("Enter the destination address: ");
-        String destinationAddress = scanner.nextLine();
-        scanner.close();
+        String startAddress = null;
+        String destinationAddress = null;
+
+        while (true) {
+            System.out.print("Enter the starting address: ");
+            startAddress = scanner.nextLine();
+            try {
+                IDFAddressManager.getCoordsFromAddress(startAddress);
+                break;
+            } catch (Exception e) {
+                System.err.println("Invalid starting address. Please try again.");
+            }
+        }
+
+        while (true) {
+            System.out.print("Enter the destination address: ");
+            destinationAddress = scanner.nextLine();
+            try {
+                IDFAddressManager.getCoordsFromAddress(destinationAddress);
+                break;
+            } catch (Exception e) {
+                System.err.println("Invalid destination address. Please try again.");
+            }
+        }
 
         try {
             double[] startCoords = IDFAddressManager.getCoordsFromAddress(startAddress);
@@ -166,7 +185,10 @@ public class App {
             System.out.println("Walking path to destination station: " + walkingPathToDestination);
         } catch (Exception e) {
             System.err.println("An error occurred: " + e.getMessage());
+        } finally {
+            scanner.close();
         }
+    
 
         /*
          * Appel de extractIDFM pour avoir le csv
