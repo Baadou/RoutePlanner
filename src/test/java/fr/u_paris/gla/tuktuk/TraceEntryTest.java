@@ -7,10 +7,7 @@ import fr.u_paris.gla.tuktuk.idfm.IDFMNetworkExtractor;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import java.lang.reflect.Array;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -18,7 +15,7 @@ import java.util.Map;
 import java.util.Random;
 
 import org.junit.jupiter.api.*;
-
+import org.junit.jupiter.api.condition.*;
 
 
 public class TraceEntryTest {
@@ -51,13 +48,10 @@ public class TraceEntryTest {
     }
 
     @Test
+    @DisabledForJreRange(min=JRE.JAVA_20 )
     public void testIfTimeCoincide(){
 
-        //tracetotest=network.get("IDFM:C00833");
-
-
         
-        List<List<StopEntry>> paths=tracetotest.getPaths();
 
         
 

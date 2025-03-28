@@ -141,10 +141,11 @@ public final class CSVStreamProvider {
         fillStation(this.end, this.line, NetworkFormat.STOP_INDEX);
         double distance = GPS.distance(this.start.latitude, this.start.longitude,
                 this.end.latitude, this.end.longitude);
+        
         this.line[NetworkFormat.DISTANCE_INDEX] = NumberFormat.getInstance(Locale.ENGLISH)
                 .format(distance);
         this.line[NetworkFormat.DURATION_INDEX] = formatTime(
-                (long) Math.ceil(distanceToTime(distance,trace.type.max_speed) * SECONDS_IN_HOURS));
+                (long) Math.ceil(distanceToTime(distance,trace.type.max_speed,trace.type.acceleration) * SECONDS_IN_HOURS));
         
         this.line[NetworkFormat.VARIANT_INDEX] = Integer
                 .toString(this.lineSegments.get(this.start).size() - 1);
@@ -165,6 +166,10 @@ public final class CSVStreamProvider {
 
     }
 
+
+  
+
+
     /** @param distanceToTime
      * @param maxspeed
      * @return */
@@ -173,27 +178,47 @@ public final class CSVStreamProvider {
                 MINUTES_SECOND_FORMATTER.format(time / SECONDS_IN_MINUTES), MINUTES_SECOND_FORMATTER.format(time % SECONDS_IN_MINUTES));
     }
 
+
+
+
+  
+
     /** A tool method to give a delay to go through a certain distance.
      * <p>
      * This is a model with an linear acceleration and deceleration periods and a
      * constant speed in between.
      * 
+     * The time is calculated by summing the time spent in the acceleration/deceleration phases and the time spent
+     * traveling at maximum speed, with an additional fixed dwell time.
+     * 
      * @param distance the distance (in km)
+     * @param max_speed 
+     * @param accelerationMS acceleration M/S**2
      * @return the duration of the trip (in hours) */
-    public static double distanceToTime(double distance , int max_speed) {
-        if(distance==0 || max_speed==0) return 0;
+    public static double distanceToTime(double distance , int max_speedKMH,double accelerationMS) {
+        if(distance<=0 || max_speedKMH<=0 || accelerationMS<=0) return 0;
 
-        /* 1)phase acceleration  */
-        
-        double acceleration= Math.pow(max_speed, 2)/TWO_ACCELERATION_DISTANCE;
+        // conversion from km/h to m/s
+
+        double speedMS=max_speedKMH*(1000.0/3600.0);
+
+
+        // calulate acceleration distance  en M
+        double distanceAcc=Math.pow(speedMS, 2)/ (2*accelerationMS);
+
+
+        // calculate time
+            
+        double timeacce_decc=Math.sqrt( (2*distanceAcc)/ accelerationMS ) /SECONDS_IN_HOURS;
+
+        /* convert to km */
+        double TWO_ACCELERATION_DISTANCE =  2*distanceAcc / 1000;
+
+
         double time=0;
-        
-        double timeacce_decc=Math.sqrt(distance/(2*acceleration))*2; 
-        //System.out.println("maxspeed :"+max_speed);
-        //System.out.println("temps:"+timeacce_decc);
 
         if(distance>TWO_ACCELERATION_DISTANCE){
-            time=(distance-TWO_ACCELERATION_DISTANCE)/max_speed;
+            time=(distance-TWO_ACCELERATION_DISTANCE)/max_speedKMH;
         }
         return time+timeacce_decc+DWELL_TIME;
         

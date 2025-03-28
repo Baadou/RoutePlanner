@@ -30,26 +30,29 @@ public final class TraceEntry {
     }
     public enum TraceType {
 
-        BUS(10,LocalDateTime.of(LocalDate.now(),LocalTime.of(5,45)),LocalDateTime.of(LocalDate.now().plusDays(1) ,LocalTime.of(00,45)),50),
-        METRO(5,LocalDateTime.of(LocalDate.now(),LocalTime.of(5,30)),LocalDateTime.of(LocalDate.now().plusDays(1) ,LocalTime.of(1,15)),110),
-        TRAM(10,LocalDateTime.of(LocalDate.now(),LocalTime.of(5,00)),LocalDateTime.of(LocalDate.now().plusDays(1) ,LocalTime.of(1,0)),70),
-        RAIL(15,LocalDateTime.of(LocalDate.now(),LocalTime.of(4,30)),LocalDateTime.of(LocalDate.now().plusDays(1) ,LocalTime.of(1,15)),120),
-        FUNICULAR(20,LocalDateTime.of(LocalDate.now(),LocalTime.of(8,00)),LocalDateTime.of(LocalDate.now(),LocalTime.of(22,00)),44),
-        NOCTILIEN(15,LocalDateTime.of(LocalDate.now(),LocalTime.of(00,30)), LocalDateTime.of(LocalDate.now(),LocalTime.of(05,30)),50);
+        BUS(10,LocalDateTime.of(LocalDate.now(),LocalTime.of(5,45)),LocalDateTime.of(LocalDate.now().plusDays(1) ,LocalTime.of(00,45)),40, 0.8),
+        METRO(5,LocalDateTime.of(LocalDate.now(),LocalTime.of(5,30)),LocalDateTime.of(LocalDate.now().plusDays(1) ,LocalTime.of(1,15)),70,1.0),
+        TRAM(10,LocalDateTime.of(LocalDate.now(),LocalTime.of(5,00)),LocalDateTime.of(LocalDate.now().plusDays(1) ,LocalTime.of(1,0)),50,1.2),
+        RAIL(15,LocalDateTime.of(LocalDate.now(),LocalTime.of(4,30)),LocalDateTime.of(LocalDate.now().plusDays(1) ,LocalTime.of(1,15)),120,1.0),
+        FUNICULAR(20,LocalDateTime.of(LocalDate.now(),LocalTime.of(8,00)),LocalDateTime.of(LocalDate.now(),LocalTime.of(22,00)),30,0.5),
+        NOCTILIEN(15,LocalDateTime.of(LocalDate.now(),LocalTime.of(00,30)), LocalDateTime.of(LocalDate.now(),LocalTime.of(05,30)),80,1.2);
         ;
 
 
         public final int frequence;
         public final LocalDateTime firstpassing;
         public final LocalDateTime lastPassing;
-        public final int max_speed;
+        /* speed in km/h */
+        public final int max_speed; 
+        public final double acceleration;
 
-        private TraceType(int frequence,LocalDateTime d, LocalDateTime e,int speed){
+        private TraceType(int frequence,LocalDateTime d, LocalDateTime e,int speed, double acc){
             
             this.frequence=frequence;
             this.firstpassing=d;
             this.lastPassing=e;
             max_speed=speed;
+            acceleration=acc;
 
         }
 

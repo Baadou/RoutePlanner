@@ -99,10 +99,10 @@ public class StopEntry implements Comparable<StopEntry> {
         finDateTime=end;
     }
 
-    public static LocalDateTime calculArrivedTime(double latitude1 ,double longitude1, double latitude2 , double longitude2, LocalDateTime precDepartDateTime, int speed){
+    public static LocalDateTime calculArrivedTime(double latitude1 ,double longitude1, double latitude2 , double longitude2, LocalDateTime precDepartDateTime, int speed, double acceleration){
         
         double distance=GPS.distance(latitude1,longitude1, latitude2, longitude2);
-        long duration=(long) Math.ceil(CSVStreamProvider.distanceToTime(distance,speed) * (long)3600);
+        long duration=(long) Math.ceil(CSVStreamProvider.distanceToTime(distance,speed,acceleration) * (long)3600);
         return precDepartDateTime.plusSeconds(duration);
         
     }
@@ -126,7 +126,7 @@ public class StopEntry implements Comparable<StopEntry> {
             if(departTime==null || departTime.isBefore(LocalDateTime.now())){
                 
                 LocalDateTime starttime=precStop.getTime();
-                departTime=calculArrivedTime(precStop.latitude, precStop.longitude, latitude, longitude,starttime,trace.type.max_speed);
+                departTime=calculArrivedTime(precStop.latitude, precStop.longitude, latitude, longitude,starttime,trace.type.max_speed,trace.type.acceleration);
             }
 
         }
