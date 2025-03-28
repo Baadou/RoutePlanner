@@ -14,41 +14,43 @@ import java.util.List;
 public final class TraceEntry {
     public final String           lname;
     private List<List<StopEntry>> paths = new ArrayList<>();
-    private final TraceType type;
+    public final TraceType type;
 
    
 
     /** Create a transport line.
      * 
      * @param lname the name of the line */
-    public TraceEntry(String lname,String tracetype) {
+    public TraceEntry(String lname,String type) {
         super();
         this.lname = lname;
-        this.type=convertoTraceType(tracetype);
-        //System.out.println("type "+type+", nom:"+lname);
+        this.type=convertoTraceType(type, lname);
 
 
     }
+    public enum TraceType {
 
-    private enum TraceType {
-
-        BUS(10,LocalDateTime.of(LocalDate.now(),LocalTime.of(5,45)),LocalDateTime.of(LocalDate.now().plusDays(1) ,LocalTime.of(00,45))),
-        METRO(5,LocalDateTime.of(LocalDate.now(),LocalTime.of(5,30)),LocalDateTime.of(LocalDate.now().plusDays(1) ,LocalTime.of(1,15))),
-        TRAM(10,LocalDateTime.of(LocalDate.now(),LocalTime.of(5,00)),LocalDateTime.of(LocalDate.now().plusDays(1) ,LocalTime.of(1,0))),
-        RAIL(15,LocalDateTime.of(LocalDate.now(),LocalTime.of(4,30)),LocalDateTime.of(LocalDate.now().plusDays(1) ,LocalTime.of(1,15))),
-        FUNICULAR(20,LocalDateTime.of(LocalDate.now(),LocalTime.of(8,00)),LocalDateTime.of(LocalDate.now(),LocalTime.of(22,00)));
-
-
+        BUS(10,LocalDateTime.of(LocalDate.now(),LocalTime.of(5,45)),LocalDateTime.of(LocalDate.now().plusDays(1) ,LocalTime.of(00,45)),50),
+        METRO(5,LocalDateTime.of(LocalDate.now(),LocalTime.of(5,30)),LocalDateTime.of(LocalDate.now().plusDays(1) ,LocalTime.of(1,15)),110),
+        TRAM(10,LocalDateTime.of(LocalDate.now(),LocalTime.of(5,00)),LocalDateTime.of(LocalDate.now().plusDays(1) ,LocalTime.of(1,0)),70),
+        RAIL(15,LocalDateTime.of(LocalDate.now(),LocalTime.of(4,30)),LocalDateTime.of(LocalDate.now().plusDays(1) ,LocalTime.of(1,15)),120),
+        FUNICULAR(20,LocalDateTime.of(LocalDate.now(),LocalTime.of(8,00)),LocalDateTime.of(LocalDate.now(),LocalTime.of(22,00)),44),
+        NOCTILIEN(15,LocalDateTime.of(LocalDate.now(),LocalTime.of(00,30)), LocalDateTime.of(LocalDate.now(),LocalTime.of(05,30)),50);
+        ;
 
 
         public final int frequence;
         public final LocalDateTime firstpassing;
         public final LocalDateTime lastPassing;
+        public final int max_speed;
 
-        private TraceType(int frequence,LocalDateTime d, LocalDateTime e){
+        private TraceType(int frequence,LocalDateTime d, LocalDateTime e,int speed){
+            
             this.frequence=frequence;
             this.firstpassing=d;
             this.lastPassing=e;
+            max_speed=speed;
+
         }
 
 
@@ -59,6 +61,7 @@ public final class TraceEntry {
                 case TRAM : return "tram";
                 case RAIL: return "RER";
                 case FUNICULAR: return "Funicular";
+                case NOCTILIEN : return "Noctilien";
                 default : return "Metro";
     
             }
@@ -69,10 +72,17 @@ public final class TraceEntry {
     }
 
 
-    private TraceType convertoTraceType(String type){
+    private TraceType convertoTraceType(String type,String lname){
 
         switch(type){
-            case "Bus": return TraceType.BUS;
+            case "Bus": 
+                if( lname.length()>=2 && 
+                lname.toUpperCase().charAt(0)=='N' &&  
+               Character.isDigit(lname.toUpperCase().charAt(1)) ){
+                    return TraceType.NOCTILIEN;
+                }
+                return TraceType.BUS;
+
             case "Tram" : return TraceType.TRAM;
             case "Rail": return TraceType.RAIL;
             case "Funicular": return TraceType.FUNICULAR;
@@ -119,14 +129,22 @@ public final class TraceEntry {
         for(int i=0;i<paths.size();i++){
             List<StopEntry> l=paths.get(i);
             l.get(0).setTime(type.firstpassing.plusMinutes(i*60), type.lastPassing, type.frequence);
+            l.get(0).setTrace(this);
             for( int j=1;j<l.size();j++){
                l.get(j).setPrec(l.get(j-1));
+               l.get(j).setTrace(this);
+               
             }
+            
         }
     }
 
     public LocalDateTime lastPassing(){
         return this.type.lastPassing;
+    }
+
+    public String getTypeTrace(){
+        return this.type.toString();
     }
    
 }

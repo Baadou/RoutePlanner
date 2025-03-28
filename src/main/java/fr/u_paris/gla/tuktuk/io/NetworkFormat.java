@@ -31,6 +31,9 @@ public final class NetworkFormat {
     /** The index of the segment starting stop name in the network format */
     public static final int START_INDEX    = 2;
 
+    /* the index of the trace type */
+    public static final int TRACE_TYPE =3;
+
     private static final DateTimeFormatter DURATION_FORMATTER         = DateTimeFormatter
             .ofPattern("HH:mm:ss");
     private static final NumberFormat      DURATION_SECONDS_FORMATTER = NumberFormat

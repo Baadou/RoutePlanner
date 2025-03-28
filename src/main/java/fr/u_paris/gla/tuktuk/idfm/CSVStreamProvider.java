@@ -3,7 +3,6 @@
  */
 package fr.u_paris.gla.tuktuk.idfm;
 
-import java.math.BigDecimal;
 import java.text.MessageFormat;
 import java.text.NumberFormat;
 import java.util.Arrays;
@@ -16,6 +15,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
+import fr.u_paris.gla.tuktuk.idfm.TraceEntry.TraceType;
 import fr.u_paris.gla.tuktuk.io.NetworkFormat;
 import fr.u_paris.gla.tuktuk.utils.GPS;
 
@@ -32,9 +32,14 @@ public final class CSVStreamProvider {
     private static final long SECONDS_IN_HOURS   = 3_600;
     // Magically chosen values
     /** Maximal speed in km/h */
-    private static final double MAX_SPEED             = 20;
-    /** Distance to reach maximal speed in km */
-    private static final double TWO_ACCELERATION_DISTANCE = 0.5;
+    //private static final double MAX_SPEED             = 20;
+
+    /* Distance to reach maximal speed in km */
+    private static final double TWO_ACCELERATION_DISTANCE = 0.2;
+    /* Waiting Time in a station */
+    private static final double DWELL_TIME=30.0/3600.0;
+
+
 
     private String[] line = new String[NetworkFormat.NUMBER_COLUMNS];
 
@@ -49,6 +54,12 @@ public final class CSVStreamProvider {
 
     private boolean hasNext = false;
     private boolean onNext  = false;
+
+
+
+
+    
+    private TraceEntry trace;
 
     /** Create the stream provider */
     public CSVStreamProvider(Iterator<TraceEntry> traces) {
@@ -101,11 +112,11 @@ public final class CSVStreamProvider {
                 if (!this.currentTrace.hasNext()) {
                     this.hasNext = false;
                     this.onNext = true;
-                   // System.out.println("skipto");
                     return;
 
                 }
                 TraceEntry trace = this.currentTrace.next();
+                this.trace=trace;
                 this.currentPath = trace.getPaths().iterator();
                 this.line[NetworkFormat.LINE_INDEX] = trace.lname;
                 this.lineSegments.clear();
@@ -133,10 +144,12 @@ public final class CSVStreamProvider {
         this.line[NetworkFormat.DISTANCE_INDEX] = NumberFormat.getInstance(Locale.ENGLISH)
                 .format(distance);
         this.line[NetworkFormat.DURATION_INDEX] = formatTime(
-                (long) Math.ceil(distanceToTime(distance) * SECONDS_IN_HOURS));
+                (long) Math.ceil(distanceToTime(distance,trace.type.max_speed) * SECONDS_IN_HOURS));
         
         this.line[NetworkFormat.VARIANT_INDEX] = Integer
                 .toString(this.lineSegments.get(this.start).size() - 1);
+        
+        this.line[NetworkFormat.NUMBER_COLUMNS-1]=trace.getTypeTrace();
 
         return Arrays.copyOf(this.line, this.line.length);
     }
@@ -153,6 +166,7 @@ public final class CSVStreamProvider {
     }
 
     /** @param distanceToTime
+     * @param maxspeed
      * @return */
     private static String formatTime(long time) {
         return MessageFormat.format("{0}:{1}", //$NON-NLS-1$
@@ -166,34 +180,30 @@ public final class CSVStreamProvider {
      * 
      * @param distance the distance (in km)
      * @return the duration of the trip (in hours) */
-    public static double distanceToTime(double distance) {
-        if(distance==0) return 0;
+    public static double distanceToTime(double distance , int max_speed) {
+        if(distance==0 || max_speed==0) return 0;
 
         /* 1)phase acceleration  */
         
-        double acceleration= Math.pow(MAX_SPEED, 2)/TWO_ACCELERATION_DISTANCE;
+        double acceleration= Math.pow(max_speed, 2)/TWO_ACCELERATION_DISTANCE;
         double time=0;
         
         double timeacce_decc=Math.sqrt(distance/(2*acceleration))*2; 
+        //System.out.println("maxspeed :"+max_speed);
+        //System.out.println("temps:"+timeacce_decc);
 
         if(distance>TWO_ACCELERATION_DISTANCE){
-            time=(distance-TWO_ACCELERATION_DISTANCE)/MAX_SPEED;
+            time=(distance-TWO_ACCELERATION_DISTANCE)/max_speed;
         }
-        return time+timeacce_decc;
+        return time+timeacce_decc+DWELL_TIME;
         
 
-        /* 
-        return Math.max(0, distance - TWO_ACCELERATION_DISTANCE) / MAX_SPEED
-                + Math.pow(Math.min(distance, TWO_ACCELERATION_DISTANCE) / MAX_SPEED, 2);
-                */
+       
         
     }
 
 
-    /**
-     * 
-     * 
-     */
+   
 
 
 

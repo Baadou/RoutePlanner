@@ -24,6 +24,8 @@ public class StopEntry implements Comparable<StopEntry> {
     private StopEntry precStop=null;
 
     private int frequence=0;
+
+    private TraceEntry trace;
     
 
     /** Create the stop
@@ -97,12 +99,10 @@ public class StopEntry implements Comparable<StopEntry> {
         finDateTime=end;
     }
 
-    public static LocalDateTime calculArrivedTime(double latitude1 ,double longitude1, double latitude2 , double longitude2, LocalDateTime precDepartDateTime){
+    public static LocalDateTime calculArrivedTime(double latitude1 ,double longitude1, double latitude2 , double longitude2, LocalDateTime precDepartDateTime, int speed){
         
         double distance=GPS.distance(latitude1,longitude1, latitude2, longitude2);
-        //System.out.println("disantance "+distance);
-        long duration=(long) Math.ceil(CSVStreamProvider.distanceToTime(distance) * (long)3600);
-        //System.out.println("temps "+duration);
+        long duration=(long) Math.ceil(CSVStreamProvider.distanceToTime(distance,speed) * (long)3600);
         return precDepartDateTime.plusSeconds(duration);
         
     }
@@ -115,14 +115,18 @@ public class StopEntry implements Comparable<StopEntry> {
             while(departTime.isBefore(LocalDateTime.now())){
                 i=i*2;
                 departTime =departTime.plusMinutes(frequence*i);
+                if(departTime.isBefore(this.finDateTime)){
+                    departTime=firsTime.plusDays(1);
+                    break;
+                }
                 
             }
         }else{
 
             if(departTime==null || departTime.isBefore(LocalDateTime.now())){
                 
-                LocalDateTime start=precStop.getTime();
-                departTime=calculArrivedTime(precStop.latitude, precStop.longitude, latitude, longitude,start);
+                LocalDateTime starttime=precStop.getTime();
+                departTime=calculArrivedTime(precStop.latitude, precStop.longitude, latitude, longitude,starttime,trace.type.max_speed);
             }
 
         }
@@ -137,7 +141,10 @@ public class StopEntry implements Comparable<StopEntry> {
      */
 
     public void setPrec(StopEntry prec){
-        //System.out.println(super.toString());
         this.precStop=prec;
+    }
+
+    public void setTrace(TraceEntry trace){
+        this.trace=trace;
     }
 }
