@@ -40,6 +40,10 @@ public final class CSVStreamProvider {
     private static final double DWELL_TIME=30.0/3600.0;
 
 
+    private static final int TRACE_TYPE_INDEX=7;
+    private static final int DEPARTTIME_INDEX=8;
+
+
 
     private String[] line = new String[NetworkFormat.NUMBER_COLUMNS];
 
@@ -150,7 +154,8 @@ public final class CSVStreamProvider {
         this.line[NetworkFormat.VARIANT_INDEX] = Integer
                 .toString(this.lineSegments.get(this.start).size() - 1);
         
-        this.line[NetworkFormat.NUMBER_COLUMNS-1]=trace.getTypeTrace();
+        this.line[TRACE_TYPE_INDEX]=trace.getTypeTrace();
+        this.line[DEPARTTIME_INDEX]=this.end.getTime().toString();
 
         return Arrays.copyOf(this.line, this.line.length);
     }

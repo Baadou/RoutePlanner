@@ -15,7 +15,7 @@ import java.util.Locale;
  * @author Emmanuel Bigeon */
 public final class NetworkFormat {
 
-    public static final int NUMBER_COLUMNS = 8;
+    public static final int NUMBER_COLUMNS = 9;
     public static final int GPS_PRECISION  = 18;
 
     /** The index of the line name in the network format */

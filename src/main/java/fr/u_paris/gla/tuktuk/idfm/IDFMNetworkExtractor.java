@@ -103,6 +103,11 @@ public class IDFMNetworkExtractor {
         }
 
         cleanTraces(traces);
+
+
+        for(TraceEntry l:traces.values()){
+            l.fillHoraire();
+        }
         
 
         
