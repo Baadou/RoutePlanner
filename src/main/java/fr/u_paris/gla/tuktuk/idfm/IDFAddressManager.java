@@ -66,8 +66,8 @@ public class IDFAddressManager {
      * 
      * @param address The address to get the coords for. Must be formed in the
      *                following way: number,street,city (number is optional)
-     * @return An array containing the longitude in the first position and the
-     *         latitude in the second
+     * @return An array containing the latitude in the first position and the
+     *         longitude in the second
      * @exception UnknownAddressException if the address doesn't exist in
      *                                    AddressIDF.csv
      */
@@ -125,7 +125,7 @@ public class IDFAddressManager {
             throw new UnknownAddressException(address);
         }
 
-        double[] coords = { Double.parseDouble(longitude), Double.parseDouble(latitude) };
+        double[] coords = { Double.parseDouble(latitude), Double.parseDouble(longitude) };
         return coords;
     }
 

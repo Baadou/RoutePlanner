@@ -18,6 +18,7 @@ import javax.swing.JLabel;
 import javax.swing.WindowConstants;
 
 import fr.u_paris.gla.tuktuk.idfm.*;
+import fr.u_paris.gla.tuktuk.utils.GPS;
 
 /**
  * Simple application model.
@@ -131,156 +132,96 @@ public class App {
      * 
      */
     private static void runTerminal() {
-        System.out.println("Running terminal");
-        IDFMNetworkExtractor.extractIDFM("src/main/resources/fr/u_paris/gla/tuktuk/stations.txt");
-
         Scanner scanner = new Scanner(System.in);
-        String startAddress = null;
-        String destinationAddress = null;
+        String dataFilePath = "src/main/resources/fr/u_paris/gla/tuktuk/stations.txt";
 
-        while (true) {
-            System.out.print("Enter the starting address: ");
-            startAddress = scanner.nextLine();
-            try {
-                IDFAddressManager.getCoordsFromAddress(startAddress);
+        System.out.print("Voulez-vous télécharger les données IDFM ? (o/n) : ");
+        String input = scanner.nextLine().trim().toLowerCase();
+        if (input.equals("o")) {
+            IDFMNetworkExtractor.extractIDFM(dataFilePath);
+        } else {
+            System.out.println("Utilisation des données locales existantes.");
+        }
+
+        System.out.println("\nChargement des arrêts...");
+        Itinerary itinerary = new Itinerary();
+        itinerary.parseFile(dataFilePath, "");
+        List<StopEntry> stops = itinerary.getAllStops();
+        System.out.println("\nNombre d'arrêts chargés : " + stops.size());
+
+        boolean continuer = true;
+
+        while (continuer) {
+            System.out.println("\nEntrez vos adresses ou tapez \"exit\" pour quitter.");
+
+            System.out.print("Adresse de départ : ");
+            String startAddress = scanner.nextLine().trim();
+            if (startAddress.equalsIgnoreCase("exit"))
                 break;
+
+            System.out.print("Adresse d'arrivée : ");
+            String destinationAddress = scanner.nextLine().trim();
+            if (destinationAddress.equalsIgnoreCase("exit"))
+                break;
+
+            if (startAddress.equalsIgnoreCase(destinationAddress)) {
+                System.out.println("Les adresses sont identiques. Veuillez entrer deux adresses différentes.");
+                continue;
+            }
+
+            try {
+                double[] startCoords = IDFAddressManager.getCoordsFromAddress(startAddress);
+                double[] endCoords = IDFAddressManager.getCoordsFromAddress(destinationAddress);
+
+                System.out.println("Coordonnées de départ : " + startCoords[0] + ", " + startCoords[1]);
+                System.out.println("Coordonnées d'arrivée : " + endCoords[0] + ", " + endCoords[1]);
+
+                StopEntry startStop = OpenRouteService.findNearestStop(stops, startCoords[0], startCoords[1]);
+                StopEntry endStop = OpenRouteService.findNearestStop(stops, endCoords[0], endCoords[1]);
+
+                System.out.println("Arrêt proche du départ : " + startStop.lname + " (" + startStop.latitude + ", "
+                        + startStop.longitude + ")");
+                System.out.println("Arrêt proche de l'arrivée : " + endStop.lname + " (" + endStop.latitude + ", "
+                        + endStop.longitude + ")");
+
+                double walkingDistance = GPS.distance(
+                        startCoords[0], startCoords[1],
+                        endCoords[0], endCoords[1]);
+                System.out.printf("Distance à pied directe entre les adresses : %.2f km\n", walkingDistance);
+
+                double distanceToNearestStart = GPS.distance(
+                        startCoords[0], startCoords[1],
+                        startStop.latitude, startStop.longitude);
+
+                double distanceToNearestEnd = GPS.distance(
+                        endCoords[0], endCoords[1],
+                        endStop.latitude, endStop.longitude);
+
+                System.out.printf("Arrêt proche du départ : %s (à %.2f km)\n", startStop.lname, distanceToNearestStart);
+                System.out.printf("Arrêt proche de l'arrivée : %s (à %.2f km)\n", endStop.lname, distanceToNearestEnd);
+
+                double totalWalkToStops = distanceToNearestStart + distanceToNearestEnd;
+
+                if (walkingDistance <= totalWalkToStops) {
+                    System.out.println("\nIl est plus rapide de marcher directement jusqu'à la destination.");
+                    System.out.print("Souhaitez-vous quand même utiliser les transports en commun ? (o/n) : ");
+                    String choix = scanner.nextLine().trim().toLowerCase();
+                    if (!choix.equals("o")) {
+                        System.out.println("Trajet à pied recommandé. Fin du calcul.");
+                        continue;
+                    }
+                }
+
+                System.out.println("\nCalcul de l'itinéraire avec les transports...");
+                itinerary.printItinerary(startStop.lname, endStop.lname);
+
             } catch (Exception e) {
-                System.err.println("Invalid starting address. Please try again.");
+                System.err.println("Erreur lors du traitement de la requête : " + e.getMessage());
             }
         }
 
-        while (true) {
-            System.out.print("Enter the destination address: ");
-            destinationAddress = scanner.nextLine();
-            try {
-                IDFAddressManager.getCoordsFromAddress(destinationAddress);
-                break;
-            } catch (Exception e) {
-                System.err.println("Invalid destination address. Please try again.");
-            }
-        }
-
-        try {
-            double[] startCoords = IDFAddressManager.getCoordsFromAddress(startAddress);
-            double[] destinationCoords = IDFAddressManager.getCoordsFromAddress(destinationAddress);
-
-            List<StopEntry> stops = IDFMNetworkExtractor.getAllStops();
-
-            StopEntry startNearestStop = OpenRouteService.findNearestStop(stops, startCoords[0], startCoords[1]);
-            StopEntry destinationNearestStop = OpenRouteService.findNearestStop(
-                    stops, destinationCoords[0], destinationCoords[1]);
-
-            String walkingPathToStartStop = OpenRouteService.getWalkingPathFromCoordinates(
-                    String.valueOf(startCoords[0]), String.valueOf(startCoords[1]),
-                    String.valueOf(startNearestStop.longitude), String.valueOf(startNearestStop.latitude));
-            String walkingPathToDestination = OpenRouteService.getWalkingPathFromCoordinates(
-                    String.valueOf(destinationCoords[0]), String.valueOf(destinationCoords[1]),
-                    String.valueOf(destinationNearestStop.longitude), String.valueOf(destinationNearestStop.latitude));
-
-            Itinerary itinerary = new Itinerary();
-            itinerary.parseFile("src/main/resources/fr/u_paris/gla/tuktuk/stations.txt", "");
-
-            System.out.println("Walking path to start station: " + walkingPathToStartStop);
-            itinerary.printItinerary(startNearestStop.lname, destinationNearestStop.lname);
-            System.out.println("Walking path to destination station: " + walkingPathToDestination);
-        } catch (Exception e) {
-            System.err.println("An error occurred: " + e.getMessage());
-        } finally {
-            scanner.close();
-        }
-    
-
-        /*
-         * Appel de extractIDFM pour avoir le csv
-         * 
-         * 
-         * 
-         * Appel de getCoordsFromAddress pour avoir les coordonnées
-         * de départ et d'arrivée
-         * 
-         * Appel de findNearestStop pour avoir les stations les plus proches du départ
-         * et arrivé
-         * 
-         * Appel de getWalkingPathFromCoordinates entre départ et la station la plus
-         * proche
-         * 
-         * Appel de getWalkingPathFromCoordinates entre arrivé et la station la plus
-         * proche
-         * 
-         * Appel de printItinerary de Itinerary.java pour le
-         * chemin entre départ et arrivé
-         * 
-         * Rajout des partie des trajets à pied dans l'itinéraire
-         */
-        
-        /* 
-        IDFMNetworkExtractor.extractIDFM("test.txt");
-
-        Scanner scan = new Scanner(System.in);
-        System.out.println("Entrer les corrdonées de départ : ");
-        System.out.print("latitude : ");
-        String input=scan.nextLine().trim().replace(",", ".");
-
-        double latitude1 = Double.parseDouble(input);
-        System.out.println();
-        System.out.print("longitude : ");
-        input=scan.nextLine().trim().replace(",", ".");
-        double longitude1=Double.parseDouble(input);
-
-        System.out.println();
-
-        StopEntry depart =OpenRouteService.findNearestStop(IDFMNetworkExtractor.getAllStops(), latitude1, longitude1);
-
-
-        System.out.println("Entrer les corrdonées de arrivée : ");
-        System.out.print("latitude : ");
-        input=scan.nextLine().trim().replace(",", ".");
-        double latitude2 =Double.parseDouble(input);
-        System.out.println();
-        System.out.print("longitude : ");
-        input=scan.nextLine().trim().replace(",", ".");
-        double longitude2=Double.parseDouble(input);
-
-        System.out.println();
-
-
-        StopEntry arrive =OpenRouteService.findNearestStop(IDFMNetworkExtractor.getAllStops(), latitude2, longitude2);
-
-        
-
-        /* getWalking path */
-
-        /* 
-
-        String path=OpenRouteService.getWalkingPathFromCoordinates(Double.toString(longitude1), Double.toString(latitude1), Double.toString(depart.longitude), Double.toString(depart.latitude));
-
-        
-
-
-
-        String path2=OpenRouteService.getWalkingPathFromCoordinates(Double.toString(arrive.longitude), Double.toString(arrive.latitude),Double.toString(longitude2), Double.toString(latitude2));
-
-
-        System.out.println("TRAJET À PIED");
-
-        System.out.println(path);
-
-        System.out.println("TRAJET AVEC TRANSPORT COMMUN");
-        Itinerary i=new Itinerary();
-        i.printItinerary(depart.lname, arrive.lname);
-
-        System.out.println("TRAJET À PIED");
-        System.out.println(path2);
-
-        */
-
-        
-
-
-        
-
-
+        System.out.println("Programme terminé.");
+        scanner.close();
     }
-
 
 }
