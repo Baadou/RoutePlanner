@@ -23,6 +23,7 @@ import com.opencsv.CSVParserBuilder;
 import com.opencsv.CSVReader;
 import com.opencsv.CSVReaderBuilder;
 
+
 import fr.u_paris.gla.tuktuk.utils.CSVTools;
 
 public class IDFAddressManager {
@@ -71,7 +72,7 @@ public class IDFAddressManager {
      * @exception UnknownAddressException if the address doesn't exist in
      *                                    AddressIDF.csv
      */
-    public static String[] getCoordsFromAddress(String address) throws Exception {
+    public static double[] getCoordsFromAddress(String address) throws Exception {
 
         String[] split = address.split(",");
         String number = "";
@@ -125,7 +126,7 @@ public class IDFAddressManager {
             throw new UnknownAddressException(address);
         }
 
-        String[] coords = { longitude, latitude };
+        double[] coords = { Double.parseDouble(longitude), Double.parseDouble(latitude) };
         return coords;
     }
 
@@ -227,11 +228,11 @@ public class IDFAddressManager {
     public static void main(String[] args) throws IOException, URISyntaxException {
         extractAddresses(CSV_PATH);
         try {
-            String[] coords = getCoordsFromAddress("5a,église Saint-Léger,Morainvilliers");
+            double[] coords = getCoordsFromAddress("5a,église Saint-Léger,Morainvilliers");
             // "5a";"église Saint-Léger";"Morainvilliers";"1.943736";"48.935137"
             System.out.println(coords[0] + ";" + coords[1]);
 
-            String[] coords2 = getCoordsFromAddress("6,avenue louis luc,choisy-le-roi");
+            double[] coords2 = getCoordsFromAddress("6,avenue louis-luc,choisy-le-roi");
             // "6";"Avenue Louis Luc";"Choisy-le-Roi";"2.414764";"48.760416"
             System.out.println(coords2[0] + ";" + coords2[1]);
         } catch (Exception e) {

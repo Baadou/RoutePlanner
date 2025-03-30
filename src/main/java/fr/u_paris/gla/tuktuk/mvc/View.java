@@ -3,6 +3,8 @@ package fr.u_paris.gla.tuktuk.mvc;
 import java.beans.PropertyChangeListener;
 import java.util.function.Consumer;
 
+import javax.swing.JTextArea;
+
 /** An application view following the MVC pattern */
 public interface View extends PropertyChangeListener {
     /**
@@ -25,4 +27,5 @@ public interface View extends PropertyChangeListener {
      * @param handler the callback to be registered
      */
     public void onEditEnd(Consumer<String> handler);
+
 }

@@ -21,5 +21,6 @@ public final class Controller {
         view.onSubmit((start, end) -> threadPool.execute(() -> model.updatePath(start, end)));
         view.onEditStart(startInput -> threadPool.execute(() -> model.updateStartInput(startInput)));
         view.onEditEnd(endInput -> threadPool.execute(() -> model.updateEndInput(endInput)));
+        
     }
 }

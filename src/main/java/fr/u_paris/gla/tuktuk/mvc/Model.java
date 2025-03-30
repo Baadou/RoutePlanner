@@ -5,7 +5,10 @@ import java.beans.PropertyChangeSupport;
 import java.util.ArrayList;
 import java.util.List;
 
+import fr.u_paris.gla.tuktuk.idfm.IDFAddressManager;
+import fr.u_paris.gla.tuktuk.idfm.IDFMNetworkExtractor;
 import fr.u_paris.gla.tuktuk.idfm.Itinerary;
+import fr.u_paris.gla.tuktuk.idfm.OpenRouteService;
 import fr.u_paris.gla.tuktuk.idfm.StopEntry;
 
 /** An application model following the MVC pattern */
@@ -21,6 +24,7 @@ public final class Model {
     public Model() {
         support = new PropertyChangeSupport(this);
         itinerary = new Itinerary();
+        IDFMNetworkExtractor.extractIDFM("src/main/java/fr/u_paris/gla/tuktuk/idfm/test.txt");
         itinerary.parseFile("src/main/java/fr/u_paris/gla/tuktuk/idfm/test.txt", "");
     }
 
@@ -66,32 +70,66 @@ public final class Model {
         this.endCompletions = endCompletions;
     }
 
+
     /**
+     * @param start the starting station name
+     * @param end   the destination station name
      * Update the current path.
      * The change is broadcasted to the listener list
      */
     public void updatePath(String start, String end) {
         setLoading(true);
-
         StopEntry startEntry = itinerary.getStopEntry(start.trim());
         if (startEntry == null) {
-            System.err.printf("station invalide: %s\n", start);
-            setPath(List.of());
-            setLoading(false);
-            return;
+            // If not a station name, check if it's an address :
+            try {
+                double[] coords = IDFAddressManager.getCoordsFromAddress(start);
+                double latitude = coords[1];
+                double longitude = coords[0];
+                System.out.println("Start coords: " + latitude + ", " + longitude);
+                // Find the nearest station
+                startEntry = OpenRouteService.findNearestStop(IDFMNetworkExtractor.getAllStops(), latitude, longitude);
+                if (startEntry == null) {
+                    System.err.printf("No station found for the starting address %s\n", start);
+                    setPath(List.of());
+                    setLoading(false);
+                    return;
+                }
+            } catch (Exception e) {
+                System.err.printf("Error starting address : %s\n", start);
+                setPath(List.of());
+                setLoading(false);
+                return;
+            }
         }
 
-        StopEntry endEntry = itinerary.getStopEntry(end.trim());
+        StopEntry endEntry = itinerary.getStopEntry(end);
         if (endEntry == null) {
-            System.err.printf("station invalide: %s\n", end);
-            setPath(List.of());
-            setLoading(false);
-            return;
+            try {
+                double[] coords = IDFAddressManager.getCoordsFromAddress(end);
+                double latitude = coords[1];
+                double longitude = coords[0];
+
+                endEntry = OpenRouteService.findNearestStop(IDFMNetworkExtractor.getAllStops(), latitude, longitude);
+                System.out.println("End coords: " + latitude + ", " + longitude);
+                if (endEntry == null) {
+                    System.err.printf("No station found for the starting address : %s\n", end);
+                    setPath(List.of());
+                    setLoading(false);
+                    return;
+                }
+            } catch (Exception e) {
+                System.err.printf("Erreur ending address : %s\n", end);
+                setPath(List.of());
+                setLoading(false);
+                return;
+            }
         }
 
         setPath(itinerary.dijkstraShortestPath(startEntry, endEntry));
         setLoading(false);
     }
+
 
     public void updateStartInput(String startInput) {
         setStartCompletions(getCompletions(startInput));
@@ -117,4 +155,7 @@ public final class Model {
 
         return completions;
     }
+    
+
+
 }

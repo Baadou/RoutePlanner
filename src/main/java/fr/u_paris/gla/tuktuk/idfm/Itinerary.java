@@ -47,6 +47,7 @@ public class Itinerary {
         return stations.get(key);
     }
 
+
     public StopEntry getStopEntry(String name) {
         return stations.get(name);
     }
@@ -54,6 +55,8 @@ public class Itinerary {
     public Set<String> getStations() {
         return Collections.unmodifiableSet(stations.keySet());
     }
+
+
 
     // fonction temporaire d'ajout de lien entre deux stations en attendant l'extraction des données
     public void addingAdjencyList (StopEntry station, StopEntry adjencyStation, float weight, int minute, int second, String line) {

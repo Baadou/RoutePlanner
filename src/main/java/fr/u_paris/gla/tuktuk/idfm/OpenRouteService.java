@@ -2,14 +2,11 @@ package fr.u_paris.gla.tuktuk.idfm;
 
 import java.util.List;
 
-import javax.ws.rs.client.Client;
-import javax.ws.rs.client.ClientBuilder;
-import javax.ws.rs.core.Response;
+import jakarta.ws.rs.client.Client;
+import jakarta.ws.rs.client.ClientBuilder;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
 
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
-
-import javax.ws.rs.core.MediaType;
 
 public class OpenRouteService {
 
@@ -67,53 +64,5 @@ public class OpenRouteService {
         return nearestStop;
     }
 
-    /**
-     * Returns the closest station to a starting point among a list of coordinates
-     * (corresponding to the stations)
-     * 
-     * @param startLon The longitude of the starting point
-     * @param startLat The latitude of the starting point
-     * @param stations An array of strings containing the coordinates of the
-     *                 stations
-     * @return a string of the coordinates of the closest station
-     */
-    public static String getClosestStationFromStartingPoint(String startLon, String startLat, String[] stations) {
-        String closestStation = "";
-        double distanceMin = Double.MAX_VALUE;
-
-        for (String station : stations) {
-            String[] stationCoordinates = station.split(","); // splitting the coordinates into longitude and latitude
-                                                              // in an array
-            double stationLon = Double.parseDouble(stationCoordinates[0]);
-            double stationLat = Double.parseDouble(stationCoordinates[1]);
-
-            String responseString = getWalkingPathFromCoordinates(startLon, startLat, Double.toString(stationLon),
-                    Double.toString(stationLat));
-            JsonObject json = JsonParser.parseString(responseString).getAsJsonObject();
-
-            if (json.has("features") && json.get("features").isJsonArray()
-                    && json.get("features").getAsJsonArray().size() > 0) {
-                JsonObject features = json.get("features").getAsJsonArray().get(0).getAsJsonObject();
-                if (features.has("properties")) {
-                    JsonObject properties = features.get("properties").getAsJsonObject();
-                    if (properties.has("summary")) {
-                        JsonObject summary = properties.get("summary").getAsJsonObject();
-                        if (summary.has("distance")) {
-                            String distance = summary.get("distance").getAsString();
-                            // System.out.println(distance);
-
-                            if (Double.parseDouble(distance) < distanceMin) {
-                                distanceMin = Double.parseDouble(distance);
-                                closestStation = station;
-                            }
-                        }
-                    }
-                }
-            } else {
-                System.err.println("Error : Invalid JSON structure");
-            }
-        }
-        return closestStation;
-    }
 
 }
