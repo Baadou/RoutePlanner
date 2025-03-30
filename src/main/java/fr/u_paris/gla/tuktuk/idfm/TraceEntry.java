@@ -10,15 +10,17 @@ import java.util.ArrayList;
 import java.util.List;
 /** Representation of a transport line
  * 
- * @author Emmanuel Bigeon */
+ * @author Emmanuel Bigeon
+ */
 public final class TraceEntry {
-    public final String           lname;
+    public final String lname;
     private List<List<StopEntry>> paths = new ArrayList<>();
     public final TraceType type;
 
    
 
-    /** Create a transport line.
+    /**
+     * Create a transport line.
      * 
      * @param lname the name of the line */
     public TraceEntry(String lname,String type) {
@@ -114,8 +116,7 @@ public final class TraceEntry {
 
     public List<List<StopEntry>> getPaths() {
         return new ArrayList<>(paths);
-       
-            
+
     }
 
     public void addPath(List<StopEntry> path) {

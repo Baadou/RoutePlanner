@@ -6,6 +6,7 @@ package fr.u_paris.gla.tuktuk.idfm;
 import java.io.IOException;
 import java.text.MessageFormat;
 import java.util.ArrayList;
+import java.net.URISyntaxException;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -24,9 +25,11 @@ import org.json.JSONObject;
 import fr.u_paris.gla.tuktuk.utils.CSVTools;
 import fr.u_paris.gla.tuktuk.utils.GPS;
 
-/** Code of an extractor for the data from IDF mobilite.
+/**
+ * Code of an extractor for the data from IDF mobilite.
  * 
- * @author Emmanuel Bigeon */
+ * @author Emmanuel Bigeon
+ */
 public class IDFMNetworkExtractor {
 
     /** The logger for information on the process */
@@ -37,19 +40,17 @@ public class IDFMNetworkExtractor {
     private static final String TRACE_FILE_URL = "https://data.iledefrance-mobilites.fr/api/explore/v2.1/catalog/datasets/traces-des-lignes-de-transport-en-commun-idfm/exports/csv?lang=fr&timezone=Europe%2FBerlin&use_labels=true&delimiter=%3B";
     private static final String STOPS_FILE_URL = "https://data.iledefrance-mobilites.fr/api/explore/v2.1/catalog/datasets/arrets-lignes/exports/csv?lang=fr&timezone=Europe%2FBerlin&use_labels=true&delimiter=%3B";
 
-
-
     // IDF mobilite csv formats
-    private static final int IDFM_TRACE_ID_INDEX    = 0;
+    private static final int IDFM_TRACE_ID_INDEX = 0;
     private static final int IDFM_TRACE_SNAME_INDEX = 1;
     private static final int IDFM_TRACE_SHAPE_INDEX = 6;
     private static final int IDFM_TRACE_TYPE=3;
 
-    private static final int IDFM_STOPS_RID_INDEX  = 0;
+    private static final int IDFM_STOPS_RID_INDEX = 0;
     private static final int IDFM_STOPS_NAME_INDEX = 3;
-    private static final int IDFM_STOPS_LON_INDEX  = 4;
-    private static final int IDFM_STOPS_LAT_INDEX  = 5;
-    //private static final int DFM_STOP_ROUTE_INDEX=7;
+    private static final int IDFM_STOPS_LON_INDEX = 4;
+    private static final int IDFM_STOPS_LAT_INDEX = 5;
+    // private static final int DFM_STOP_ROUTE_INDEX=7;
 
     // Magically chosen values
     /** A number of stops on each line */
@@ -73,9 +74,18 @@ public class IDFMNetworkExtractor {
 
 
     /**
-     *  Reads files and extracts trace entries indexed by their traceID.
-     *  @param destination , filename where all line data will be saved
-     *  @return traces A Map<String,TraceEntry> where each trace is indexed by its traceID 
+     * Main entry point for the extractor of IDF mobilite data into a network as
+     * defined by this application.
+     * 
+     * @param args the arguments (expected one for the destination file)
+     */
+
+    /**
+     * Reads files and extracts trace entries indexed by their traceID.
+     * 
+     * @param destination , filename where all line data will be saved
+     * @return traces A Map<String,TraceEntry> where each trace is indexed by its
+     *         traceID
      * 
      */
    public static Map<String,TraceEntry> extractIDFM(String destination){
@@ -87,17 +97,24 @@ public class IDFMNetworkExtractor {
 
         Map<String, TraceEntry> traces = new HashMap<>();
         try {
-            CSVTools.readCSVFromURL(TRACE_FILE_URL,
-                    (String[] line) -> addLine(line, traces));
+            try {
+                CSVTools.readCSVFromURL(TRACE_FILE_URL,
+                        (String[] line) -> addLine(line, traces));
+            } catch (URISyntaxException e) {
+                LOGGER.log(Level.SEVERE, "Invalid URL syntax", e);
+            }
         } catch (IOException e) {
             LOGGER.log(Level.SEVERE, "Error while reading the line paths", e);
         }
 
-      
-        List<StopEntry> stops = new ArrayList<>(traces.size() * GUESS_STOPS_BY_LINE);
+        stops = new ArrayList<>(traces.size() * GUESS_STOPS_BY_LINE);
         try {
-            CSVTools.readCSVFromURL(STOPS_FILE_URL,
-                    (String[] line) -> addStop(line, traces, stops));
+            try {
+                CSVTools.readCSVFromURL(STOPS_FILE_URL,
+                        (String[] line) -> addStop(line, traces, stops));
+            } catch (URISyntaxException e) {
+                LOGGER.log(Level.SEVERE, "Invalid URL syntax", e);
+            }
         } catch (IOException e) {
             LOGGER.log(Level.SEVERE, "Error while reading the stops", e);
         }
@@ -113,8 +130,6 @@ public class IDFMNetworkExtractor {
         
 
         CSVStreamProvider provider = new CSVStreamProvider(traces.values().iterator());
-
-        
 
         try {
             CSVTools.writeCSVToFile(destination, Stream.iterate(provider.next(),
@@ -136,13 +151,19 @@ public class IDFMNetworkExtractor {
         return traces;
 
     }
-  
 
-
-
+    /**
+     * Get all stops
+     * 
+     * @return a list of all stops
+     */
+    public static List<StopEntry> getAllStops() {
+        return new ArrayList<>(stops); // return a copy for safety
+    }
 
     /**
      * Remove all unidentified stop entries from all lines
+     * 
      * @param traces A Map where each trace entries is indexed by it traceID
      * @param void
      */
@@ -162,14 +183,15 @@ public class IDFMNetworkExtractor {
         }
     }
 
-    /** 
-     * Remove all unidentified stop from  a line
-     * @param stops a List<List<StopEntry>> , paths of a lines 
+    /**
+     * Remove all unidentified stop from a line
+     * 
+     * @param stops a List<List<StopEntry>> , paths of a lines
      * @return true if all unidentified stop are remove from the line
-     * else false
-    */
+     *         else false
+     */
     private static boolean cleanLine(List<List<StopEntry>> stops) {
-        for (List<StopEntry>  path : stops) {
+        for (List<StopEntry> path : stops) {
             for (int i = 0; i < path.size(); i++) {
                 StopEntry stop = path.get(i);
                 if (!(stop instanceof UnidentifiedStopEntry)) {
@@ -196,13 +218,12 @@ public class IDFMNetworkExtractor {
 
     private static void addStop(String[] line, Map<String, TraceEntry> traces,
             List<StopEntry> stops) {
-        
-       
+
         StopEntry entry = new StopEntry(line[IDFM_STOPS_NAME_INDEX],
                 Double.parseDouble(line[IDFM_STOPS_LON_INDEX]),
                 Double.parseDouble(line[IDFM_STOPS_LAT_INDEX]));
         String rid = line[IDFM_STOPS_RID_INDEX];
-        
+
         traces.computeIfPresent(rid,
                 (String k, TraceEntry trace) -> addCandidate(trace, entry));
         stops.add(entry);
@@ -211,9 +232,8 @@ public class IDFMNetworkExtractor {
     private static void addLine(String[] line, Map<String, TraceEntry> traces) {
         TraceEntry entry = new TraceEntry(line[IDFM_TRACE_SNAME_INDEX],line[IDFM_TRACE_TYPE]);
         List<List<StopEntry>> buildPaths = buildPaths(line[IDFM_TRACE_SHAPE_INDEX]);
-       
 
-        for(List<StopEntry> t:buildPaths){
+        for (List<StopEntry> t : buildPaths) {
             entry.addPath(t);
         }
 
@@ -224,11 +244,12 @@ public class IDFMNetworkExtractor {
             traces.put(line[IDFM_TRACE_ID_INDEX], entry);
         }
     }
-    
 
     /**
-     * add a stop to list candidate of each unidentified stop in each paths of the line trace
-     * @param trace line 
+     * add a stop to list candidate of each unidentified stop in each paths of the
+     * line trace
+     * 
+     * @param trace line
      * @param entry a stop
      * @return modified trace
      * 
@@ -250,7 +271,6 @@ public class IDFMNetworkExtractor {
         }
         return trace;
     }
-
 
     /**
      * 

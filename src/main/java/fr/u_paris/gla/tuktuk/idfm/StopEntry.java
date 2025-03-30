@@ -4,14 +4,14 @@
 package fr.u_paris.gla.tuktuk.idfm;
 
 import java.text.MessageFormat;
-import java.time.LocalDateTime;
 import java.util.Objects;
 
 import fr.u_paris.gla.tuktuk.utils.GPS;
 
 /** A transport stop data.
  * 
- * @author Emmanuel Bigeon */
+ * @author Emmanuel Bigeon
+ */
 public class StopEntry implements Comparable<StopEntry> {
     public final String lname;
     public final double longitude;
@@ -32,7 +32,8 @@ public class StopEntry implements Comparable<StopEntry> {
      * 
      * @param lname
      * @param longitude
-     * @param latitude */
+     * @param latitude
+     */
     public StopEntry(String lname, double longitude, double latitude) {
         super();
         this.lname = lname;

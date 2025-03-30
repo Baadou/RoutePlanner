@@ -1,6 +1,3 @@
-/**
- * 
- */
 package fr.u_paris.gla.tuktuk.utils;
 
 import java.io.BufferedReader;
@@ -9,7 +6,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
-import java.net.URL;
+import java.net.URISyntaxException;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -22,9 +20,11 @@ import com.opencsv.ICSVParser;
 import com.opencsv.ICSVWriter;
 import com.opencsv.exceptions.CsvValidationException;
 
-/** A CSV tool class.
+/**
+ * A CSV tool class.
  * 
- * @author Emmanuel Bigeon */
+ * @author Emmanuel Bigeon
+ */
 public final class CSVTools {
 
     /** Hidden constructor of tool class */
@@ -33,9 +33,9 @@ public final class CSVTools {
     }
 
     public static void readCSVFromURL(String url, Consumer<String[]> contentLineConsumer)
-            throws IOException {
+            throws IOException, URISyntaxException {
         ICSVParser parser = new CSVParserBuilder().withSeparator(';').build();
-        try (InputStream is = new URL(url).openStream();
+        try (InputStream is = new URI(url).toURL().openStream();
                 Reader reader = new BufferedReader(
                         new InputStreamReader(is, StandardCharsets.UTF_8))) {
             CSVReaderBuilder csvBuilder = new CSVReaderBuilder(reader)
