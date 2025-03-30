@@ -13,6 +13,7 @@ import java.util.function.Consumer;
 
 import javax.swing.Box;
 import javax.swing.JLabel;
+import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.JWindow;
 import javax.swing.event.AncestorEvent;
@@ -79,14 +80,29 @@ final class CompletableTextField extends JTextField {
         container.removeAll();
 
         for (StopEntry completion : completions) {
+            var panel = new JPanel(); // to be able to click on the line 
+            panel.setLayout(new java.awt.BorderLayout());
             var label = new JLabel(completion.lname);
-            label.addMouseListener(new MouseAdapter() {
+            panel.add(label, java.awt.BorderLayout.CENTER); //JLabel on the center of the panel
+            panel.addMouseListener(new MouseAdapter() {
                 @Override
                 public void mouseClicked(MouseEvent e) {
                     textfield.setText(completion.lname);
+                    popup.setVisible(false); //When clicked the suggestion panel disappear
                 }
+
+                @Override
+                public void mouseEntered(MouseEvent e) {
+                    panel.setBackground(new java.awt.Color(220, 220, 220)); // light gray
+                }
+            
+                @Override
+                public void mouseExited(MouseEvent e) {
+                    panel.setBackground(null);
+                }
+
             });
-            container.add(label);
+            container.add(panel);
         }
 
         popup.setSize(popup.getWidth(), popup.getMinimumSize().height);
@@ -100,17 +116,29 @@ final class CompletableTextField extends JTextField {
         this.getDocument().addDocumentListener(new DocumentListener() {
             @Override
             public void insertUpdate(DocumentEvent e) {
-                callback.accept(textfield.getText());
+                handleTextChange();
             }
 
             @Override
             public void removeUpdate(DocumentEvent e) {
-                callback.accept(textfield.getText());
+                handleTextChange();
             }
 
             @Override
             public void changedUpdate(DocumentEvent e) {
-                callback.accept(textfield.getText());
+                handleTextChange();
+            }
+
+            private void handleTextChange() {
+                String text = textfield.getText();
+                callback.accept(text);
+    
+                // If zone empty don't show else show the panel again (re appear when modify the text)
+                if (text.isEmpty()) {
+                    popup.setVisible(false);
+                } else {
+                    popup.setVisible(true);
+                }
             }
         });
     }
