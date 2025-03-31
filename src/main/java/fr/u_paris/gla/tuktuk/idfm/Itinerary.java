@@ -42,7 +42,7 @@ public class Itinerary {
     // map pour stocker les stations déjà créées.
     private Map<String, StopEntry> stations = new HashMap<>();
 
-    private StopEntry getOrCreateStopEntry(String name, double longitude, double latitude) {
+    public StopEntry getOrCreateStopEntry(String name, double longitude, double latitude) {
         String key = String.format("%s@%.5f,%.5f", name.trim(), latitude, longitude);
         if (!stations.containsKey(key)) {
             stations.put(key, new StopEntry(name.trim(), latitude, longitude));
@@ -100,22 +100,31 @@ public class Itinerary {
         List<StopEntry> allStops = new ArrayList<>(stations.values());
         Map<StopEntry, StopEntry> representativeMap = new HashMap<>();
 
+        System.out.println("\n[DEBUG] Début du mergeNearbyStations avec threshold = " + thresholdKm);
+        System.out.println("[DEBUG] Nombre initial de stations : " + allStops.size());
+
         // Étape 1 : groupement
         for (int i = 0; i < allStops.size(); i++) {
             StopEntry a = allStops.get(i);
             if (representativeMap.containsKey(a))
                 continue;
 
-            representativeMap.put(a, a); // a est le représentant de son cluster
+            representativeMap.put(a, a); // a devient représentant de son groupe
             for (int j = i + 1; j < allStops.size(); j++) {
                 StopEntry b = allStops.get(j);
-                if (GPS.distance(a.latitude, a.longitude, b.latitude, b.longitude) <= thresholdKm) {
-                    representativeMap.put(b, a); // b est fusionné avec a
+                double dist = GPS.distance(a.latitude, a.longitude, b.latitude, b.longitude);
+                if (dist <= thresholdKm) {
+                    representativeMap.put(b, a);
+                    // System.out.printf("[MERGE] %s fusionné avec %s (%.3f km)\n", b.lname,
+                    // a.lname, dist);
                 }
             }
         }
 
-        // Étape 2 : nouvelle adjencyList
+        System.out.println(
+                "[DEBUG] Nombre de représentants uniques : " + representativeMap.values().stream().distinct().count());
+
+        // Étape 2 : reconstruire l'adjacence
         Map<StopEntry, List<Edge>> newAdjList = new HashMap<>();
 
         for (Map.Entry<StopEntry, List<Edge>> entry : adjencyList.entrySet()) {
@@ -124,25 +133,31 @@ public class Itinerary {
 
             for (Edge edge : entry.getValue()) {
                 StopEntry newTo = representativeMap.getOrDefault(edge.destination, edge.destination);
+
                 if (!newFrom.equals(newTo)) {
-                    // Éviter les doublons exacts
                     boolean exists = newAdjList.get(newFrom).stream()
                             .anyMatch(e -> e.destination.equals(newTo) && e.line.equals(edge.line));
                     if (!exists) {
                         newAdjList.get(newFrom).add(new Edge(newTo, edge.weight, edge.minute, edge.second, edge.line));
+                        // System.out.printf("[EDGE] Ajout de %s -> %s (%.2f km)\n",
+                        // newFrom.lname, newTo.lname, edge.weight);
                     }
                 }
             }
         }
 
-        // Étape 3 : mise à jour
+        // Étape 3 : mise à jour des maps
         adjencyList = newAdjList;
         stations = new HashMap<>();
-        for (StopEntry s : adjencyList.keySet()) {
-            String key = String.format("%s@%.5f,%.5f", s.lname.trim(), s.latitude, s.longitude);
-            stations.put(key, s);
 
+        for (StopEntry s : representativeMap.keySet()) {
+            StopEntry rep = representativeMap.get(s);
+            String key = String.format("%s@%.5f,%.5f", rep.lname.trim(), rep.latitude, rep.longitude);
+            stations.putIfAbsent(key, rep);
         }
+
+        System.out.println("[DEBUG] Nombre final de stations après merge : " + stations.size());
+        System.out.println("[DEBUG] Fin de mergeNearbyStations\n");
     }
 
     public List<StopEntry> getAllStops() {
@@ -208,7 +223,7 @@ public class Itinerary {
                 }
             }
             // On fusionne les stations proches
-            mergeNearbyStations(0.2);
+            mergeNearbyStations(0.05);
             // Ajout des connexions piétonnes
             addPedestrianConnections(new ArrayList<>(stations.values()), 0.3, 5);
 
