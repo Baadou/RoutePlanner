@@ -22,6 +22,7 @@ import com.opencsv.CSVParser;
 import com.opencsv.CSVParserBuilder;
 import com.opencsv.CSVReader;
 import com.opencsv.CSVReaderBuilder;
+import com.opencsv.exceptions.CsvValidationException;
 
 import fr.u_paris.gla.tuktuk.utils.CSVTools;
 
@@ -44,7 +45,7 @@ public class IDFAddressManager {
     private static final String CSV_PATH = "src/main/resources/fr/u_paris/gla/tuktuk/AddressIDF.csv";
 
     /**
-     * Adds the address in the line to the list
+     * Add the address in the line to the list
      * 
      * @param line     The array of String containing the address to add
      * @param adresses The list of addresses
@@ -121,7 +122,7 @@ public class IDFAddressManager {
             System.out.println("error while reading csv");
         }
 
-        if (longitude.equals(latitude) && longitude.equals("")) {
+        if (latitude.equals(longitude) && latitude.equals("")) {
             throw new UnknownAddressException(address);
         }
         
@@ -224,6 +225,50 @@ public class IDFAddressManager {
         System.out.println("Done");
     }
 
+
+    /**
+     * Returns a list of address suggestions based on the prefix provided by the input
+     *
+     * @param prefix input
+     * @return list of address suggestions
+     * @throws IOException if error occurs while reading the CSV file
+     */
+    public static List<String> getAddressSuggestions(String prefix) throws IOException {
+        List<String> suggestions = new ArrayList<>();
+        String lowerCasePrefix = prefix.trim().toLowerCase();
+
+        try (Reader reader = Files.newBufferedReader(Paths.get(CSV_PATH))) {
+            CSVParser parser = new CSVParserBuilder().withSeparator(';').withIgnoreQuotations(true).build(); // to separate the fields
+            CSVReader csvReader = new CSVReaderBuilder(reader).withCSVParser(parser).build(); //to read line by line
+
+            // Read the CSV file line by line :
+            String[] row;
+            while ((row = csvReader.readNext()) != null) {
+                // Ignore the header row
+                String number = row[0].trim().toLowerCase();
+                String street = row[1].trim().toLowerCase();
+                String city = row[2].trim().toLowerCase();
+                
+                // Format the address for the input
+                String formattedAddress = (number.isEmpty() ? "" : number + ",") + street + "," + city;
+
+                //Verify if the address starts with the prefix
+                if (formattedAddress.startsWith(lowerCasePrefix)) {
+                    suggestions.add(formattedAddress);
+                    if (suggestions.size() >= 20) break;
+                }
+            }
+        } catch (IOException e) {
+            System.err.println("Error while reading csv file " + e.getMessage());
+            throw e;
+        } catch (CsvValidationException e) {
+            e.printStackTrace();
+        }
+
+        return suggestions;
+    }
+
+    
     public static void main(String[] args) throws IOException, URISyntaxException {
         extractAddresses(CSV_PATH);
         try {
@@ -238,4 +283,6 @@ public class IDFAddressManager {
             System.err.println("The address doesn't exist");
         }
     }
+    
+
 }
