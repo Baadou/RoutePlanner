@@ -63,6 +63,7 @@ public class IDFMNetworkExtractor {
     // instance of NETWORK has been constructed
 
     private static Map<String,TraceEntry> network=null;
+    private static List<StopEntry> stops=null;
     
 
     /** Main entry point for the extractor of IDF mobilite data into a network as
