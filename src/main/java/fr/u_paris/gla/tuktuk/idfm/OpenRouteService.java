@@ -53,12 +53,11 @@ public class OpenRouteService {
      */
     public static StopEntry findNearestStop(List<StopEntry> stops, double latitude, double longitude) {
         UnidentifiedStopEntry tempPoint = new UnidentifiedStopEntry(longitude, latitude);
-
         // Ajoute toutes les stations comme candidates
         for (StopEntry stop : stops) {
             tempPoint.addCandidate(stop);
         }
-
+        System.out.printf("tempsPoint : %s (%f, %f)\n", tempPoint.lname, tempPoint.longitude, tempPoint.latitude);
         // Trouve la station la plus proche
         StopEntry nearestStop = tempPoint.resolve();
         return nearestStop;

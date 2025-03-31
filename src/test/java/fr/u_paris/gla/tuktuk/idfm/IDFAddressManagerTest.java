@@ -22,15 +22,15 @@ public class IDFAddressManagerTest {
     @Test
     public void testCoordsFoundWithNumber() throws Exception {
         double[] coords = IDFAddressManager.getCoordsFromAddress("6,avenue louis luc,choisy-le-roi");
-        assertEquals(2.414764, coords[0]);
-        assertEquals(48.760416, coords[1]);
+        assertEquals(2.414764, coords[1]);
+        assertEquals(48.760416, coords[0]);
     }
 
     @Test
     public void testCoordsFoundWithoutNumber() throws Exception {
         double[] coords = IDFAddressManager.getCoordsFromAddress("église Saint-Léger,Morainvilliers");
-        assertEquals(1.943736, coords[0]);
-        assertEquals(48.935137, coords[1]);
+        assertEquals(1.943736, coords[1]);
+        assertEquals(48.935137, coords[0]);
     }
 
     @Test

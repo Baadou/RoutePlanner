@@ -48,4 +48,5 @@ public class OpenRouteServiceTest {
         StopEntry serviceNearest = OpenRouteService.findNearestStop(stops, 48.85, 2.35);
         assertEquals(manualNearest, serviceNearest, "The resolved nearest should match manual calculation.");
     }
+        
 }
