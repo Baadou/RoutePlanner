@@ -51,12 +51,12 @@ public class IDFAddressManager {
      */
     private static void addAddress(String[] line, ArrayList<String[]> adresses) {
         if (line.length == 9) { // spécifiquement pour la seine saint denis car le csv n'a pas le même format
-            String[] tmp = { line[1], line[2], line[4].split("'")[1], line[6], line[7] }; // numéro rue ville longitude
-                                                                                          // latitude
+            String[] tmp = { line[1], line[2], line[4].split("'")[1], line[6], line[7] }; // numéro rue ville latitude
+                                                                                          // longitude
             adresses.add(tmp);
         } else {
-            String[] tmp = { line[2] + line[3], line[4], line[7], line[12], line[13] }; // numéro rue ville longitude
-                                                                                        // latitude
+            String[] tmp = { line[2] + line[3], line[4], line[7], line[13], line[12] }; // numéro rue ville latitude
+                                                                                        // longitude
             adresses.add(tmp);
         }
     }
@@ -77,8 +77,8 @@ public class IDFAddressManager {
         String number = "";
         String street = "";
         String city = "";
-        String longitude = "";
         String latitude = "";
+        String longitude = "";
 
         if (split.length == 3) {
             number = split[0].toLowerCase();
@@ -101,8 +101,8 @@ public class IDFAddressManager {
             if (number.equals("")) {
                 for (String[] s : l) {
                     if (s[1].toLowerCase().equals(street) && s[2].toLowerCase().equals(city)) {
-                        longitude = s[3];
-                        latitude = s[4];
+                        latitude = s[3];
+                        longitude = s[4];
                         break;
                     }
                 }
@@ -110,8 +110,8 @@ public class IDFAddressManager {
                 for (String[] s : l) {
                     if (s[0].toLowerCase().equals(number) && s[1].toLowerCase().equals(street)
                             && s[2].toLowerCase().equals(city)) {
-                        longitude = s[3];
-                        latitude = s[4];
+                        latitude = s[3];
+                        longitude = s[4];
                         break;
                     }
                 }
@@ -124,7 +124,7 @@ public class IDFAddressManager {
         if (longitude.equals(latitude) && longitude.equals("")) {
             throw new UnknownAddressException(address);
         }
-
+        
         double[] coords = { Double.parseDouble(latitude), Double.parseDouble(longitude) };
         return coords;
     }
@@ -159,8 +159,8 @@ public class IDFAddressManager {
         if (doFetch) {
             System.out.println("Fetching all addresses. This might take several minutes...");
 
-            ArrayList<String[]> adresses = new ArrayList<>(); // numéro rue ville longitude latitude
-            String[] header = { "numéro", "rue", "ville", "longitude", "latitude" }; // en-tête du CSV
+            ArrayList<String[]> adresses = new ArrayList<>(); // numéro rue ville latitude longitude
+            String[] header = { "numéro", "rue", "ville", "latitude", "longitude" }; // en-tête du CSV
             adresses.add(header);
 
             try {
@@ -185,7 +185,7 @@ public class IDFAddressManager {
              * }
              */
 
-            try {
+            /*try {
                 System.out.println("Sorting..."); // trié par nom de rue, puis numéro dans la rue, puis par ville
                 Collections.sort(adresses,
                         new Comparator<String[]>() {
@@ -207,7 +207,7 @@ public class IDFAddressManager {
                         });
             } catch (Exception e) {
                 System.out.println("exception lors du sort");
-            }
+            }*/
 
             Iterator<String[]> it = adresses.iterator();
 
@@ -228,11 +228,11 @@ public class IDFAddressManager {
         extractAddresses(CSV_PATH);
         try {
             double[] coords = getCoordsFromAddress("5a,église Saint-Léger,Morainvilliers");
-            // "5a";"église Saint-Léger";"Morainvilliers";"1.943736";"48.935137"
+            // "5a";"église Saint-Léger";"Morainvilliers";"48.935137";"1.943736"
             System.out.println(coords[0] + ";" + coords[1]);
 
             double[] coords2 = getCoordsFromAddress("6,avenue louis luc,choisy-le-roi");
-            // "6";"Avenue Louis Luc";"Choisy-le-Roi";"2.414764";"48.760416"
+            // "6";"Avenue Louis Luc";"Choisy-le-Roi";"48.760416";"2.414764"
             System.out.println(coords2[0] + ";" + coords2[1]);
         } catch (Exception e) {
             System.err.println("The address doesn't exist");
