@@ -18,18 +18,25 @@ import fr.u_paris.gla.tuktuk.mvc.Controller;
 import fr.u_paris.gla.tuktuk.mvc.Model;
 import fr.u_paris.gla.tuktuk.mvc.ViewImpl;
 
-/** Simple application model.
+import fr.u_paris.gla.tuktuk.idfm.*;
+import fr.u_paris.gla.tuktuk.utils.GPS;
+
+/**
+ * Simple application model.
  *
- * @author Emmanuel Bigeon */
+ * @author Emmanuel Bigeon
+ */
 public class App {
     /**
      * 
      */
     private static final String UNSPECIFIED = "Unspecified";         //$NON-NLS-1$
 
-    /** Application entry point.
+    /**
+     * Application entry point.
      *
-     * @param args launching arguments */
+     * @param args launching arguments
+     */
     public static void main(String[] args) {
         if (args.length > 0) {
             for (String string : args) {
@@ -39,6 +46,10 @@ public class App {
                 }
                 if ("--gui".equals(string)) { //$NON-NLS-1$
                     showGui();
+                }
+                if ("--term".equals(string)) {
+                    runTerminal();
+                    return;
                 }
                 if ("--term".equals(string)) {
                     runTerminal();
@@ -135,4 +146,102 @@ public class App {
     public static void showGui() {
         SwingUtilities.invokeLater(() -> new Controller(new ViewImpl(), new Model()));
     }
+
+    /*
+     * Simulate the software running in terminal
+     * 
+     */
+    private static void runTerminal() {
+        Scanner scanner = new Scanner(System.in);
+        String dataFilePath = "src/main/resources/fr/u_paris/gla/tuktuk/stations.txt";
+
+        System.out.print("Voulez-vous télécharger les données IDFM ? (o/n) : ");
+        String input = scanner.nextLine().trim().toLowerCase();
+        if (input.equals("o")) {
+            IDFMNetworkExtractor.extractIDFM(dataFilePath);
+        } else {
+            System.out.println("Utilisation des données locales existantes.");
+        }
+
+        System.out.println("\nChargement des arrêts...");
+        Itinerary itinerary = new Itinerary();
+        itinerary.parseFile(dataFilePath, "");
+        List<StopEntry> stops = itinerary.getAllStops();
+        System.out.println("\nNombre d'arrêts chargés : " + stops.size());
+
+        boolean continuer = true;
+
+        while (continuer) {
+            System.out.println("\nEntrez vos adresses ou tapez \"exit\" pour quitter.");
+
+            System.out.print("Adresse de départ : ");
+            String startAddress = scanner.nextLine().trim();
+            if (startAddress.equalsIgnoreCase("exit"))
+                break;
+
+            System.out.print("Adresse d'arrivée : ");
+            String destinationAddress = scanner.nextLine().trim();
+            if (destinationAddress.equalsIgnoreCase("exit"))
+                break;
+
+            if (startAddress.equalsIgnoreCase(destinationAddress)) {
+                System.out.println("Les adresses sont identiques. Veuillez entrer deux adresses différentes.");
+                continue;
+            }
+
+            try {
+                double[] startCoords = IDFAddressManager.getCoordsFromAddress(startAddress);
+                double[] endCoords = IDFAddressManager.getCoordsFromAddress(destinationAddress);
+
+                System.out.println("Coordonnées de départ : " + startCoords[0] + ", " + startCoords[1]);
+                System.out.println("Coordonnées d'arrivée : " + endCoords[0] + ", " + endCoords[1]);
+
+                StopEntry startStop = OpenRouteService.findNearestStop(stops, startCoords[0], startCoords[1]);
+                StopEntry endStop = OpenRouteService.findNearestStop(stops, endCoords[0], endCoords[1]);
+
+                System.out.println("Arrêt proche du départ : " + startStop.lname + " (" + startStop.latitude + ", "
+                        + startStop.longitude + ")");
+                System.out.println("Arrêt proche de l'arrivée : " + endStop.lname + " (" + endStop.latitude + ", "
+                        + endStop.longitude + ")");
+
+                double walkingDistance = GPS.distance(
+                        startCoords[0], startCoords[1],
+                        endCoords[0], endCoords[1]);
+                System.out.printf("Distance à pied directe entre les adresses : %.2f km\n", walkingDistance);
+
+                double distanceToNearestStart = GPS.distance(
+                        startCoords[0], startCoords[1],
+                        startStop.latitude, startStop.longitude);
+
+                double distanceToNearestEnd = GPS.distance(
+                        endCoords[0], endCoords[1],
+                        endStop.latitude, endStop.longitude);
+
+                System.out.printf("Arrêt proche du départ : %s (à %.2f km)\n", startStop.lname, distanceToNearestStart);
+                System.out.printf("Arrêt proche de l'arrivée : %s (à %.2f km)\n", endStop.lname, distanceToNearestEnd);
+
+                double totalWalkToStops = distanceToNearestStart + distanceToNearestEnd;
+
+                if (walkingDistance <= totalWalkToStops) {
+                    System.out.println("\nIl est plus rapide de marcher directement jusqu'à la destination.");
+                    System.out.print("Souhaitez-vous quand même utiliser les transports en commun ? (o/n) : ");
+                    String choix = scanner.nextLine().trim().toLowerCase();
+                    if (!choix.equals("o")) {
+                        System.out.println("Trajet à pied recommandé. Fin du calcul.");
+                        continue;
+                    }
+                }
+
+                System.out.println("\nCalcul de l'itinéraire avec les transports...");
+                itinerary.printItinerary(startStop.lname, endStop.lname);
+
+            } catch (Exception e) {
+                System.err.println("Erreur lors du traitement de la requête : " + e.getMessage());
+            }
+        }
+
+        System.out.println("Programme terminé.");
+        scanner.close();
+    }
+
 }

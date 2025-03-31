@@ -67,8 +67,8 @@ public class IDFAddressManager {
      * 
      * @param address The address to get the coords for. Must be formed in the
      *                following way: number,street,city (number is optional)
-     * @return An array containing the longitude in the first position and the
-     *         latitude in the second
+     * @return An array containing the latitude in the first position and the
+     *         longitude in the second
      * @exception UnknownAddressException if the address doesn't exist in
      *                                    AddressIDF.csv
      */
@@ -125,8 +125,8 @@ public class IDFAddressManager {
         if (latitude.equals(longitude) && latitude.equals("")) {
             throw new UnknownAddressException(address);
         }
-        double[] coords = { Double.parseDouble(longitude), Double.parseDouble(latitude) };
-        System.out.println("Found " + longitude + ";" + latitude);
+
+        double[] coords = { Double.parseDouble(latitude), Double.parseDouble(longitude) };
         return coords;
     }
 
@@ -276,7 +276,7 @@ public class IDFAddressManager {
             // "5a";"église Saint-Léger";"Morainvilliers";"1.943736";"48.935137"
             System.out.println(coords[0] + ";" + coords[1]);
 
-            double[] coords2 = getCoordsFromAddress("6,avenue louis-luc,choisy-le-roi");
+            double[] coords2 = getCoordsFromAddress("6,avenue louis luc,choisy-le-roi");
             // "6";"Avenue Louis Luc";"Choisy-le-Roi";"2.414764";"48.760416"
             System.out.println(coords2[0] + ";" + coords2[1]);
         } catch (Exception e) {

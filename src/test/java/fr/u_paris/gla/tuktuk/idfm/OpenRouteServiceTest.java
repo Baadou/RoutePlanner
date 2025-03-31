@@ -4,6 +4,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.ArrayList;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -11,42 +12,51 @@ import fr.u_paris.gla.tuktuk.utils.GPS;
 
 public class OpenRouteServiceTest {
 
-    private static final String TEST_CSV_PATH = "src/test/resources/fr/u_paris/gla/tuktuk/test_stations.csv";
     private static List<StopEntry> stops;
 
     @BeforeAll
     public static void setup() {
-        IDFMNetworkExtractor.extractIDFM(TEST_CSV_PATH);
-        stops = IDFMNetworkExtractor.getAllStops();
-        assertFalse(stops.isEmpty(), "The list of stops should not be empty.");
+        stops = new ArrayList<>();
+        stops.add(new StopEntry("Châtelet", 48.8584, 2.3470));
+        stops.add(new StopEntry("Nation", 48.8480, 2.3950));
+        stops.add(new StopEntry("Bastille", 48.8530, 2.3690));
     }
 
     @Test
-    public void testFindNearestStopReturnsAResult() {
-        double lat = 48.85;
-        double lon = 2.35;
+    public void testFindNearestStopReturnsResult() {
+        double lat = 48.8540;
+        double lon = 2.3700;
 
         StopEntry nearest = OpenRouteService.findNearestStop(stops, lat, lon);
-        assertNotNull(nearest, "Should find the nearest stop.");
-        System.out.println("Nearest stop: " + nearest);
+        assertNotNull(nearest);
+        System.out.println("Nearest stop: " + nearest.lname);
     }
 
     @Test
-    public void testFindNearestStopReturnsExpectedType() {
-        StopEntry result = OpenRouteService.findNearestStop(stops, 48.85, 2.35);
+    public void testFindNearestStopIsCorrect() {
+        double lat = 48.8540;
+        double lon = 2.3700;
+
+        StopEntry manual = stops.stream()
+                .min((s1, s2) -> Double.compare(
+                        GPS.distance(lat, lon, s1.latitude, s1.longitude),
+                        GPS.distance(lat, lon, s2.latitude, s2.longitude)))
+                .orElse(null);
+
+        StopEntry viaService = OpenRouteService.findNearestStop(stops, lat, lon);
+        assertEquals(manual, viaService, "Le résultat doit être identique au calcul manuel.");
+    }
+
+    @Test
+    public void testFindNearestStopTypeIsCorrect() {
+        StopEntry result = OpenRouteService.findNearestStop(stops, 48.85, 2.36);
         assertTrue(result instanceof StopEntry);
     }
 
     @Test
-    public void testFindNearestStopIsClosest() {
-        StopEntry manualNearest = stops.stream()
-                .min((s1, s2) -> Double.compare(
-                        GPS.distance(48.85, 2.35, s1.latitude, s1.longitude),
-                        GPS.distance(48.85, 2.35, s2.latitude, s2.longitude)))
-                .orElse(null);
-
-        StopEntry serviceNearest = OpenRouteService.findNearestStop(stops, 48.85, 2.35);
-        assertEquals(manualNearest, serviceNearest, "The resolved nearest should match manual calculation.");
+    public void testFindNearestStopWithEmptyList() {
+        List<StopEntry> empty = new ArrayList<>();
+        StopEntry result = OpenRouteService.findNearestStop(empty, 48.85, 2.35);
+        assertNull(result, "Doit retourner null si la liste est vide.");
     }
-        
 }
