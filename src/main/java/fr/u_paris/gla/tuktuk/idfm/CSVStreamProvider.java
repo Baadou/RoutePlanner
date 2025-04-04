@@ -160,7 +160,7 @@ public final class CSVStreamProvider {
      */
     private static void fillStation(StopEntry stop, String[] nextLine, int index) {
         nextLine[index] = stop.lname;
-        nextLine[index + 1] = MessageFormat.format("{0}, {1}", //$NON-NLS-1$
+        nextLine[index + 1] = MessageFormat.format("{1}, {0}", //$NON-NLS-1$
                 GPS_FORMATTER.format(stop.latitude),
                 GPS_FORMATTER.format(stop.longitude));
 

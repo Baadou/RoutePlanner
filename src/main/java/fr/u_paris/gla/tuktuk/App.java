@@ -30,7 +30,7 @@ public class App {
     /**
      * 
      */
-    private static final String UNSPECIFIED = "Unspecified";         //$NON-NLS-1$
+    private static final String UNSPECIFIED = "Unspecified"; //$NON-NLS-1$
 
     /**
      * Application entry point.
@@ -56,70 +56,6 @@ public class App {
                     return;
                 }
             }
-        }
-    }
-
-        /*
-     * Simulate the software running in terminal
-     * 
-     */
-    private static void runTerminal() {
-        System.out.println("Running terminal");
-        IDFMNetworkExtractor.extractIDFM("src/main/resources/fr/u_paris/gla/tuktuk/stations.txt");
-
-        Scanner scanner = new Scanner(System.in);
-        String startAddress = null;
-        String destinationAddress = null;
-
-        while (true) {
-            System.out.print("Enter the starting address: ");
-            startAddress = scanner.nextLine();
-            try {
-                IDFAddressManager.getCoordsFromAddress(startAddress);
-                break;
-            } catch (Exception e) {
-                System.err.println("Invalid starting address. Please try again.");
-            }
-        }
-
-        while (true) {
-            System.out.print("Enter the destination address: ");
-            destinationAddress = scanner.nextLine();
-            try {
-                IDFAddressManager.getCoordsFromAddress(destinationAddress);
-                break;
-            } catch (Exception e) {
-                System.err.println("Invalid destination address. Please try again.");
-            }
-        }
-
-        try {
-            double[] startCoords = IDFAddressManager.getCoordsFromAddress(startAddress);
-            double[] destinationCoords = IDFAddressManager.getCoordsFromAddress(destinationAddress);
-
-            List<StopEntry> stops = IDFMNetworkExtractor.getAllStops();
-
-            StopEntry startNearestStop = OpenRouteService.findNearestStop(stops, startCoords[0], startCoords[1]);
-            StopEntry destinationNearestStop = OpenRouteService.findNearestStop(
-                    stops, destinationCoords[0], destinationCoords[1]);
-
-            String walkingPathToStartStop = OpenRouteService.getWalkingPathFromCoordinates(
-                    String.valueOf(startCoords[0]), String.valueOf(startCoords[1]),
-                    String.valueOf(startNearestStop.longitude), String.valueOf(startNearestStop.latitude));
-            String walkingPathToDestination = OpenRouteService.getWalkingPathFromCoordinates(
-                    String.valueOf(destinationCoords[0]), String.valueOf(destinationCoords[1]),
-                    String.valueOf(destinationNearestStop.longitude), String.valueOf(destinationNearestStop.latitude));
-
-            Itinerary itinerary = new Itinerary();
-            itinerary.parseFile("src/main/resources/fr/u_paris/gla/tuktuk/stations.txt", "");
-
-            System.out.println("Walking path to start station: " + walkingPathToStartStop);
-            itinerary.printItinerary(startNearestStop.lname, destinationNearestStop.lname);
-            System.out.println("Walking path to destination station: " + walkingPathToDestination);
-        } catch (Exception e) {
-            System.err.println("An error occurred: " + e.getMessage());
-        } finally {
-            scanner.close();
         }
     }
 
@@ -233,7 +169,7 @@ public class App {
                 }
 
                 System.out.println("\nCalcul de l'itinéraire avec les transports...");
-                itinerary.printItinerary(startStop.lname, endStop.lname);
+                itinerary.printItinerary(startStop, endStop);
 
             } catch (Exception e) {
                 System.err.println("Erreur lors du traitement de la requête : " + e.getMessage());

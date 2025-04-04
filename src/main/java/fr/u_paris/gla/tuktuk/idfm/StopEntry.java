@@ -144,6 +144,9 @@ public class StopEntry implements Comparable<StopEntry> {
      */
 
     public void setPrec(StopEntry prec) {
+        if (prec == this) {
+            throw new IllegalArgumentException("Un Stop ne peut pas être son propre précédent");
+        }
         this.precStop = prec;
     }
 

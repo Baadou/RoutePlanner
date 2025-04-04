@@ -80,7 +80,7 @@ public final class NetworkFormat {
                 stopTime = 0.5;
                 break;
             case "tram":
-                speed = 25.0;
+                speed = 20.0;
                 stopTime = 0.5;
                 break;
             case "marche":
