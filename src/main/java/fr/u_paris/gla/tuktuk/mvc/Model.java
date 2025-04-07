@@ -97,14 +97,6 @@ public final class Model {
                     return;
                 }
 
-                // Get the existing instance in the adjacency graph
-                startEntry = itinerary.getStopEntry(startEntry.lname);
-                if (startEntry == null) {
-                    System.err.printf("Starting Station no found in the graph.\n");
-                    setPath(List.of());
-                    setLoading(false);
-                    return;
-                }
                 System.out.println("The nearest station found : " + startEntry.lname);
             } catch (Exception e) {
                 System.err.printf("Error starting station : %s\n", start);
