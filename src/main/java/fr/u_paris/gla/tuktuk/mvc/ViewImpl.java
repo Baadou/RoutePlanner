@@ -39,6 +39,8 @@ public final class ViewImpl implements View {
     private Container loadingPanel;
     private Container path;
 
+    private JLabel travelTimeLabel;
+
     private JXMapViewer mapViewer; // map
 
     /**
@@ -112,11 +114,30 @@ public final class ViewImpl implements View {
         searchPanel.add(startInput);
         searchPanel.add(endInput);
         searchPanel.add(submitButton);
+        frame.add(menuPanel, BorderLayout.WEST);
 
         path = new JPanel();
         path.setLayout(new BoxLayout(path, BoxLayout.Y_AXIS));
         menuPanel.add(path, BorderLayout.SOUTH);
 
+
+        // Pour afficher le temps de trajet 
+        JPanel travelTimePanel = new JPanel();
+        travelTimePanel.setLayout(new BoxLayout(travelTimePanel, BoxLayout.X_AXIS));
+        
+        // Label constant
+        JLabel travelTimeConstantLabel = new JLabel("Temps de trajet : ");
+        travelTimeConstantLabel.setAlignmentX(JComponent.LEFT_ALIGNMENT);
+        travelTimePanel.add(travelTimeConstantLabel);
+        
+        // Label dynamique
+        travelTimeLabel = new JLabel(""); // Valeur par défaut
+        travelTimeLabel.setAlignmentX(JComponent.LEFT_ALIGNMENT);
+        travelTimePanel.add(travelTimeLabel);
+        
+        // Ajouter le panneau au menuPanel
+        menuPanel.add(travelTimePanel, BorderLayout.SOUTH);
+        
         loadingPanel = new JPanel();
         loadingPanel.add(new JLabel("chargement"));
         setLoading(false);
@@ -143,7 +164,7 @@ public final class ViewImpl implements View {
         mapViewer.setZoom(4);
         mapViewer.setAddressLocation(new GeoPosition(48.8566, 2.35223));
 
-        // Controe avec la souris
+        // Controle avec la souris
         MouseInputListener mia = new PanMouseInputListener(mapViewer);
         mapViewer.addMouseListener(mia);
         mapViewer.addMouseMotionListener(mia);
@@ -153,6 +174,7 @@ public final class ViewImpl implements View {
         frame.add(menuPanel, BorderLayout.WEST);
         frame.add(mapViewer, BorderLayout.CENTER);
         frame.setVisible(true);
+        frame.requestFocusInWindow(); 
     }
 
     @SuppressWarnings("unchecked")
@@ -173,9 +195,17 @@ public final class ViewImpl implements View {
         } else if (evt.getPropertyName().equals(Controller.END_COMPLETIONS_PROPERTY)) {
             if (evt.getNewValue() instanceof List<?> l)
                 setEndCompletions((List<Suggestion>) l);
-        } else {
+        } 
+        else if (evt.getPropertyName().equals(Controller.TRAVEL_TIME_PROPERTY)) {
+            String travelTime = (String) evt.getNewValue();
+            travelTimeLabel.setText(travelTime);
+        }
+        else {
             System.err.printf("unknown Event: %s: %s\n", evt.getPropertyName(), evt.getNewValue());
         }
+
+        
+        
     }
 
     @Override

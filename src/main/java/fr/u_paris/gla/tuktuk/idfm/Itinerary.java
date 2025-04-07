@@ -327,4 +327,26 @@ public class Itinerary {
         System.out.printf("\nDistance totale : %.2f km\n", totalDistance);
         System.out.println("Temps total : " + totalMinutes + " minutes " + remainingSeconds + " secondes");
     }
+
+
+    public int calculateTotalTravelTime(List<StopEntry> shortestPath) {
+        int totalTimeSeconds = 0;
+    
+        for (int i = 0; i < shortestPath.size() - 1; i++) {
+            StopEntry current = shortestPath.get(i);
+            StopEntry next = shortestPath.get(i + 1);
+            List<Edge> edges = adjencyList.get(current);
+    
+            if (edges != null) {
+                for (Edge edge : edges) {
+                    if (edge.destination.equals(next)) {
+                        totalTimeSeconds += edge.minute * 60 + edge.second;
+                        break;
+                    }
+                }
+            }
+        }
+    
+        return totalTimeSeconds;
+    }
 }

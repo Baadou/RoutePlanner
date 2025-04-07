@@ -9,6 +9,7 @@ public final class Controller {
     public static final String LOADING_PROPERTY = "loading";
     public static final String START_COMPLETIONS_PROPERTY = "startCompletions";
     public static final String END_COMPLETIONS_PROPERTY = "endCompletions";
+    public static final String TRAVEL_TIME_PROPERTY = "travelTime";
 
     public Controller(View view, Model model) {
         model.addPropertyChangeListener(view);
