@@ -1,77 +1,167 @@
 package fr.u_paris.gla.tuktuk.mvc;
 
-import java.awt.Container;
-import java.awt.event.ActionListener;
+import java.awt.*;
 import java.beans.PropertyChangeEvent;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
+import javax.swing.*;
 
-import javax.swing.Box;
-import javax.swing.JButton;
-import javax.swing.JComponent;
-import javax.swing.JFrame;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.JSplitPane;
+import java.awt.event.ActionListener;
+import java.awt.event.FocusEvent;
+import java.awt.event.FocusListener;
+
+import org.jxmapviewer.JXMapViewer;
+import org.jxmapviewer.OSMTileFactoryInfo;
+import org.jxmapviewer.viewer.DefaultTileFactory;
+import org.jxmapviewer.viewer.DefaultWaypoint;
+import org.jxmapviewer.viewer.TileFactoryInfo;
+import org.jxmapviewer.viewer.Waypoint;
+import org.jxmapviewer.viewer.WaypointPainter;
+import org.jxmapviewer.input.PanMouseInputListener;
+import org.jxmapviewer.input.ZoomMouseWheelListenerCursor;
+import org.jxmapviewer.painter.CompoundPainter;
+import org.jxmapviewer.viewer.GeoPosition;
+
+import javax.swing.event.MouseInputListener;
 
 import fr.u_paris.gla.tuktuk.idfm.StopEntry;
 
 public final class ViewImpl implements View {
     private JFrame frame;
-
-    private Container formPanel;
+    private JPanel menuPanel;
     private CompletableTextField startInput;
     private CompletableTextField endInput;
     private JButton submitButton;
 
-    private Container path;
     private Container loadingPanel;
+    private Container path;
+
+    private JXMapViewer mapViewer; // map
 
     public ViewImpl() {
-        formPanel = Box.createVerticalBox();
+        frame = new JFrame("Itinéraire");
+        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        Dimension screenSize = Toolkit.getDefaultToolkit().getScreenSize();
+        int width = (int) (screenSize.width*0.7), height = (int) (screenSize.height*0.7);
+        frame.setSize(width, height);
+        frame.setLocationRelativeTo(null);
+        frame.setLayout(new BorderLayout());
+
+        //Menu gauche
+        menuPanel = new JPanel();
+        menuPanel.setLayout(new BorderLayout());
+        menuPanel.setPreferredSize(new Dimension(260, frame.getHeight()));
+        menuPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+
+        // Recherche
+        JPanel searchPanel = new JPanel();
+        searchPanel.setLayout(new GridLayout(3, 1, 5, 5));
 
         startInput = new CompletableTextField();
-        formPanel.add(new JLabel("début"));
-        formPanel.add(startInput);
+        startInput.setColumns(20);
+        startInput.setText("Recherche / Départ");
+        startInput.setForeground(Color.GRAY);
+        startInput.addFocusListener(new FocusListener() {
+            @Override
+            public void focusGained(FocusEvent e) {
+                if (startInput.getText().equals("Recherche / Départ")) {
+                    startInput.setText("");
+                    startInput.setForeground(Color.BLACK);
+                }
+            }
+
+            @Override
+            public void focusLost(FocusEvent e) {
+                if (startInput.getText().isEmpty()) {
+                    startInput.setText("Recherche / Départ");
+                    startInput.setForeground(Color.GRAY);
+                }
+            }
+        });
 
         endInput = new CompletableTextField();
-        formPanel.add(new JLabel("fin"));
-        formPanel.add(endInput);
+        endInput.setColumns(20);
+        endInput.setText("Destination");
+        endInput.setForeground(Color.GRAY);
+        endInput.addFocusListener(new FocusListener() {
+            @Override
+            public void focusGained(FocusEvent e) {
+                if (endInput.getText().equals("Destination")) {
+                    endInput.setText("");
+                    endInput.setForeground(Color.BLACK);
+                }
+            }
+
+            @Override
+            public void focusLost(FocusEvent e) {
+                if (endInput.getText().isEmpty()) {
+                    endInput.setText("Destination");
+                    endInput.setForeground(Color.GRAY);
+                }
+            }
+        });
 
         submitButton = new JButton("Y aller");
-        formPanel.add(submitButton);
 
-        path = Box.createVerticalBox();
-        setPath(null);
+        searchPanel.add(startInput);
+        searchPanel.add(endInput);
+        searchPanel.add(submitButton);
+
+        path = new JPanel();
+        path.setLayout(new BoxLayout(path, BoxLayout.Y_AXIS));
+        menuPanel.add(path, BorderLayout.SOUTH);
+
 
         loadingPanel = new JPanel();
         loadingPanel.add(new JLabel("chargement"));
         setLoading(false);
 
-        var rightPanel = new JPanel();
-        rightPanel.add(path);
-        rightPanel.add(loadingPanel);
-        rightPanel.setPreferredSize(formPanel.getPreferredSize());
+        // Resultat
+        // itineraryDisplay = new JTextArea();
+        // itineraryDisplay.setEditable(false);
+        // itineraryDisplay.setLineWrap(true);
+        // itineraryDisplay.setWrapStyleWord(true);
 
-        frame = new JFrame();
-        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        JScrollPane itineraryScroll = new JScrollPane(path);
 
-        var framePane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, formPanel, rightPanel);
-        framePane.setResizeWeight(0.5);
-        frame.setContentPane(framePane);
-        frame.setResizable(false);
+        menuPanel.add(searchPanel, BorderLayout.NORTH);
+        menuPanel.add(loadingPanel, BorderLayout.CENTER);
+        menuPanel.add(itineraryScroll, BorderLayout.CENTER);
 
-        frame.pack();
-        frame.setSize(640, 480);
+        // Configuration de la map
+        mapViewer = new JXMapViewer();
+        TileFactoryInfo info = new OSMTileFactoryInfo();
+        DefaultTileFactory tileFactory = new DefaultTileFactory(info);
+        mapViewer.setTileFactory(tileFactory);
+
+        // Position de départ (zoom)
+        mapViewer.setZoom(4);  
+        mapViewer.setAddressLocation(new GeoPosition(48.8566, 2.35223));
+
+        // Controe avec la souris
+        MouseInputListener mia = new PanMouseInputListener(mapViewer);
+        mapViewer.addMouseListener(mia);
+        mapViewer.addMouseMotionListener(mia);
+        mapViewer.addMouseWheelListener(new ZoomMouseWheelListenerCursor(mapViewer));
+
+        // Ajout des composants dans la fenêtre
+        frame.add(menuPanel, BorderLayout.WEST);
+        frame.add(mapViewer, BorderLayout.CENTER);
         frame.setVisible(true);
     }
 
-    @Override
     @SuppressWarnings("unchecked")
+    @Override
     public void propertyChange(PropertyChangeEvent evt) {
         if (evt.getPropertyName().equals(Controller.PATH_PROPERTY)) {
-            if (evt.getNewValue() instanceof List<?> l)
-                setPath((List<StopEntry>) l);
+            if (evt.getNewValue() instanceof List<?> l){
+                List<StopEntry> path = (List<StopEntry>) l;
+                setPath(path);
+                drawPath(path);
+            }
         } else if (evt.getPropertyName().equals(Controller.LOADING_PROPERTY)) {
             if (evt.getNewValue() instanceof Boolean p)
                 setLoading(p);
@@ -84,9 +174,6 @@ public final class ViewImpl implements View {
         } else {
             System.err.printf("unknown Event: %s: %s\n", evt.getPropertyName(), evt.getNewValue());
         }
-
-        frame.revalidate();
-        frame.repaint();
     }
 
     @Override
@@ -98,12 +185,10 @@ public final class ViewImpl implements View {
         endInput.addActionListener(al);
     }
 
-    @Override
     public void onEditStart(Consumer<String> handler) {
         startInput.onModified(handler);
     }
 
-    @Override
     public void onEditEnd(Consumer<String> handler) {
         endInput.onModified(handler);
     }
@@ -126,7 +211,7 @@ public final class ViewImpl implements View {
     }
 
     private void setLoading(boolean loading) {
-        loadingPanel.setVisible(loading);
+        loadingPanel.setVisible(!loading);
         path.setVisible(!loading);
     }
 
@@ -145,5 +230,37 @@ public final class ViewImpl implements View {
 
         input.setCompletions(completions);
     }
-}
 
+    @SuppressWarnings("unchecked")
+    private void drawPath(List<StopEntry> path) {
+        if (path == null || path.isEmpty()) return;
+    
+        List<GeoPosition> routePoints = new ArrayList<>();
+        Set<Waypoint> waypoints = new HashSet<>();
+    
+        for (StopEntry stop : path) {
+            routePoints.add(new GeoPosition(stop.longitude, stop.latitude));
+        }
+
+        // Ajout des waypoints de départ et de destination
+        StopEntry start = path.get(0);
+        StopEntry end = path.get(path.size() - 1);
+        waypoints.add(new DefaultWaypoint(new GeoPosition(start.longitude, start.latitude)));
+        waypoints.add(new DefaultWaypoint(new GeoPosition(end.longitude, end.latitude)));
+        
+        // Création du painter pour le tracé
+        PathDrawing routePainter = new PathDrawing(routePoints);
+    
+        // Création du painter pour les waypoints
+        WaypointPainter<Waypoint> waypointPainter = new WaypointPainter<>();
+        waypointPainter.setWaypoints(waypoints);
+    
+        // Superposition des deux painters
+        CompoundPainter<JXMapViewer> compoundPainter = new CompoundPainter<>();
+        compoundPainter.setPainters(routePainter, waypointPainter);
+        mapViewer.setOverlayPainter(compoundPainter);
+
+        mapViewer.repaint();
+    }
+    
+}
