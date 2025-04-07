@@ -74,6 +74,7 @@ public final class Model {
     /**
      * Update the current path.
      * The change is broadcasted to the listener list.
+     * 
      * @param start the starting station name
      * @param end   the destination station name
      */
@@ -123,15 +124,6 @@ public final class Model {
                     return;
                 }
 
-                // Récupérer l'instance existante dans le graphe d'adjacence
-                endEntry = itinerary.getStopEntry(endEntry.lname);
-                if (endEntry == null) {
-                    System.err.printf("Ending Station no found in the graph.\n", end);
-                    setPath(List.of());
-                    setLoading(false);
-                    return;
-                }
-
                 System.out.println("The nearest station found : " + endEntry.lname);
             } catch (Exception e) {
                 System.err.printf("Error ending station : %s\n", end);
@@ -155,7 +147,7 @@ public final class Model {
         int seconds = totalTravelTimeSeconds % 60;
         String travelTimeString = String.format("%d min et %d sec", minutes, seconds);
         System.out.printf("Temps total de trajet : %s\n", travelTimeString);
-        
+
         setTravelTime(travelTimeString);
 
         setPath(calculatedPath);
@@ -195,7 +187,8 @@ public final class Model {
         // Addresses suggestions
         try {
             var addressSuggestions = IDFAddressManager.getAddressSuggestions(input);
-            if(addressSuggestions==null) return completions;
+            if (addressSuggestions == null)
+                return completions;
             for (var address : addressSuggestions) {
                 completions.add(new Suggestion(Suggestion.Type.ADDRESS, null, address));
                 if (completions.size() >= 20)
@@ -207,7 +200,6 @@ public final class Model {
 
         return completions;
     }
-
 
     public String getTravelTime() {
         return travelTime;
