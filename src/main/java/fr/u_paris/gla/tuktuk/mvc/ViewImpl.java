@@ -166,13 +166,13 @@ public final class ViewImpl implements View {
             if (evt.getNewValue() instanceof Boolean p)
                 setLoading(p);
         } else if (evt.getPropertyName().equals(Controller.START_COMPLETIONS_PROPERTY)) {
-            if (evt.getNewValue() instanceof List<?>) {
-                setStartCompletions((List<StopEntry>) evt.getNewValue());
-            }
+            if (evt.getNewValue() instanceof List<?> l)
+                setStartCompletions((List<Suggestion>) l);
         } else if (evt.getPropertyName().equals(Controller.END_COMPLETIONS_PROPERTY)) {
-            if (evt.getNewValue() instanceof List<?>) {
-                setEndCompletions((List<StopEntry>) evt.getNewValue());
-            }
+            if (evt.getNewValue() instanceof List<?> l)
+                setEndCompletions((List<Suggestion>) l);
+        } else {
+            System.err.printf("unknown Event: %s: %s\n", evt.getPropertyName(), evt.getNewValue());
         }
     }
 
@@ -215,15 +215,15 @@ public final class ViewImpl implements View {
         path.setVisible(!loading);
     }
 
-    private void setStartCompletions(List<StopEntry> completions) {
+    private void setStartCompletions(List<Suggestion> completions) {
         setCompletions(completions, startInput);
     }
 
-    private void setEndCompletions(List<StopEntry> completions) {
+    private void setEndCompletions(List<Suggestion> completions) {
         setCompletions(completions, endInput);
     }
-    
-    private void setCompletions(List<StopEntry> completions, CompletableTextField input) {
+
+    private void setCompletions(List<Suggestion> completions, CompletableTextField input) {
         if (completions == null) {
             completions = List.of();
         }

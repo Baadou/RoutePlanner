@@ -21,7 +21,6 @@ import javax.swing.event.AncestorListener;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
-import fr.u_paris.gla.tuktuk.idfm.StopEntry;
 
 final class CompletableTextField extends JTextField {
     private JWindow popup;
@@ -73,43 +72,43 @@ final class CompletableTextField extends JTextField {
         });
     }
 
-    public void setCompletions(List<StopEntry> completions) {
+    public void setCompletions(List<Suggestion> completions) {
         var textfield = this;
-
         var container = popup.getContentPane();
         container.removeAll();
-
-        for (StopEntry completion : completions) {
-            var panel = new JPanel(); // to be able to click on the line 
+    
+        for (Suggestion completion : completions) {
+            var panel = new JPanel(); // for the line
             panel.setLayout(new java.awt.BorderLayout());
-            var label = new JLabel(completion.lname);
-            panel.add(label, java.awt.BorderLayout.CENTER); //JLabel on the center of the panel
+            var label = new JLabel(completion.label);
+            panel.add(label, java.awt.BorderLayout.CENTER);
+    
             panel.addMouseListener(new MouseAdapter() {
                 @Override
                 public void mouseClicked(MouseEvent e) {
-                    textfield.setText(completion.lname);
-                    popup.setVisible(false); //When clicked the suggestion panel disappear
+                    textfield.setText(completion.label);
+                    popup.setVisible(false);
                 }
-
+    
                 @Override
                 public void mouseEntered(MouseEvent e) {
-                    panel.setBackground(new java.awt.Color(220, 220, 220)); // light gray
+                    panel.setBackground(new java.awt.Color(220, 220, 220));
                 }
-            
+    
                 @Override
                 public void mouseExited(MouseEvent e) {
                     panel.setBackground(null);
                 }
-
             });
+    
             container.add(panel);
         }
-
-        popup.setSize(popup.getWidth(), popup.getMinimumSize().height);
-
+    
+        popup.setSize(textfield.getWidth(), popup.getMinimumSize().height);
         container.setVisible(false);
         container.setVisible(true);
     }
+        
 
     public void onModified(Consumer<String> callback) {
         var textfield = this;

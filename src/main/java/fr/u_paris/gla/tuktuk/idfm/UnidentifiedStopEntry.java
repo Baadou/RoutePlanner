@@ -26,8 +26,8 @@ public final class UnidentifiedStopEntry extends StopEntry {
      * @param longitude
      * @param latitude
      */
-    public UnidentifiedStopEntry(double longitude, double latitude) {
-        super("Unidentified", longitude, latitude); //$NON-NLS-1$
+    public UnidentifiedStopEntry(double latitude, double longitude) {
+        super("Unidentified", latitude, longitude); //$NON-NLS-1$
     }
 
     @Override
@@ -45,13 +45,13 @@ public final class UnidentifiedStopEntry extends StopEntry {
             return null;
         }
         if (candidates.size() == 1) {
-            return candidates.get(0);
+            return new StopEntry(candidates.get(0));
         }
         Collections.sort(candidates, (s1, s2) -> Double.compare(
                 GPS.distance(latitude, longitude, s1.latitude, s1.longitude),
                 GPS.distance(latitude, longitude, s2.latitude, s2.longitude)));
 
-        return candidates.get(0);
+        return new StopEntry(candidates.get(0));
     }
 
     /**

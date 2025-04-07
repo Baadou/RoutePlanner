@@ -25,4 +25,5 @@ public interface View extends PropertyChangeListener {
      * @param handler the callback to be registered
      */
     public void onEditEnd(Consumer<String> handler);
+
 }

@@ -1,240 +1,242 @@
 package fr.u_paris.gla.tuktuk.idfm;
 
-import java.io.BufferedReader;
-import java.io.BufferedWriter;
-import java.io.FileReader;
-import java.io.FileWriter;
-import java.io.IOException;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedList;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.PriorityQueue;
-import java.util.Comparator;
+import java.io.*;
+import java.util.*;
+
+import fr.u_paris.gla.tuktuk.utils.GPS;
 
 public class Itinerary {
 
     private static class Edge {
         StopEntry destination;
-        float weight; // poids de l'arc en km
-        int minute; // temps de trajet en minutes
-        int second; // temps de trajet en secondes
-        String line;// Nom de la ligne
+        float weight;
+        int minute;
+        int second;
+        String line;
 
         Edge(StopEntry destination, float weight, int minute, int second, String line) {
             this.destination = destination;
             this.weight = weight;
             this.minute = minute;
             this.second = second;
-            this.line=line;
+            this.line = line;
         }
     }
-    // la liste d'adjacence d'une station
-    private Map <StopEntry, List<Edge>> adjencyList = new HashMap <> (); 
 
-    //map pour stocker les stations déjà créées.
+    private Map<StopEntry, List<Edge>> adjencyList = new HashMap<>();
     private Map<String, StopEntry> stations = new HashMap<>();
+    private Map<String, List<StopEntry>> spatialIndex = new HashMap<>();
 
-    private StopEntry getOrCreateStopEntry(String name, double longitude, double latitude) {
-        String key = name.trim();
-        if (!stations.containsKey(key)) {
-            stations.put(key, new StopEntry(key, longitude, latitude));
-        }
-        return stations.get(key);
+    private String getSpatialKey(double latitude, double longitude, double precisionKm) {
+        int latKey = (int) (latitude / (precisionKm / 111.0));
+        int lonKey = (int) (longitude / (precisionKm / 85.0));
+        return latKey + "," + lonKey;
     }
 
-    public StopEntry getStopEntry(String name) {
-        return stations.get(name);
-    }
+    public StopEntry getOrCreateStopEntry(String name, double latitude, double longitude) {
+        double mergeThresholdKm = 0.1;
+        String key = getSpatialKey(latitude, longitude, mergeThresholdKm);
 
-    public Set<String> getStations() {
-        return Collections.unmodifiableSet(stations.keySet());
-    }
-
-    // fonction temporaire d'ajout de lien entre deux stations en attendant l'extraction des données
-    public void addingAdjencyList (StopEntry station, StopEntry adjencyStation, float weight, int minute, int second, String line) {
-        if(!adjencyList.containsKey(station)) { 
-            adjencyList.put(station, new ArrayList <> ());
-        }
-        // vérifie si les côtés adjacents existent déjà
-        boolean edgeExist = false;
-        for (Edge edge : adjencyList.get(station)) {
-            if (edge.destination.equals(adjencyStation) && edge.weight == weight && edge.minute == edge.minute && edge.second == edge.second) {
-                edgeExist = true;
-                break;
+        List<StopEntry> candidates = new ArrayList<>();
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dy = -1; dy <= 1; dy++) {
+                String neighborKey = getSpatialKey(latitude + dy * 0.001, longitude + dx * 0.001, mergeThresholdKm);
+                candidates.addAll(spatialIndex.getOrDefault(neighborKey, Collections.emptyList()));
             }
         }
-        // Si l'arête n'existe pas, ajouter les deux directions de l'arête
-        if (!edgeExist) {
-            adjencyList.get(station).add(new Edge(adjencyStation, weight, minute, second,line));
+
+        for (StopEntry existing : candidates) {
+            if (GPS.distance(latitude, longitude, existing.latitude, existing.longitude) <= mergeThresholdKm) {
+                return existing;
+            }
+        }
+
+        StopEntry newStop = new StopEntry(name.trim(), latitude, longitude);
+        stations.put(String.format("%s@%.5f,%.5f", name.trim(), latitude, longitude), newStop);
+        spatialIndex.computeIfAbsent(key, k -> new ArrayList<>()).add(newStop);
+        return newStop;
+    }
+
+    public void addingAdjencyList(StopEntry station, StopEntry adjencyStation, float weight, int minute, int second,
+            String line) {
+        if (!adjencyList.containsKey(station)) {
+            adjencyList.put(station, new ArrayList<>());
+        }
+        for (Edge edge : adjencyList.get(station)) {
+            if (edge.destination.equals(adjencyStation) && edge.line.equals(line)) {
+                return;
+            }
+        }
+        adjencyList.get(station).add(new Edge(adjencyStation, weight, minute, second, line));
+    }
+
+    public void addPedestrianConnections(double maxDistanceKm, int speedKmH) {
+        for (StopEntry from : stations.values()) {
+            String key = getSpatialKey(from.latitude, from.longitude, maxDistanceKm);
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dy = -1; dy <= 1; dy++) {
+                    String neighborKey = getSpatialKey(from.latitude + dy * 0.001, from.longitude + dx * 0.001,
+                            maxDistanceKm);
+                    for (StopEntry to : spatialIndex.getOrDefault(neighborKey, Collections.emptyList())) {
+                        if (!from.equals(to)) {
+                            double dist = GPS.distance(from.latitude, from.longitude, to.latitude, to.longitude);
+                            if (dist <= maxDistanceKm) {
+                                int timeSec = (int) ((dist / speedKmH) * 3600);
+                                addingAdjencyList(from, to, (float) dist, timeSec / 60, timeSec % 60, "WALK");
+                                addingAdjencyList(to, from, (float) dist, timeSec / 60, timeSec % 60, "WALK");
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 
     public void parseFile(String file, String stationFilter) {
-        List<String> lines = new ArrayList<>();
-    
-        // lecture de toutes les lignes du CSV
+        Map<String, List<String>> linesByLine = new HashMap<>();
         try (BufferedReader br = new BufferedReader(new FileReader(file))) {
             String line;
             while ((line = br.readLine()) != null) {
-                lines.add(line);
-            }
-        } catch (IOException e) {
-            System.out.println("Erreur lors de la lecture du fichier: " + e.getMessage());
-            return;
-        }
-    
-        // on construit d'une carte des connexions : pour chaque station de départ, l'ensemble des destinations atteintes
-        Map<String, Set<String>> connections = new HashMap<>();
-        for (String line : lines) {
-            String[] parts = line.split(";");
-            if (parts.length >= 8) {
-                // normalisation des noms en minuscules et suppression des espaces superflus
-                String departure = parts[2].trim().replace("\"", "").toLowerCase();
-                String destination = parts[4].trim().replace("\"", "").toLowerCase();
-                connections.computeIfAbsent(departure, k -> new HashSet<>()).add(destination);
-            }
-        }
-    
-        // traitement de chaque ligne et vérification de l'existence de la connexion inverse
-        try (BufferedWriter errorWriter = new BufferedWriter(new FileWriter("errors.txt"))) {
-            for (String line : lines) {
                 String[] parts = line.split(";");
-                if (parts.length < 8) {
-                    // Format incorrect
-                    errorWriter.write(line);
-                    errorWriter.newLine();
-                    continue;
-                }
-                String departure = parts[2].trim().replace("\"", "").toLowerCase();
-                String destination = parts[4].trim().replace("\"", "").toLowerCase();
-    
-                // on vérifie que la connexion inverse existe : destination -> departure
-                if (!connections.containsKey(destination) || !connections.get(destination).contains(departure)) {
-                    errorWriter.write(line);
-                    errorWriter.newLine();
-                    continue; // on ignore la ligne problématique pour le traitement du graphe
-                }
-    
-                // Si tout est OK, on traite la ligne normalement
-                try {
-                    parseLine(line, stationFilter);
-                } catch (Exception e) {
-                    errorWriter.write(line);
-                    errorWriter.newLine();
+                if (parts.length >= 9) {
+                    String lineName = parts[0].replace("\"", "").trim();
+                    linesByLine.computeIfAbsent(lineName, k -> new ArrayList<>()).add(line);
                 }
             }
         } catch (IOException e) {
-            System.out.println("Erreur lors de l'écriture du fichier d'erreurs: " + e.getMessage());
+            System.out.println("Erreur lecture fichier: " + e.getMessage());
+        }
+
+        for (List<String> lignes : linesByLine.values()) {
+            for (String l : lignes) {
+                parseLine(l, stationFilter);
+            }
+        }
+
+        addPedestrianConnections(0.5, 5);
+    }
+
+    public void parseLine(String line, String stationFilter) {
+        try {
+            line = line.replace("\"", "").trim();
+            String[] parts = line.split(";");
+            if (parts.length >= 9) {
+                String lineNumber = parts[0].trim();
+                String startStation = parts[2].trim();
+                String endStation = parts[4].trim();
+                String[] coordStart = parts[3].split(",");
+                String[] coordEnd = parts[5].split(",");
+                double latStart = Double.parseDouble(coordStart[0].trim());
+                double lonStart = Double.parseDouble(coordStart[1].trim());
+                double latEnd = Double.parseDouble(coordEnd[0].trim());
+                double lonEnd = Double.parseDouble(coordEnd[1].trim());
+
+                String[] dur = parts[6].trim().split(":");
+                int min = Integer.parseInt(dur[0]);
+                int sec = Integer.parseInt(dur[1]);
+
+                float dist = Float.parseFloat(parts[8].trim());
+
+                StopEntry from = getOrCreateStopEntry(startStation, latStart, lonStart);
+                StopEntry to = getOrCreateStopEntry(endStation, latEnd, lonEnd);
+
+                if (stationFilter.isEmpty() || startStation.equalsIgnoreCase(stationFilter)
+                        || endStation.equalsIgnoreCase(stationFilter)) {
+                    addingAdjencyList(from, to, dist, min, sec, lineNumber);
+                }
+            }
+        } catch (Exception e) {
+            System.out.println("Erreur parseLine: " + line + " => " + e.getMessage());
         }
     }
-    
 
-    public void parseLine(String line, String station) {
-        String[] parts = line.split(";");
-        if (parts.length >= 8) {
-            String lineNumber = parts[0].trim().replace("\"", "");;
-            String startStation = parts[2].trim().replace("\"", "");;
-            String endStation = parts[4].trim().replace("\"", "");;
-            String coordinatesStart = parts[3].trim().replace("\"", "");;
-            String coordinatesEnd = parts[5].trim().replace("\"", "");;
-            String durationString = parts[6].trim().replace("\"", "");;
-            String distanceString = parts[7].trim().replace("\"", "");;  
-
-            Float distance = Float.parseFloat(distanceString);
-
-            String[] partsCoodStart = coordinatesStart.split(",");
-            String[] partsCoorEnd = coordinatesEnd.split(",");
-            Double longitudeStart = Double.parseDouble(partsCoodStart[0]);
-            Double latitudeStart = Double.parseDouble(partsCoodStart[1]);
-            Double longitudeEnd = Double.parseDouble(partsCoorEnd[0]);
-            Double latitudeEnd = Double.parseDouble(partsCoorEnd[1]);
-
-            String[] partsSecond = durationString.split(":");
-            int minute = Integer.parseInt(partsSecond[0]);
-            int second = Integer.parseInt(partsSecond[1]);
-
-            StopEntry startEntry = getOrCreateStopEntry(startStation, longitudeStart, latitudeStart);
-            StopEntry endEntry = getOrCreateStopEntry(endStation, longitudeEnd, latitudeEnd);
-            if (station.isEmpty() || startStation.equals(station) || endStation.equals(station)) {
-                addingAdjencyList(startEntry, endEntry, distance, minute, second,lineNumber);
+    public StopEntry getStopEntry(String lname) {
+        for (StopEntry s : stations.values()) {
+            if (s.lname.equalsIgnoreCase(lname)) {
+                return s;
             }
-
-            //System.out.println("Départ : " + startStation + " --> " + endStation + " Coordonnées départ : " + longitudeStart + " , " + latitudeEnd + " Coordonnées arrivée : " + longitudeEnd + " , " + latitudeEnd + " Durée (s): " + (minute*60+second) + " Distance (km): " + distance);
-        } else {
-            System.out.println("Format incorrect: " + line);
         }
+        return null;
+    }
+
+    public List<StopEntry> getAllStops() {
+        return new ArrayList<>(stations.values());
     }
 
     public void printAdjacencyList() {
         System.out.println("Liste d'adjacence: ");
         for (Map.Entry<StopEntry, List<Edge>> list : adjencyList.entrySet()) {
-            //System.out.print("Station: " + list.getKey().lname + " [" + list.getKey().longitude + ", " + list.getKey().latitude + "]");
+            // System.out.print("Station: " + list.getKey().lname + " [" +
+            // list.getKey().longitude + ", " + list.getKey().latitude + "]");
             System.out.println("Station: " + list.getKey().lname);
             for (Edge edge : list.getValue()) {
-                //System.out.println(" --> " + edge.destination.lname + " [" + edge.destination.longitude + ", "+ edge.destination.latitude +"]" + ", Poids: " + edge.weight + ", Temps: " + String.format("%d:%02d", edge.minute, edge.second));
-                System.out.println(" --> " + edge.destination.lname + ", Poids: " + edge.weight + ", Temps: " + String.format("%d:%02d", edge.minute, edge.second));
+                // System.out.println(" --> " + edge.destination.lname + " [" +
+                // edge.destination.longitude + ", "+ edge.destination.latitude +"]" + ", Poids:
+                // " + edge.weight + ", Temps: " + String.format("%d:%02d", edge.minute,
+                // edge.second));
+                System.out.println(" --> " + edge.destination.lname + ", Poids: " + edge.weight + ", Temps: "
+                        + String.format("%d:%02d", edge.minute, edge.second));
             }
             System.out.println("-------------------------------------------------------------");
         }
     }
 
-
     public List<StopEntry> dijkstraShortestPath(StopEntry source, StopEntry destination) {
-        // maps pour stocker la distance minimale depuis la source et le prédécesseur de chaque station
-        Map<StopEntry, Float> distances = new HashMap<>();
+        // distances (en secondes ici)
+        Map<StopEntry, Integer> times = new HashMap<>();
         Map<StopEntry, StopEntry> previous = new HashMap<>();
+        Map<StopEntry, String> previousLine = new HashMap<>();
 
-        // initialisation : on considère la distance de chaque station comme infinie
         for (StopEntry station : adjencyList.keySet()) {
-            distances.put(station, Float.MAX_VALUE);
+            times.put(station, Integer.MAX_VALUE);
             previous.put(station, null);
+            previousLine.put(station, null);
         }
-        distances.put(source, 0f);
+        times.put(source, 0);
 
-        // on utilise une file de priorité pour traiter la station avec la plus petite distance actuelle
-        PriorityQueue<StopEntry> queue = new PriorityQueue<>(Comparator.comparing(distances::get));
+        PriorityQueue<StopEntry> queue = new PriorityQueue<>(Comparator.comparing(times::get));
         queue.add(source);
 
         while (!queue.isEmpty()) {
-        StopEntry current = queue.poll();
-        // Si on a atteint la destination, on peut interrompre la recherche
-        if (current.equals(destination)) {
-            break;
-        }
-        List<Edge> edges = adjencyList.get(current);
-        if (edges != null) {
-            for (Edge edge : edges) {
-                StopEntry neighbor = edge.destination;
-                // Vérifier que la station a été initialisée
-                if (!distances.containsKey(neighbor)) {
-                    System.err.println("Station non initialisée dans distances: " + neighbor.lname);
-                    continue; // On ignore cette arête problématique
-                }
-                float alt = distances.get(current) + edge.weight; // ou pour le temps : edge.minute * 60 + edge.second
-                if (alt < distances.get(neighbor)) {
-                    distances.put(neighbor, alt);
-                    previous.put(neighbor, current);
-                    queue.remove(neighbor);
-                    queue.add(neighbor);
+            StopEntry current = queue.poll();
+
+            if (current.equals(destination))
+                break;
+
+            List<Edge> edges = adjencyList.get(current);
+            if (edges != null) {
+                for (Edge edge : edges) {
+                    StopEntry neighbor = edge.destination;
+                    if (!times.containsKey(neighbor))
+                        continue;
+
+                    int currentTime = times.get(current);
+                    int travelTime = edge.minute * 60 + edge.second;
+
+                    int penalty = 0;
+                    String currentUsedLine = previousLine.get(current);
+                    if (currentUsedLine != null && !currentUsedLine.equals(edge.line)) {
+                        penalty = 300; // 5 minutes de pénalité
+                    }
+
+                    int alt = currentTime + travelTime + penalty;
+                    if (alt < times.get(neighbor)) {
+                        times.put(neighbor, alt);
+                        previous.put(neighbor, current);
+                        previousLine.put(neighbor, edge.line);
+                        queue.remove(neighbor);
+                        queue.add(neighbor);
+                    }
                 }
             }
-            
         }
-    }
 
-
-        // reconstruction du chemin en partant de la destination
+        // Reconstruction du chemin
         LinkedList<StopEntry> path = new LinkedList<>();
         StopEntry step = destination;
-        if (previous.get(step) == null && !step.equals(source)) {
-            // Aucun chemin trouvé
+        if (previous.get(step) == null && !step.equals(source))
             return null;
-        }
+
         while (step != null) {
             path.addFirst(step);
             step = previous.get(step);
@@ -242,45 +244,55 @@ public class Itinerary {
         return path;
     }
 
-
-    public void printItinerary(String departureName, String destinationName) {
-        // recherche des StopEntry correspondant aux noms de départ et d'arrivée
-        StopEntry departure = null;
-        StopEntry destination = null;
-        for (StopEntry stop : adjencyList.keySet()) {
-            if (stop.lname.trim().equals(departureName)) {
-                departure = stop;
+    public void printItinerary(StopEntry departure, StopEntry destination) {
+        for (StopEntry stop : stations.values()) {
+            if (stop.lname.trim().equalsIgnoreCase(departure.lname)) {
+                double d = GPS.distance(stop.latitude, stop.longitude, departure.latitude, departure.longitude);
+                if (d < 0.05) { // 50 mètres de tolérance
+                    departure = stop;
+                }
             }
-            if (stop.lname.trim().equals(destinationName)) {
-                destination = stop;
+
+            if (stop.lname.trim().equalsIgnoreCase(destination.lname)) {
+                double d = GPS.distance(stop.latitude, stop.longitude, destination.latitude, destination.longitude);
+                if (d < 0.05) {
+                    destination = stop;
+                }
             }
         }
+
         if (departure == null || destination == null) {
             System.out.println("Les stations de départ ou d'arrivée n'ont pas été trouvées dans le fichier.");
             return;
         }
-        
-        // Calcul du plus court chemin avec Dijkstra
+
         List<StopEntry> shortestPath = dijkstraShortestPath(departure, destination);
         if (shortestPath == null || shortestPath.isEmpty()) {
-            System.out.println("Aucun chemin trouvé entre " + departureName + " et " + destinationName);
+            System.out.println("Aucun chemin trouvé entre " + departure.lname + " et " + destination.lname);
             return;
         }
-        
-        System.out.println("Chemin le plus court de " + departure.lname + " à " + destination.lname + " :");
+
+        System.out.println("\nChemin le plus court de " + departure.lname + " à " + destination.lname + " :");
         float totalDistance = 0.0f;
         int totalTimeSeconds = 0;
-        System.out.println(departure.lname);
-        // parcours du chemin pour afficher chaque segment
+
         for (int i = 0; i < shortestPath.size() - 1; i++) {
             StopEntry current = shortestPath.get(i);
             StopEntry next = shortestPath.get(i + 1);
             List<Edge> edges = adjencyList.get(current);
             boolean found = false;
+
             if (edges != null) {
                 for (Edge edge : edges) {
                     if (edge.destination.equals(next)) {
-                        System.out.println("Ligne " + edge.line + " : " + next.lname );
+                        System.out.printf("  Ligne %s : %s -> %s\n",
+                                edge.line,
+                                current.lname,
+                                next.lname);
+                        System.out.printf("    |> Distance : %.2f km, Durée : %02d:%02d\n",
+                                edge.weight,
+                                edge.minute,
+                                edge.second);
                         totalDistance += edge.weight;
                         totalTimeSeconds += edge.minute * 60 + edge.second;
                         found = true;
@@ -288,24 +300,15 @@ public class Itinerary {
                     }
                 }
             }
+
             if (!found) {
                 System.out.println("Erreur : pas d'arête trouvée entre " + current.lname + " et " + next.lname);
             }
         }
-        
+
         int totalMinutes = totalTimeSeconds / 60;
         int remainingSeconds = totalTimeSeconds % 60;
-        System.out.println("Distance totale : " + totalDistance + " km");
+        System.out.printf("\nDistance totale : %.2f km\n", totalDistance);
         System.out.println("Temps total : " + totalMinutes + " minutes " + remainingSeconds + " secondes");
-    }
-    
-    
-    public static void main(String[] args) {
-        Itinerary graph = new Itinerary();
-    
-        graph.parseFile("src/main/java/fr/u_paris/gla/tuktuk/idfm/test.txt", "");
-        //graph.printAdjacencyList();
-    
-        graph.printItinerary("Claude Bernard", "Kennedy");
     }
 }

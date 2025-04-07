@@ -14,23 +14,23 @@ public class IDFAddressManagerTest {
         Files.createDirectories(Paths.get("src/test/resources/fr/u_paris/gla/tuktuk"));
         try (BufferedWriter writer = Files.newBufferedWriter(Paths.get(TEST_CSV_PATH))) {
             writer.write("numéro;rue;ville;longitude;latitude\n");
-            writer.write("6;avenue louis luc;choisy-le-roi;2.414764;48.760416\n");
-            writer.write(";église Saint-Léger;Morainvilliers;1.943736;48.935137\n");
+            writer.write("6;avenue louis luc;choisy-le-roi;48.760416;2.414764\n");
+            writer.write(";église Saint-Léger;Morainvilliers;48.935137;1.943736\n");
         }
     }
 
     @Test
     public void testCoordsFoundWithNumber() throws Exception {
-        String[] coords = IDFAddressManager.getCoordsFromAddress("6,avenue louis luc,choisy-le-roi");
-        assertEquals("2.414764", coords[0]);
-        assertEquals("48.760416", coords[1]);
+        double[] coords = IDFAddressManager.getCoordsFromAddress("6,avenue louis luc,choisy-le-roi");
+        assertEquals(48.760416, coords[0]);
+        assertEquals(2.414764, coords[1]);
     }
 
     @Test
     public void testCoordsFoundWithoutNumber() throws Exception {
-        String[] coords = IDFAddressManager.getCoordsFromAddress("église Saint-Léger,Morainvilliers");
-        assertEquals("1.943736", coords[0]);
-        assertEquals("48.935137", coords[1]);
+        double[] coords = IDFAddressManager.getCoordsFromAddress("église Saint-Léger,Morainvilliers");
+        assertEquals(48.927839, coords[0]);
+        assertEquals(1.934508, coords[1]);
     }
 
     @Test
