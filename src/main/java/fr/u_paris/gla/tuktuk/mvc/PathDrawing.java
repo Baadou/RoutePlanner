@@ -33,6 +33,11 @@ public class PathDrawing implements Painter<JXMapViewer>{
         g.dispose();
     }
 
+    /**
+     * Draws a line representing routes between each station of the path
+     * @param g
+     * @param map
+     */
     private void drawRoute(Graphics2D g, JXMapViewer map){
         int lastX = 0;
         int lastY = 0;
@@ -53,6 +58,11 @@ public class PathDrawing implements Painter<JXMapViewer>{
         }
     }
 
+    /**
+     * Draws a dot on the map on each station of the path
+     * @param g
+     * @param map
+     */
     private void drawStop(Graphics2D g, JXMapViewer map) {
         for (GeoPosition gp : position) {
             // Convertit les coordonnées géographiques en pixels

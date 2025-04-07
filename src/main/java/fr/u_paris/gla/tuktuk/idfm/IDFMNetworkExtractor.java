@@ -41,6 +41,10 @@ public class IDFMNetworkExtractor {
     private static final int GUESS_STOPS_BY_LINE = 5;
     private static final double QUARTER_KILOMETER = .25;
 
+    /**
+     * Extract trace and stops in IDF from iledefrance-mobilites
+     * @param destination The CSV's path
+     */
     public static void extractIDFM(String destination) {
         Map<String, TraceEntry> traces = new HashMap<>();
         List<StopEntry> stops = new ArrayList<>(GUESS_STOPS_BY_LINE);
@@ -120,6 +124,11 @@ public class IDFMNetworkExtractor {
         return trace;
     }
 
+    /**
+     * Adds lines to traces
+     * @param line The lines
+     * @param traces The traces
+     */
     private static void addLine(String[] line, Map<String, TraceEntry> traces) {
         TraceEntry entry = new TraceEntry(line[IDFM_TRACE_SNAME_INDEX], line[IDFM_TRACE_TYPE]);
         List<List<StopEntry>> paths = buildPaths(line[IDFM_TRACE_SHAPE_INDEX]);
@@ -128,6 +137,11 @@ public class IDFMNetworkExtractor {
             traces.put(line[IDFM_TRACE_ID_INDEX], entry);
     }
 
+    /**
+     * Builds a path from a JSON
+     * @param pathsJSON The JSON in the String format
+     * @return
+     */
     private static List<List<StopEntry>> buildPaths(String pathsJSON) {
         List<List<StopEntry>> all = new ArrayList<>();
         try {

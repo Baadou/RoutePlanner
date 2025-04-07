@@ -70,10 +70,10 @@ public final class Model {
     }
 
     /**
+     * Update the current path.
+     * The change is broadcasted to the listener list.
      * @param start the starting station name
      * @param end   the destination station name
-     *              Update the current path.
-     *              The change is broadcasted to the listener list
      */
     public void updatePath(String start, String end) {
         setLoading(true);
