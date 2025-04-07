@@ -70,6 +70,11 @@ public class Itinerary {
         adjencyList.get(station).add(new Edge(adjencyStation, weight, minute, second, line));
     }
 
+    /**
+     * Adds pedestrian connections between stations that are close enough to each other
+     * @param maxDistanceKm The maximum distance between 2 stations to create a connection
+     * @param speedKmH The speed at which the pedestrian walks
+     */
     public void addPedestrianConnections(double maxDistanceKm, int speedKmH) {
         for (StopEntry from : stations.values()) {
             for (int dx = -1; dx <= 1; dx++) {
@@ -114,6 +119,7 @@ public class Itinerary {
 
         addPedestrianConnections(0.5, 5);
     }
+
 
     public void parseLine(String line, String stationFilter) {
         try {
@@ -180,6 +186,12 @@ public class Itinerary {
         }
     }
 
+    /**
+     * Finds the shortest path between 2 stations
+     * @param source Starting point
+     * @param destination Ending point
+     * @return
+     */
     public List<StopEntry> dijkstraShortestPath(StopEntry source, StopEntry destination) {
         // distances (en secondes ici)
         Map<StopEntry, Integer> times = new HashMap<>();
@@ -243,6 +255,11 @@ public class Itinerary {
         return path;
     }
 
+    /**
+     * Prints an itinerary in the terminal
+     * @param departure Starting point of the itenerary
+     * @param destination Ending point
+     */
     public void printItinerary(StopEntry departure, StopEntry destination) {
         for (StopEntry stop : stations.values()) {
             if (stop.lname.trim().equalsIgnoreCase(departure.lname)) {

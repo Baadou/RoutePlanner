@@ -43,6 +43,9 @@ public final class ViewImpl implements View {
 
     private JXMapViewer mapViewer; // map
 
+    /**
+     * Displays the app's UI
+     */
     public ViewImpl() {
         frame = new JFrame("Itinéraire");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -260,6 +263,10 @@ public final class ViewImpl implements View {
         input.setCompletions(completions);
     }
 
+    /**
+     * Draws a path on the map
+     * @param path The path to draw
+     */
     @SuppressWarnings("unchecked")
     private void drawPath(List<StopEntry> path) {
         if (path == null || path.isEmpty())
