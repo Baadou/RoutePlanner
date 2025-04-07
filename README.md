@@ -17,17 +17,28 @@ mvn verify
 Dans sa version initiale, le programme fournit est un simple code qui se lance en terminal ou en application graphique.
 
 Une fois le programme compilé, vous trouverez un jar executable dans le dossier target. Au nom de jar près (version changeante), vous pourrez l'exécuter avec:
+
 ```
-java -jar project-2024.1.0.0-SNAPSHOT.jar --info
+java -jar target/project-2024.1.0.0-SNAPSHOT.jar
 ```
 
 L'option de lancement `--info` causera l'affichage dans la console d'informations de l'application.
 
-L'option de lancement `--gui` causera l'ouverture d'une fenêtre affichant le logo de l'Université de Paris.
+L'option de lancement `--gui` lancera l'affichage de l'interface graphique de l'application.
+
+L'option de lancement `--term` lancera la simulation de notre application dans le terminal.
 
 
-## Lancer jeu 
+
+## Autre façon de lancer le programme  
 executer une fois : chmod u+x start.sh
 
-puis pour compiler et lancer le jeu : ./start.sh
+
+Avec les commandes :
+
+./start.sh term
+
+ou 
+
+./start.sh gui 
 
