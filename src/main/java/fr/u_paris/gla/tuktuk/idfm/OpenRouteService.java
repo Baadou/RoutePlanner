@@ -7,7 +7,6 @@ import jakarta.ws.rs.client.ClientBuilder;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
-
 public class OpenRouteService {
 
     private static final String API_KEY = "5b3ce3597851110001cf624838efe7e707644f92b370438b6d4bc2e0"; // la clé de
@@ -32,7 +31,7 @@ public class OpenRouteService {
      * @param endLat   The latitude of the ending point
      * @return A JSON of the path in the String format
      */
-    public static String getWalkingPathFromCoordinates(String startLon, String startLat, String endLon, String endLat) {
+    public static String getWalkingPathFromCoordinates(String startLat, String startLon, String endLat, String endLon) {
         String completeURL = API_URL + PROFILE + "?api_key=" + API_KEY + "&start=" + startLon + "," + startLat + "&end="
                 + endLon + "," + endLat;
         Client client = ClientBuilder.newClient();
@@ -52,17 +51,16 @@ public class OpenRouteService {
      * @return the closest station
      */
     public static StopEntry findNearestStop(List<StopEntry> stops, double latitude, double longitude) {
-        UnidentifiedStopEntry tempPoint = new UnidentifiedStopEntry(longitude, latitude);
+        UnidentifiedStopEntry tempPoint = new UnidentifiedStopEntry(latitude, longitude);
 
         // Ajoute toutes les stations comme candidates
         for (StopEntry stop : stops) {
             tempPoint.addCandidate(stop);
         }
-
+        System.out.printf("tempsPoint : %s (%f, %f)\n", tempPoint.lname, tempPoint.latitude, tempPoint.longitude);
         // Trouve la station la plus proche
         StopEntry nearestStop = tempPoint.resolve();
         return nearestStop;
     }
-
 
 }
