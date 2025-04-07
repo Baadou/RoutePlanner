@@ -18,7 +18,6 @@ import fr.u_paris.gla.tuktuk.mvc.Controller;
 import fr.u_paris.gla.tuktuk.mvc.Model;
 import fr.u_paris.gla.tuktuk.mvc.ViewImpl;
 
-import fr.u_paris.gla.tuktuk.idfm.*;
 import fr.u_paris.gla.tuktuk.utils.GPS;
 
 /**
