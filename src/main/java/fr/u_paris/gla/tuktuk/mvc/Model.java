@@ -21,6 +21,8 @@ public final class Model {
     private PropertyChangeSupport support;
     private Itinerary itinerary;
 
+    private String travelTime;
+
     public Model() {
         support = new PropertyChangeSupport(this);
         itinerary = new Itinerary();
@@ -148,6 +150,14 @@ public final class Model {
             return;
         }
 
+        int totalTravelTimeSeconds = itinerary.calculateTotalTravelTime(calculatedPath);
+        int minutes = totalTravelTimeSeconds / 60;
+        int seconds = totalTravelTimeSeconds % 60;
+        String travelTimeString = String.format("%d min et %d sec", minutes, seconds);
+        System.out.printf("Temps total de trajet : %s\n", travelTimeString);
+        
+        setTravelTime(travelTimeString);
+
         setPath(calculatedPath);
         System.out.println("PATH FOUND : " + path);
         setLoading(false);
@@ -195,6 +205,16 @@ public final class Model {
         }
 
         return completions;
+    }
+
+
+    public String getTravelTime() {
+        return travelTime;
+    }
+
+    private void setTravelTime(String travelTime) {
+        support.firePropertyChange(Controller.TRAVEL_TIME_PROPERTY, this.travelTime, travelTime);
+        this.travelTime = travelTime;
     }
 
 }
