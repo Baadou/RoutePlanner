@@ -15,7 +15,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-import fr.u_paris.gla.tuktuk.idfm.TraceEntry.TraceType;
 import fr.u_paris.gla.tuktuk.io.NetworkFormat;
 import fr.u_paris.gla.tuktuk.utils.GPS;
 
@@ -29,15 +28,6 @@ public final class CSVStreamProvider {
     }
     /** Number of seconds in a minute. */
     private static final int SECONDS_IN_MINUTES = 60;
-    private static final long SECONDS_IN_HOURS = 3_600;
-    // Magically chosen values
-    /** Maximal speed in km/h */
-    // private static final double MAX_SPEED = 20;
-
-    /* Distance to reach maximal speed in km */
-    private static final double TWO_ACCELERATION_DISTANCE = 0.2;
-    /* Waiting Time in a station */
-    private static final double DWELL_TIME = 30.0 / 3600.0;
 
     private String[] line = new String[NetworkFormat.NUMBER_COLUMNS];
 

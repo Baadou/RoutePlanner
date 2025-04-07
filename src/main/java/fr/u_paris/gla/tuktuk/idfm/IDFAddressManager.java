@@ -8,8 +8,6 @@ import java.nio.file.Paths;
 import java.nio.file.Path;
 import java.text.MessageFormat;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
 import java.util.Iterator;
 import java.util.List;
 import java.util.logging.Level;
@@ -125,7 +123,7 @@ public class IDFAddressManager {
         if (latitude.equals(longitude) && latitude.equals("")) {
             throw new UnknownAddressException(address);
         }
-        
+
         double[] coords = { Double.parseDouble(latitude), Double.parseDouble(longitude) };
         return coords;
     }
@@ -186,29 +184,32 @@ public class IDFAddressManager {
              * }
              */
 
-            /*try {
-                System.out.println("Sorting..."); // trié par nom de rue, puis numéro dans la rue, puis par ville
-                Collections.sort(adresses,
-                        new Comparator<String[]>() {
-                            public int compare(String[] strings, String[] otherStrings) {
-                                return strings[2].compareTo(otherStrings[2]);
-                            }
-                        });
-                Collections.sort(adresses,
-                        new Comparator<String[]>() {
-                            public int compare(String[] strings, String[] otherStrings) {
-                                return strings[0].compareTo(otherStrings[0]);
-                            }
-                        });
-                Collections.sort(adresses,
-                        new Comparator<String[]>() {
-                            public int compare(String[] strings, String[] otherStrings) {
-                                return strings[1].compareTo(otherStrings[1]);
-                            }
-                        });
-            } catch (Exception e) {
-                System.out.println("exception lors du sort");
-            }*/
+            /*
+             * try {
+             * System.out.println("Sorting..."); // trié par nom de rue, puis numéro dans la
+             * rue, puis par ville
+             * Collections.sort(adresses,
+             * new Comparator<String[]>() {
+             * public int compare(String[] strings, String[] otherStrings) {
+             * return strings[2].compareTo(otherStrings[2]);
+             * }
+             * });
+             * Collections.sort(adresses,
+             * new Comparator<String[]>() {
+             * public int compare(String[] strings, String[] otherStrings) {
+             * return strings[0].compareTo(otherStrings[0]);
+             * }
+             * });
+             * Collections.sort(adresses,
+             * new Comparator<String[]>() {
+             * public int compare(String[] strings, String[] otherStrings) {
+             * return strings[1].compareTo(otherStrings[1]);
+             * }
+             * });
+             * } catch (Exception e) {
+             * System.out.println("exception lors du sort");
+             * }
+             */
 
             Iterator<String[]> it = adresses.iterator();
 
@@ -225,9 +226,9 @@ public class IDFAddressManager {
         System.out.println("Done");
     }
 
-
     /**
-     * Returns a list of address suggestions based on the prefix provided by the input
+     * Returns a list of address suggestions based on the prefix provided by the
+     * input
      *
      * @param prefix input
      * @return list of address suggestions
@@ -238,8 +239,11 @@ public class IDFAddressManager {
         String lowerCasePrefix = prefix.trim().toLowerCase();
 
         try (Reader reader = Files.newBufferedReader(Paths.get(CSV_PATH))) {
-            CSVParser parser = new CSVParserBuilder().withSeparator(';').withIgnoreQuotations(true).build(); // to separate the fields
-            CSVReader csvReader = new CSVReaderBuilder(reader).withCSVParser(parser).build(); //to read line by line
+            CSVParser parser = new CSVParserBuilder().withSeparator(';').withIgnoreQuotations(true).build(); // to
+                                                                                                             // separate
+                                                                                                             // the
+                                                                                                             // fields
+            CSVReader csvReader = new CSVReaderBuilder(reader).withCSVParser(parser).build(); // to read line by line
 
             // Read the CSV file line by line :
             String[] row;
@@ -248,14 +252,15 @@ public class IDFAddressManager {
                 String number = row[0].trim().toLowerCase();
                 String street = row[1].trim().toLowerCase();
                 String city = row[2].trim().toLowerCase();
-                
+
                 // Format the address for the input
                 String formattedAddress = (number.isEmpty() ? "" : number + ",") + street + "," + city;
 
-                //Verify if the address starts with the prefix
+                // Verify if the address starts with the prefix
                 if (formattedAddress.startsWith(lowerCasePrefix)) {
                     suggestions.add(formattedAddress);
-                    if (suggestions.size() >= 20) break;
+                    if (suggestions.size() >= 20)
+                        break;
                 }
             }
         } catch (IOException e) {
@@ -268,7 +273,6 @@ public class IDFAddressManager {
         return suggestions;
     }
 
-    
     public static void main(String[] args) throws IOException, URISyntaxException {
         extractAddresses(CSV_PATH);
         try {
@@ -283,6 +287,5 @@ public class IDFAddressManager {
             System.err.println("The address doesn't exist");
         }
     }
-    
 
 }

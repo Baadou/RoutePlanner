@@ -45,12 +45,12 @@ public final class ViewImpl implements View {
         frame = new JFrame("Itinéraire");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         Dimension screenSize = Toolkit.getDefaultToolkit().getScreenSize();
-        int width = (int) (screenSize.width*0.7), height = (int) (screenSize.height*0.7);
+        int width = (int) (screenSize.width * 0.7), height = (int) (screenSize.height * 0.7);
         frame.setSize(width, height);
         frame.setLocationRelativeTo(null);
         frame.setLayout(new BorderLayout());
 
-        //Menu gauche
+        // Menu gauche
         menuPanel = new JPanel();
         menuPanel.setLayout(new BorderLayout());
         menuPanel.setPreferredSize(new Dimension(260, frame.getHeight()));
@@ -114,7 +114,6 @@ public final class ViewImpl implements View {
         path.setLayout(new BoxLayout(path, BoxLayout.Y_AXIS));
         menuPanel.add(path, BorderLayout.SOUTH);
 
-
         loadingPanel = new JPanel();
         loadingPanel.add(new JLabel("chargement"));
         setLoading(false);
@@ -138,7 +137,7 @@ public final class ViewImpl implements View {
         mapViewer.setTileFactory(tileFactory);
 
         // Position de départ (zoom)
-        mapViewer.setZoom(4);  
+        mapViewer.setZoom(4);
         mapViewer.setAddressLocation(new GeoPosition(48.8566, 2.35223));
 
         // Controe avec la souris
@@ -157,7 +156,7 @@ public final class ViewImpl implements View {
     @Override
     public void propertyChange(PropertyChangeEvent evt) {
         if (evt.getPropertyName().equals(Controller.PATH_PROPERTY)) {
-            if (evt.getNewValue() instanceof List<?> l){
+            if (evt.getNewValue() instanceof List<?> l) {
                 List<StopEntry> path = (List<StopEntry>) l;
                 setPath(path);
                 drawPath(path);
@@ -233,28 +232,29 @@ public final class ViewImpl implements View {
 
     @SuppressWarnings("unchecked")
     private void drawPath(List<StopEntry> path) {
-        if (path == null || path.isEmpty()) return;
-    
+        if (path == null || path.isEmpty())
+            return;
+
         List<GeoPosition> routePoints = new ArrayList<>();
         Set<Waypoint> waypoints = new HashSet<>();
-    
+
         for (StopEntry stop : path) {
-            routePoints.add(new GeoPosition(stop.longitude, stop.latitude));
+            routePoints.add(new GeoPosition(stop.latitude, stop.longitude));
         }
 
         // Ajout des waypoints de départ et de destination
         StopEntry start = path.get(0);
         StopEntry end = path.get(path.size() - 1);
-        waypoints.add(new DefaultWaypoint(new GeoPosition(start.longitude, start.latitude)));
-        waypoints.add(new DefaultWaypoint(new GeoPosition(end.longitude, end.latitude)));
-        
+        waypoints.add(new DefaultWaypoint(new GeoPosition(start.latitude, start.longitude)));
+        waypoints.add(new DefaultWaypoint(new GeoPosition(end.latitude, end.longitude)));
+
         // Création du painter pour le tracé
         PathDrawing routePainter = new PathDrawing(routePoints);
-    
+
         // Création du painter pour les waypoints
         WaypointPainter<Waypoint> waypointPainter = new WaypointPainter<>();
         waypointPainter.setWaypoints(waypoints);
-    
+
         // Superposition des deux painters
         CompoundPainter<JXMapViewer> compoundPainter = new CompoundPainter<>();
         compoundPainter.setPainters(routePainter, waypointPainter);
@@ -262,5 +262,5 @@ public final class ViewImpl implements View {
 
         mapViewer.repaint();
     }
-    
+
 }

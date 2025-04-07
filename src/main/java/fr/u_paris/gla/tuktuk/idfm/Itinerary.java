@@ -72,7 +72,6 @@ public class Itinerary {
 
     public void addPedestrianConnections(double maxDistanceKm, int speedKmH) {
         for (StopEntry from : stations.values()) {
-            String key = getSpatialKey(from.latitude, from.longitude, maxDistanceKm);
             for (int dx = -1; dx <= 1; dx++) {
                 for (int dy = -1; dy <= 1; dy++) {
                     String neighborKey = getSpatialKey(from.latitude + dy * 0.001, from.longitude + dx * 0.001,
