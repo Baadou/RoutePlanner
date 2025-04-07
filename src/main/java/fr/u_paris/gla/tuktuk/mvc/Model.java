@@ -7,7 +7,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import fr.u_paris.gla.tuktuk.idfm.IDFAddressManager;
-import fr.u_paris.gla.tuktuk.idfm.IDFMNetworkExtractor;
 import fr.u_paris.gla.tuktuk.idfm.Itinerary;
 import fr.u_paris.gla.tuktuk.idfm.OpenRouteService;
 import fr.u_paris.gla.tuktuk.idfm.StopEntry;
@@ -25,8 +24,7 @@ public final class Model {
     public Model() {
         support = new PropertyChangeSupport(this);
         itinerary = new Itinerary();
-        IDFMNetworkExtractor.extractIDFM("src/main/java/fr/u_paris/gla/tuktuk/idfm/test.txt");
-        itinerary.parseFile("src/main/java/fr/u_paris/gla/tuktuk/idfm/test.txt", "");
+        itinerary.parseFile("src/main/resources/fr/u_paris/gla/tuktuk/stations.txt", "");
     }
 
     /**
