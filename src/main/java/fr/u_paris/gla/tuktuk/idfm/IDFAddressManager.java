@@ -236,19 +236,17 @@ public class IDFAddressManager {
      */
     public static List<String> getAddressSuggestions(String prefix) throws IOException {
         List<String> suggestions = new ArrayList<>();
-        String lowerCasePrefix = prefix.trim().toLowerCase();
+
+        // Formatte 
+        String formattedPrefix = AddressFormatter.formatAddress(prefix).toLowerCase();
 
         try (Reader reader = Files.newBufferedReader(Paths.get(CSV_PATH))) {
-            CSVParser parser = new CSVParserBuilder().withSeparator(';').withIgnoreQuotations(true).build(); // to
-                                                                                                             // separate
-                                                                                                             // the
-                                                                                                             // fields
-            CSVReader csvReader = new CSVReaderBuilder(reader).withCSVParser(parser).build(); // to read line by line
+            CSVParser parser = new CSVParserBuilder().withSeparator(';').withIgnoreQuotations(true).build();
+            CSVReader csvReader = new CSVReaderBuilder(reader).withCSVParser(parser).build();
 
             // Read the CSV file line by line :
             String[] row;
             while ((row = csvReader.readNext()) != null) {
-                // Ignore the header row
                 String number = row[0].trim().toLowerCase();
                 String street = row[1].trim().toLowerCase();
                 String city = row[2].trim().toLowerCase();
@@ -257,10 +255,11 @@ public class IDFAddressManager {
                 String formattedAddress = (number.isEmpty() ? "" : number + ",") + street + "," + city;
 
                 // Verify if the address starts with the prefix
-                if (formattedAddress.startsWith(lowerCasePrefix)) {
+                if (formattedAddress.startsWith(formattedPrefix)) {
                     suggestions.add(formattedAddress);
-                    if (suggestions.size() >= 20)
+                    if (suggestions.size() >= 20) {
                         break;
+                    }
                 }
             }
         } catch (IOException e) {
@@ -272,7 +271,6 @@ public class IDFAddressManager {
 
         return suggestions;
     }
-
     public static void main(String[] args) throws IOException, URISyntaxException {
         extractAddresses(CSV_PATH);
         try {
