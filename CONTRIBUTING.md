@@ -6,12 +6,12 @@
 ## Etudiant
 
 Vous ne devez pas contribuer directement à ce projet mais devez en effectuer un fork. Une fois cela effectué vous devez:
-- [ ] Ajouter votre identifiant de groupe au champs `groupId` du fichier [pom.xml](pom.xml) sous la forme de `fr.u-paris.gla.votreequipe`
-- [ ] Modifier le package principal afin de refleter le nouveau nom de groupe.
-- [ ] Adapter le fichier [README](README.md) au contenu de votre projet specifique
-- [ ] Adapter ce fichier (CONTRIBUTING.md) à vos propres instructions de contribution, notamment:
-  - [ ] Convention de style de codage
-  - [ ] Convention d'utilisation de git
+- [ x] Ajouter votre identifiant de groupe au champs `groupId` du fichier [pom.xml](pom.xml) sous la forme de `fr.u-paris.gla.votreequipe`
+- [ x] Modifier le package principal afin de refleter le nouveau nom de groupe.
+- [x] Adapter le fichier [README](README.md) au contenu de votre projet specifique
+- [] Adapter ce fichier (CONTRIBUTING.md) à vos propres instructions de contribution, notamment:
+  - [ x] Convention de style de codage
+  - [ x] Convention d'utilisation de git
   - [ ] Lien avec d'autres projets et d'autres dépôts.
 - [ ] Modifier le fichier `application.properties` au besoin.
 
@@ -26,3 +26,26 @@ Le code est écrit en Java, manipulé par l'outils de construction maven et doit
 
 Le package principal du code Java est `fr.u_paris.gla.project`
 Le fichier de properties `application.properties` permet d'accéder depuis le code Java aux diverses informations inscrite dans maven.
+
+
+## Convention de Code
+
+Il est important de bien indenter son code.
+Chaque fonction doit être accompagnée d'une documentation Javadoc.
+Pour chaque fonction, des tests doivent être écrits.
+
+
+
+
+## Convention d'utilisation de git 
+
+Ce dépôt suit la convention de gitflow. Les modifications doivent être effectuées dans des branches séparées,intégrées dans la branche dev une fois terminée. 
+
+Chaque branche doit être nommée en fonction de la fonctionnalité à développer et non selon le nom du développeur qui la code.
+Pour chaque intégration, une merge request est requise et doit être acceptée par tous les membres de l'équipe avant d'être réellement intégrée dans dev.
+
+La branche main ne doit contenir que des versions stables de ce modèle.
+
+
+
+## Liens
