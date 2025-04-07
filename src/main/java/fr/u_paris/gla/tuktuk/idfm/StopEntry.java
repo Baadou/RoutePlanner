@@ -102,7 +102,7 @@ public class StopEntry implements Comparable<StopEntry> {
         finDateTime = end;
     }
 
-    public static LocalDateTime calculArrivedTime(double latitude1, double longitude1,
+    private static LocalDateTime calculArrivedTime(double latitude1, double longitude1,
             double latitude2, double longitude2, LocalDateTime precDepartDateTime,
             int speed, double acceleration, TraceEntry trace) {
 
