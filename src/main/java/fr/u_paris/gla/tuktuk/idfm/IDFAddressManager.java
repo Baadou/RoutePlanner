@@ -248,6 +248,7 @@ public class IDFAddressManager {
             // Read the CSV file line by line :
             String[] row;
             while ((row = csvReader.readNext()) != null) {
+                if(row.length!=3) return null;
                 // Ignore the header row
                 String number = row[0].trim().toLowerCase();
                 String street = row[1].trim().toLowerCase();
