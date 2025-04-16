@@ -28,6 +28,7 @@ import org.jxmapviewer.viewer.GeoPosition;
 import javax.swing.event.MouseInputListener;
 
 import fr.u_paris.gla.tuktuk.idfm.StopEntry;
+import fr.u_paris.gla.tuktuk.idfm.Itinerary.PathState;
 
 public final class ViewImpl implements View {
     private JFrame frame;
@@ -120,24 +121,23 @@ public final class ViewImpl implements View {
         path.setLayout(new BoxLayout(path, BoxLayout.Y_AXIS));
         menuPanel.add(path, BorderLayout.SOUTH);
 
-
-        // Pour afficher le temps de trajet 
+        // Pour afficher le temps de trajet
         JPanel travelTimePanel = new JPanel();
         travelTimePanel.setLayout(new BoxLayout(travelTimePanel, BoxLayout.X_AXIS));
-        
+
         // Label constant
         JLabel travelTimeConstantLabel = new JLabel("Temps de trajet : ");
         travelTimeConstantLabel.setAlignmentX(JComponent.LEFT_ALIGNMENT);
         travelTimePanel.add(travelTimeConstantLabel);
-        
+
         // Label dynamique
         travelTimeLabel = new JLabel(""); // Valeur par défaut
         travelTimeLabel.setAlignmentX(JComponent.LEFT_ALIGNMENT);
         travelTimePanel.add(travelTimeLabel);
-        
+
         // Ajouter le panneau au menuPanel
         menuPanel.add(travelTimePanel, BorderLayout.SOUTH);
-        
+
         loadingPanel = new JPanel();
         loadingPanel.add(new JLabel("chargement"));
         setLoading(false);
@@ -174,7 +174,7 @@ public final class ViewImpl implements View {
         frame.add(menuPanel, BorderLayout.WEST);
         frame.add(mapViewer, BorderLayout.CENTER);
         frame.setVisible(true);
-        frame.requestFocusInWindow(); 
+        frame.requestFocusInWindow();
     }
 
     @SuppressWarnings("unchecked")
@@ -182,7 +182,7 @@ public final class ViewImpl implements View {
     public void propertyChange(PropertyChangeEvent evt) {
         if (evt.getPropertyName().equals(Controller.PATH_PROPERTY)) {
             if (evt.getNewValue() instanceof List<?> l) {
-                List<StopEntry> path = (List<StopEntry>) l;
+                List<PathState> path = (List<PathState>) l;
                 setPath(path);
                 drawPath(path);
             }
@@ -195,17 +195,13 @@ public final class ViewImpl implements View {
         } else if (evt.getPropertyName().equals(Controller.END_COMPLETIONS_PROPERTY)) {
             if (evt.getNewValue() instanceof List<?> l)
                 setEndCompletions((List<Suggestion>) l);
-        } 
-        else if (evt.getPropertyName().equals(Controller.TRAVEL_TIME_PROPERTY)) {
+        } else if (evt.getPropertyName().equals(Controller.TRAVEL_TIME_PROPERTY)) {
             String travelTime = (String) evt.getNewValue();
             travelTimeLabel.setText(travelTime);
-        }
-        else {
+        } else {
             System.err.printf("unknown Event: %s: %s\n", evt.getPropertyName(), evt.getNewValue());
         }
 
-        
-        
     }
 
     @Override
@@ -225,7 +221,7 @@ public final class ViewImpl implements View {
         endInput.onModified(handler);
     }
 
-    private void setPath(List<StopEntry> path) {
+    private void setPath(List<PathState> path) {
         this.path.removeAll();
 
         var container = Box.createVerticalBox();
@@ -235,7 +231,8 @@ public final class ViewImpl implements View {
             return;
         }
 
-        for (StopEntry stop : path) {
+        for (PathState stopState : path) {
+            StopEntry stop = stopState.stop;
             var label = new JLabel(stop.toString());
             label.setAlignmentX(JComponent.CENTER_ALIGNMENT);
             container.add(label);
@@ -265,23 +262,25 @@ public final class ViewImpl implements View {
 
     /**
      * Draws a path on the map
+     * 
      * @param path The path to draw
      */
     @SuppressWarnings("unchecked")
-    private void drawPath(List<StopEntry> path) {
+    private void drawPath(List<PathState> path) {
         if (path == null || path.isEmpty())
             return;
 
         List<GeoPosition> routePoints = new ArrayList<>();
         Set<Waypoint> waypoints = new HashSet<>();
 
-        for (StopEntry stop : path) {
+        for (PathState stopState : path) {
+            StopEntry stop = stopState.stop;
             routePoints.add(new GeoPosition(stop.latitude, stop.longitude));
         }
 
         // Ajout des waypoints de départ et de destination
-        StopEntry start = path.get(0);
-        StopEntry end = path.get(path.size() - 1);
+        StopEntry start = path.get(0).stop;
+        StopEntry end = path.get(path.size() - 1).stop;
         waypoints.add(new DefaultWaypoint(new GeoPosition(start.latitude, start.longitude)));
         waypoints.add(new DefaultWaypoint(new GeoPosition(end.latitude, end.longitude)));
 
