@@ -106,6 +106,11 @@ public class App {
 
         boolean continuer = true;
 
+        List<StopEntry> test = itinerary.findStopsStartingWith("Châtelet");
+        for (StopEntry stop : test) {
+            System.out.println("Arrêt trouvé : " + stop.lname + " (" + stop.latitude + ", " + stop.longitude + ")");
+        }
+
         while (continuer) {
             System.out.println("\nEntrez vos adresses ou tapez \"exit\" pour quitter.");
 
@@ -131,18 +136,25 @@ public class App {
                 System.out.println("Coordonnées de départ : " + startCoords[0] + ", " + startCoords[1]);
                 System.out.println("Coordonnées d'arrivée : " + endCoords[0] + ", " + endCoords[1]);
 
-                StopEntry startStop = OpenRouteService.findNearestStop(stops, startCoords[0], startCoords[1]);
-                StopEntry endStop = OpenRouteService.findNearestStop(stops, endCoords[0], endCoords[1]);
+                // StopEntry startStop = OpenRouteService.findNearestStop(stops, startCoords[0],
+                // startCoords[1]);
+                // StopEntry endStop = OpenRouteService.findNearestStop(stops, endCoords[0],
+                // endCoords[1]);
 
-                System.out.println("Arrêt proche du départ : " + startStop.lname + " (" + startStop.latitude + ", "
-                        + startStop.longitude + ")");
-                System.out.println("Arrêt proche de l'arrivée : " + endStop.lname + " (" + endStop.latitude + ", "
-                        + endStop.longitude + ")");
+                // System.out.println("Arrêt proche du départ : " + startStop.lname + " (" +
+                // startStop.latitude + ", "
+                // + startStop.longitude + ")");
+                // System.out.println("Arrêt proche de l'arrivée : " + endStop.lname + " (" +
+                // endStop.latitude + ", "
+                // + endStop.longitude + ")");
+
+                StopEntry startStop = itinerary.addTemporaryStop(startCoords[0], startCoords[1], startAddress);
+                StopEntry endStop = itinerary.addTemporaryStop(endCoords[0], endCoords[1], destinationAddress);
 
                 double walkingDistance = GPS.distance(
                         startCoords[0], startCoords[1],
                         endCoords[0], endCoords[1]);
-                System.out.printf("Distance à pied directe entre les adresses : %.2f km\n", walkingDistance);
+                System.out.printf("Distance brute entre les adresses : %.2f km\n", walkingDistance);
 
                 double distanceToNearestStart = GPS.distance(
                         startCoords[0], startCoords[1],
@@ -168,7 +180,8 @@ public class App {
                 }
 
                 System.out.println("\nCalcul de l'itinéraire avec les transports...");
-                itinerary.printItinerary(startStop, endStop);
+                List<Itinerary.PathState> path = itinerary.dijkstraShortestPath(startStop, endStop);
+                itinerary.printAllItineraries(path);
 
             } catch (Exception e) {
                 System.err.println("Erreur lors du traitement de la requête : " + e.getMessage());

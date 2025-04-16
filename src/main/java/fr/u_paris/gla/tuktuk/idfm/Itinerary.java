@@ -3,52 +3,171 @@ package fr.u_paris.gla.tuktuk.idfm;
 import java.io.*;
 import java.util.*;
 
+import fr.u_paris.gla.tuktuk.io.NetworkFormat;
 import fr.u_paris.gla.tuktuk.utils.GPS;
 
 public class Itinerary {
 
+    // Classe représentant une liaison entre deux stations
     private static class Edge {
-        StopEntry destination;
-        float weight;
-        int minute;
-        int second;
-        String line;
+        StopEntry destination; // station d'arrivée
+        float weight; // distance
+        int minute; // durée en minutes
+        int second; // durée en secondes
+        TransportInfo info; // informations sur le transport(ligne, type de transport)
 
-        Edge(StopEntry destination, float weight, int minute, int second, String line) {
+        /**
+         * Constructeur de la classe Edge
+         */
+        Edge(StopEntry destination, float weight, int minute, int second, TransportInfo info) {
             this.destination = destination;
             this.weight = weight;
             this.minute = minute;
             this.second = second;
-            this.line = line;
+            this.info = info;
         }
     }
 
+    // Classe représentant les infos sur le transport
+    private static class TransportInfo {
+        String line; // Nom de la ligne
+        String type; // Type de transport (BUS, METRO, RER, etc.)
+
+        /**
+         * Constructeur de la classe TransportInfo
+         */
+        TransportInfo(String l, String t) {
+            line = l;
+            type = t;
+        }
+    }
+
+    // Classe représentant une partie du trajet, fonctionne comme une liste chainée
+    // Contient toutes les infos sur le trajet et la durée
+    public static class PathState {
+        public StopEntry stop; // Station actuelle
+        public int totalTime; // durée cumulée
+        public int totalPenalty; // pénalités cumulées
+        public TransportInfo transport; // infos sur le transport
+        public PathState previousState; // état précédent
+
+        // Infos du segment emprunté pour arriver ici
+        public int minute;
+        public int second;
+        public float weight;
+
+        /**
+         * Constructeur de la classe PathState
+         */
+        PathState(StopEntry stop, int totalTime, int totalPenalty, TransportInfo transport,
+                PathState previous, StopEntry from, int minute, int second, float weight) {
+            this.stop = stop;
+            this.totalTime = totalTime;
+            this.totalPenalty = totalPenalty;
+            this.transport = transport;
+            this.previousState = previous;
+
+            this.minute = minute;
+            this.second = second;
+            this.weight = weight;
+        }
+
+        /**
+         * Retourne le temps total du trajet
+         */
+        public int getTotalTime() {
+            return totalTime + totalPenalty;
+        }
+    }
+
+    // Constantes pour la fusion des stations et la distance de marche
+    private static final double MERGE_DISTANCE_KM = 0.2;
+    private static final double PEDESTRIAN_RANGE_KM = 0.4;
+    private static final int PEDESTRIAN_SPEED_KMH = 4;
+
+    // Attributs de la classe Itinerary
     private Map<StopEntry, List<Edge>> adjencyList = new HashMap<>();
     private Map<String, StopEntry> stations = new HashMap<>();
     private Map<String, List<StopEntry>> spatialIndex = new HashMap<>();
 
-    private String getSpatialKey(double latitude, double longitude, double precisionKm) {
-        int latKey = (int) (latitude / (precisionKm / 111.0));
-        int lonKey = (int) (longitude / (precisionKm / 85.0));
+    // Compteurs pour le nombre de merges et de connections piétonnes
+    private int mergecount = 0;
+    private int aPiedCounter = 0;
+
+    /**
+     * Fonction qui donne la clé spatiale pour indexer les stations
+     * Sert à regrouper les stations proches en utilisant une matrice factice en
+     * fonction des coordonnées
+     * 
+     * @param latitude  Latitude de la station
+     * @param longitude Longitude de la station
+     * @return La clé spatiale sous forme de chaîne de caractères
+     * 
+     */
+    private String getSpatialKey(double latitude, double longitude) {
+        int latKey = (int) (latitude / (MERGE_DISTANCE_KM / 111.0));
+        int lonKey = (int) (longitude / (MERGE_DISTANCE_KM / 85.0));
         return latKey + "," + lonKey;
     }
 
-    public StopEntry getOrCreateStopEntry(String name, double latitude, double longitude) {
-        double mergeThresholdKm = 0.1;
-        String key = getSpatialKey(latitude, longitude, mergeThresholdKm);
+    /**
+     * Fonction qui donne la clé de transition pour indexer les transitions entre
+     * stations
+     * 
+     * @param from Station de départ
+     * @param to   Station d'arrivée
+     * @param line Ligne de transport
+     * @return La clé de transition sous forme de chaîne de caractères
+     */
+    private String makeTransitionKey(StopEntry from, StopEntry to, String line) {
+        return from.lname + "->" + to.lname + "@" + line;
+    }
 
-        List<StopEntry> candidates = new ArrayList<>();
-        for (int dx = -1; dx <= 1; dx++) {
-            for (int dy = -1; dy <= 1; dy++) {
-                String neighborKey = getSpatialKey(latitude + dy * 0.001, longitude + dx * 0.001, mergeThresholdKm);
-                candidates.addAll(spatialIndex.getOrDefault(neighborKey, Collections.emptyList()));
+    /**
+     * Fonction qui retourne les stations proches d'une station donnée
+     * 
+     * @param lat      Latitude de la station
+     * @param lon      Longitude de la station
+     * @param radiusKm Rayon de recherche en km
+     * @return Liste des stations proches
+     */
+    private List<StopEntry> getNearbyStops(double lat, double lon, double radiusKm) {
+        int radiusInCells = (int) Math.ceil(radiusKm / MERGE_DISTANCE_KM);
+        Set<StopEntry> result = new HashSet<>();
+
+        for (int dx = -radiusInCells; dx <= radiusInCells; dx++) {
+            for (int dy = -radiusInCells; dy <= radiusInCells; dy++) {
+                double neighborLat = lat + dy * (MERGE_DISTANCE_KM / 111.0);
+                double neighborLon = lon + dx * (MERGE_DISTANCE_KM / 85.0);
+                String neighborKey = getSpatialKey(neighborLat, neighborLon);
+                result.addAll(spatialIndex.getOrDefault(neighborKey, Collections.emptyList()));
             }
         }
 
+        return new ArrayList<>(result);
+    }
+
+    /**
+     * Fonction qui retourne une station existante si les coordonnées données sont
+     * trop proche ou en crée une nouvelle si besoin
+     * Sert à merge les stations trop proches
+     * 
+     * @param name      Nom de la station
+     * @param latitude  Latitude de la station
+     * @param longitude Longitude de la station
+     * @return La station existante ou nouvellement créée
+     */
+    public StopEntry getOrCreateStopEntry(String name, double latitude, double longitude) {
+        String key = getSpatialKey(latitude, longitude);
+
+        List<StopEntry> candidates = getNearbyStops(latitude, longitude, MERGE_DISTANCE_KM);
+
         for (StopEntry existing : candidates) {
-            if (GPS.distance(latitude, longitude, existing.latitude, existing.longitude) <= mergeThresholdKm) {
+            if (GPS.distance(latitude, longitude, existing.latitude, existing.longitude) <= MERGE_DISTANCE_KM) {
+                mergecount++;
                 return existing;
             }
+
         }
 
         StopEntry newStop = new StopEntry(name.trim(), latitude, longitude);
@@ -57,45 +176,64 @@ public class Itinerary {
         return newStop;
     }
 
+    /**
+     * Ajoute une liaison entre deux stations dans la liste d'adjacence
+     * 
+     * @param station        Station de départ
+     * @param adjencyStation Station d'arrivée
+     * @param weight         Poids de la liaison
+     * @param minute         Durée en minutes
+     * @param second         Durée en secondes
+     * @param info           Infos sur le transport
+     */
     public void addingAdjencyList(StopEntry station, StopEntry adjencyStation, float weight, int minute, int second,
-            String line) {
+            TransportInfo info) {
         if (!adjencyList.containsKey(station)) {
             adjencyList.put(station, new ArrayList<>());
         }
         for (Edge edge : adjencyList.get(station)) {
-            if (edge.destination.equals(adjencyStation) && edge.line.equals(line)) {
+            if (edge.destination.equals(adjencyStation) && edge.info.line.equals(info.line)) {
                 return;
             }
         }
-        adjencyList.get(station).add(new Edge(adjencyStation, weight, minute, second, line));
+        adjencyList.get(station).add(new Edge(adjencyStation, weight, minute, second, info));
     }
 
     /**
-     * Adds pedestrian connections between stations that are close enough to each other
-     * @param maxDistanceKm The maximum distance between 2 stations to create a connection
-     * @param speedKmH The speed at which the pedestrian walks
+     * Ajoute des connexions piétonnes entre les stations proches
+     * 
+     * @param maxDistanceKm Distance maximale pour ajouter une connexion piétonne
+     * @param speedKmH      Vitesse de marche en km/h
      */
     public void addPedestrianConnections(double maxDistanceKm, int speedKmH) {
+        System.out.println("Ajout de connections piétonnes entre stations à moins de " + maxDistanceKm
+                + " km avec une vitesse de " + speedKmH + " km/h");
+
         for (StopEntry from : stations.values()) {
-            for (int dx = -1; dx <= 1; dx++) {
-                for (int dy = -1; dy <= 1; dy++) {
-                    String neighborKey = getSpatialKey(from.latitude + dy * 0.001, from.longitude + dx * 0.001,
-                            maxDistanceKm);
-                    for (StopEntry to : spatialIndex.getOrDefault(neighborKey, Collections.emptyList())) {
-                        if (!from.equals(to)) {
-                            double dist = GPS.distance(from.latitude, from.longitude, to.latitude, to.longitude);
-                            if (dist <= maxDistanceKm) {
-                                int timeSec = (int) ((dist / speedKmH) * 3600);
-                                addingAdjencyList(from, to, (float) dist, timeSec / 60, timeSec % 60, "WALK");
-                                addingAdjencyList(to, from, (float) dist, timeSec / 60, timeSec % 60, "WALK");
-                            }
-                        }
+            List<StopEntry> neighbors = getNearbyStops(from.latitude, from.longitude, maxDistanceKm);
+
+            for (StopEntry to : neighbors) {
+                if (!from.equals(to)) {
+                    double dist = GPS.distance(from.latitude, from.longitude, to.latitude, to.longitude);
+                    if (dist <= maxDistanceKm) {
+                        int timeSec = (int) ((dist / speedKmH) * 3600);
+                        addingAdjencyList(from, to, (float) dist, timeSec / 60, timeSec % 60,
+                                new TransportInfo("WALK", "WALK"));
+                        addingAdjencyList(to, from, (float) dist, timeSec / 60, timeSec % 60,
+                                new TransportInfo("WALK", "WALK"));
+                        aPiedCounter++;
                     }
                 }
             }
         }
     }
 
+    /**
+     * Fonction qui parse le fichier CSV et crée la liste d'adjacence
+     * 
+     * @param file          Chemin du fichier CSV
+     * @param stationFilter Filtre pour les stations à inclure
+     */
     public void parseFile(String file, String stationFilter) {
         Map<String, List<String>> linesByLine = new HashMap<>();
         try (BufferedReader br = new BufferedReader(new FileReader(file))) {
@@ -116,11 +254,20 @@ public class Itinerary {
                 parseLine(l, stationFilter);
             }
         }
+        System.out.println("Nombre de stations: " + stations.size());
+        System.out.println("Nombre de merges: " + mergecount);
 
-        addPedestrianConnections(0.5, 5);
+        addPedestrianConnections(PEDESTRIAN_RANGE_KM, PEDESTRIAN_SPEED_KMH);
+        System.out.println("Nombre de connections piétonnes: " + aPiedCounter);
     }
 
-
+    /**
+     * Fonction qui parse une ligne du fichier CSV et ajoute la liaison à la liste
+     * d'adjacence
+     * 
+     * @param line          Ligne à parser
+     * @param stationFilter Filtre pour les stations
+     */
     public void parseLine(String line, String stationFilter) {
         try {
             line = line.replace("\"", "").trim();
@@ -135,10 +282,11 @@ public class Itinerary {
                 double lonStart = Double.parseDouble(coordStart[1].trim());
                 double latEnd = Double.parseDouble(coordEnd[0].trim());
                 double lonEnd = Double.parseDouble(coordEnd[1].trim());
+                String type = parts[7].trim().toLowerCase();
 
-                String[] dur = parts[6].trim().split(":");
-                int min = Integer.parseInt(dur[0]);
-                int sec = Integer.parseInt(dur[1]);
+                String[] duree = parts[6].trim().split(":");
+                int min = Integer.parseInt(duree[0]);
+                int sec = Integer.parseInt(duree[1]);
 
                 float dist = Float.parseFloat(parts[8].trim());
 
@@ -147,7 +295,7 @@ public class Itinerary {
 
                 if (stationFilter.isEmpty() || startStation.equalsIgnoreCase(stationFilter)
                         || endStation.equalsIgnoreCase(stationFilter)) {
-                    addingAdjencyList(from, to, dist, min, sec, lineNumber);
+                    addingAdjencyList(from, to, dist, min, sec, new TransportInfo(lineNumber, type));
                 }
             }
         } catch (Exception e) {
@@ -155,19 +303,18 @@ public class Itinerary {
         }
     }
 
-    public StopEntry getStopEntry(String lname) {
-        for (StopEntry s : stations.values()) {
-            if (s.lname.equalsIgnoreCase(lname)) {
-                return s;
-            }
-        }
-        return null;
-    }
-
+    /**
+     * Fonction qui retourne une copie de la liste des stations
+     *
+     * @return La liste des stations du graphe
+     */
     public List<StopEntry> getAllStops() {
         return new ArrayList<>(stations.values());
     }
 
+    /**
+     * Fonction qui affiche la liste d'adjacence d'une station
+     */
     public void printAdjacencyList() {
         System.out.println("Liste d'adjacence: ");
         for (Map.Entry<StopEntry, List<Edge>> list : adjencyList.entrySet()) {
@@ -187,166 +334,245 @@ public class Itinerary {
     }
 
     /**
-     * Finds the shortest path between 2 stations
-     * @param source Starting point
-     * @param destination Ending point
-     * @return
+     * Fonction qui calcule et retourne la liste des 5 chemins les plus courts
+     * entre les deux stations données
+     * 
+     * @param source      Station de départ
+     * @param destination Station d'arrivée
+     * @return Liste des chemins possibles
      */
-    public List<StopEntry> dijkstraShortestPath(StopEntry source, StopEntry destination) {
-        // distances (en secondes ici)
-        Map<StopEntry, Integer> times = new HashMap<>();
-        Map<StopEntry, StopEntry> previous = new HashMap<>();
-        Map<StopEntry, String> previousLine = new HashMap<>();
+    public List<PathState> dijkstraShortestPath(StopEntry source, StopEntry destination) {
+        PriorityQueue<PathState> queue = new PriorityQueue<>(Comparator
+                .comparingDouble(s -> s.getTotalTime()));
 
-        for (StopEntry station : adjencyList.keySet()) {
-            times.put(station, Integer.MAX_VALUE);
-            previous.put(station, null);
-            previousLine.put(station, null);
-        }
-        times.put(source, 0);
+        Map<String, Integer> visited = new HashMap<>();
+        List<PathState> destinations = new ArrayList<>();
+        int nbChemins = 0;
 
-        PriorityQueue<StopEntry> queue = new PriorityQueue<>(Comparator.comparing(times::get));
-        queue.add(source);
+        queue.add(new PathState(source, 0, 0, new TransportInfo("INIT", "WALK"),
+                null, null, 0, 0, 0f));
 
-        while (!queue.isEmpty()) {
-            StopEntry current = queue.poll();
+        while (!queue.isEmpty() && nbChemins < 5) {
+            PathState current = queue.poll();
 
-            if (current.equals(destination))
-                break;
+            if (current.stop.equals(destination)) {
+                destinations.add(current);
+                nbChemins++;
+                continue;
+            }
 
-            List<Edge> edges = adjencyList.get(current);
+            List<Edge> edges = adjencyList.get(current.stop);
             if (edges != null) {
                 for (Edge edge : edges) {
-                    StopEntry neighbor = edge.destination;
-                    if (!times.containsKey(neighbor))
-                        continue;
-
-                    int currentTime = times.get(current);
                     int travelTime = edge.minute * 60 + edge.second;
-
                     int penalty = 0;
-                    String currentUsedLine = previousLine.get(current);
-                    if (currentUsedLine != null && !currentUsedLine.equals(edge.line)) {
-                        penalty = 300; // 5 minutes de pénalité
+                    boolean changedLine = !current.transport.line.equals(edge.info.line);
+
+                    if (changedLine) {
+                        penalty = NetworkFormat.getTransferPenaltySeconds(edge.info.type);
                     }
 
-                    int alt = currentTime + travelTime + penalty;
-                    if (alt < times.get(neighbor)) {
-                        times.put(neighbor, alt);
-                        previous.put(neighbor, current);
-                        previousLine.put(neighbor, edge.line);
-                        queue.remove(neighbor);
-                        queue.add(neighbor);
+                    int newTotalTime = current.totalTime + travelTime;
+                    int newTotalPenalty = current.totalPenalty + penalty;
+                    int totalCost = newTotalTime + newTotalPenalty;
+
+                    String transitionKey = makeTransitionKey(current.stop, edge.destination,
+                            edge.info.line);
+                    if (visited.containsKey(transitionKey) && visited.get(transitionKey) <= totalCost) {
+                        continue;
                     }
+                    visited.put(transitionKey, totalCost);
+
+                    PathState next = new PathState(
+                            edge.destination,
+                            newTotalTime,
+                            newTotalPenalty,
+                            edge.info,
+                            current,
+                            current.stop,
+                            edge.minute,
+                            edge.second,
+                            edge.weight);
+
+                    queue.add(next);
                 }
             }
         }
 
-        // Reconstruction du chemin
-        LinkedList<StopEntry> path = new LinkedList<>();
-        StopEntry step = destination;
-        if (previous.get(step) == null && !step.equals(source))
-            return null;
+        return destinations;
+    }
+
+    /**
+     * Fonction qui ajoute une station dans le graphe pour le début ou la fin du
+     * trajet à calculer
+     * Doit appelé removeTemporaryStop pour supprimer la station temporaire après
+     * l'appel à dijkstra
+     * 
+     * @param lat  Latitude de la station
+     * @param lon  Longitude de la station
+     * @param name Nom de la station
+     * @return La station existante ou nouvellement créée
+     */
+    public StopEntry addTemporaryStop(double lat, double lon, String name) {
+        StopEntry temporaryStop = new StopEntry(name, lat, lon);
+        String key = getSpatialKey(lat, lon);
+        spatialIndex.computeIfAbsent(key, k -> new ArrayList<>()).add(temporaryStop);
+        stations.put("TEMPORARY_STOP@" + lat + "," + lon, temporaryStop);
+
+        int radiusInCells = (int) Math.ceil(0.4 / MERGE_DISTANCE_KM); // 500m
+        for (int dx = -radiusInCells; dx <= radiusInCells; dx++) {
+            for (int dy = -radiusInCells; dy <= radiusInCells; dy++) {
+                double neighborLat = lat + dy * (MERGE_DISTANCE_KM / 111.0);
+                double neighborLon = lon + dx * (MERGE_DISTANCE_KM / 85.0);
+                String neighborKey = getSpatialKey(neighborLat, neighborLon);
+
+                for (StopEntry to : spatialIndex.getOrDefault(neighborKey, Collections.emptyList())) {
+                    if (!temporaryStop.equals(to)) {
+                        double dist = GPS.distance(lat, lon, to.latitude, to.longitude);
+                        if (dist <= 0.4) {
+                            int timeSec = (int) ((dist / 4.0) * 3600); // 4 km/h
+                            addingAdjencyList(temporaryStop, to, (float) dist, timeSec / 60, timeSec % 60,
+                                    new TransportInfo("WALK", "WALK"));
+                            addingAdjencyList(to, temporaryStop, (float) dist, timeSec / 60, timeSec % 60,
+                                    new TransportInfo("WALK", "WALK"));
+                        }
+                    }
+                }
+            }
+        }
+        return temporaryStop;
+    }
+
+    /**
+     * Fonction qui supprime une station temporaire du graphe
+     * 
+     * @param temporaryStop La station temporaire à supprimer
+     */
+    public void removeTemporaryStop(StopEntry temporaryStop) {
+        if (temporaryStop == null)
+            return;
+
+        adjencyList.remove(temporaryStop);
+        for (List<Edge> edges : adjencyList.values()) {
+            edges.removeIf(edge -> edge.destination.equals(temporaryStop));
+        }
+
+        stations.values().removeIf(stop -> stop.equals(temporaryStop));
+        for (List<StopEntry> bucket : spatialIndex.values()) {
+            bucket.remove(temporaryStop);
+        }
+    }
+
+    /**
+     * Fonction qui renvoit la liste des stations dont le nom commence par
+     * l'argument
+     * 
+     * @param prefix Le préfixe à rechercher
+     * @return La liste des stations correspondantes
+     */
+    public List<StopEntry> findStopsStartingWith(String prefix) {
+        List<StopEntry> results = new ArrayList<>();
+        String lowerPrefix = prefix.toLowerCase();
+
+        for (StopEntry stop : stations.values()) {
+            if (stop.lname.toLowerCase().startsWith(lowerPrefix)) {
+                results.add(stop);
+            }
+        }
+
+        return results;
+    }
+
+    /**
+     * Fonction qui renvoit le chemin entier calculer à partir de l'état final
+     * 
+     * @param finalState
+     * @return La liste des PathState du chemin
+     */
+    public List<PathState> finalStatetoFullPath(PathState finalState) {
+        List<PathState> path = new ArrayList<>();
+        PathState step = finalState;
 
         while (step != null) {
-            path.addFirst(step);
-            step = previous.get(step);
+            path.add(0, step);
+            step = step.previousState;
         }
+
         return path;
     }
 
     /**
-     * Prints an itinerary in the terminal
-     * @param departure Starting point of the itenerary
-     * @param destination Ending point
+     * Fonction qui calcule le temps total de trajet à partir de la liste des
+     * PathState
+     * 
+     * @param shortestPath La liste des PathState
+     * @return Le temps total de trajet en secondes
      */
-    public void printItinerary(StopEntry departure, StopEntry destination) {
-        for (StopEntry stop : stations.values()) {
-            if (stop.lname.trim().equalsIgnoreCase(departure.lname)) {
-                double d = GPS.distance(stop.latitude, stop.longitude, departure.latitude, departure.longitude);
-                if (d < 0.05) { // 50 mètres de tolérance
-                    departure = stop;
-                }
-            }
+    public int calculateTotalTravelTime(List<PathState> shortestPath) {
+        int totalTravelTime = 0;
 
-            if (stop.lname.trim().equalsIgnoreCase(destination.lname)) {
-                double d = GPS.distance(stop.latitude, stop.longitude, destination.latitude, destination.longitude);
-                if (d < 0.05) {
-                    destination = stop;
-                }
-            }
+        for (PathState p : shortestPath) {
+            totalTravelTime += p.minute * 60 + p.second;
         }
 
-        if (departure == null || destination == null) {
-            System.out.println("Les stations de départ ou d'arrivée n'ont pas été trouvées dans le fichier.");
-            return;
-        }
-
-        List<StopEntry> shortestPath = dijkstraShortestPath(departure, destination);
-        if (shortestPath == null || shortestPath.isEmpty()) {
-            System.out.println("Aucun chemin trouvé entre " + departure.lname + " et " + destination.lname);
-            return;
-        }
-
-        System.out.println("\nChemin le plus court de " + departure.lname + " à " + destination.lname + " :");
-        float totalDistance = 0.0f;
-        int totalTimeSeconds = 0;
-
-        for (int i = 0; i < shortestPath.size() - 1; i++) {
-            StopEntry current = shortestPath.get(i);
-            StopEntry next = shortestPath.get(i + 1);
-            List<Edge> edges = adjencyList.get(current);
-            boolean found = false;
-
-            if (edges != null) {
-                for (Edge edge : edges) {
-                    if (edge.destination.equals(next)) {
-                        System.out.printf("  Ligne %s : %s -> %s\n",
-                                edge.line,
-                                current.lname,
-                                next.lname);
-                        System.out.printf("    |> Distance : %.2f km, Durée : %02d:%02d\n",
-                                edge.weight,
-                                edge.minute,
-                                edge.second);
-                        totalDistance += edge.weight;
-                        totalTimeSeconds += edge.minute * 60 + edge.second;
-                        found = true;
-                        break;
-                    }
-                }
-            }
-
-            if (!found) {
-                System.out.println("Erreur : pas d'arête trouvée entre " + current.lname + " et " + next.lname);
-            }
-        }
-
-        int totalMinutes = totalTimeSeconds / 60;
-        int remainingSeconds = totalTimeSeconds % 60;
-        System.out.printf("\nDistance totale : %.2f km\n", totalDistance);
-        System.out.println("Temps total : " + totalMinutes + " minutes " + remainingSeconds + " secondes");
+        return totalTravelTime + shortestPath.getLast().totalPenalty;
     }
 
+    /**
+     * Fonction qui affiche le chemin à partir de l'état final
+     * 
+     * @param finalState L'état final du chemin
+     */
+    public void printPathFrom(PathState finalState) {
+        List<PathState> path = finalStatetoFullPath(finalState);
 
-    public int calculateTotalTravelTime(List<StopEntry> shortestPath) {
-        int totalTimeSeconds = 0;
-    
-        for (int i = 0; i < shortestPath.size() - 1; i++) {
-            StopEntry current = shortestPath.get(i);
-            StopEntry next = shortestPath.get(i + 1);
-            List<Edge> edges = adjencyList.get(current);
-    
-            if (edges != null) {
-                for (Edge edge : edges) {
-                    if (edge.destination.equals(next)) {
-                        totalTimeSeconds += edge.minute * 60 + edge.second;
-                        break;
-                    }
-                }
+        float totalDistance = 0;
+        int totalTime = 0;
+        String lastLine = "WALK";
+        boolean first = true;
+
+        for (PathState s : path) {
+            int penalty = 0;
+            if (!first && !lastLine.equals(s.transport.line)) {
+                penalty = NetworkFormat.getTransferPenaltySeconds(s.transport.type);
+                System.out.printf("Changement de %s vers %s : %ds (type %s)\n",
+                        lastLine, s.transport.line, penalty, s.transport.type);
             }
+
+            if (s.previousState != null) {
+                System.out.printf("  Ligne %s : %s -> %s\n",
+                        s.transport.line, s.previousState.stop.lname, s.stop.lname);
+                System.out.printf("    |> Distance : %.2f km, Durée : %02d:%02d\n",
+                        s.weight, s.minute, s.second);
+            }
+
+            totalDistance += s.weight;
+            totalTime += s.minute * 60 + s.second + penalty;
+            lastLine = s.transport.line;
+            first = false;
         }
-    
-        return totalTimeSeconds;
+
+        int min = totalTime / 60;
+        int sec = totalTime % 60;
+        System.out.printf("Distance : %.2f km | Temps : %d min %d s (%ds)\n", totalDistance, min, sec, totalTime);
+    }
+
+    /**
+     * Fonction qui affiche les 5 chemins les plus courts entre deux stations
+     * 
+     * @param paths La liste des chemins à afficher
+     */
+    public void printAllItineraries(List<PathState> paths) {
+        if (paths == null || paths.isEmpty()) {
+            System.out.println("Aucun chemin trouvé.");
+            return;
+        }
+
+        paths.sort(Comparator.comparingInt(p -> p.getTotalTime())); // tri par coût total
+
+        for (PathState finalState : paths) {
+            System.out.printf("\n🔹 Chemin vers %s :\n", finalState.stop.lname);
+            printPathFrom(finalState);
+        }
     }
 }
