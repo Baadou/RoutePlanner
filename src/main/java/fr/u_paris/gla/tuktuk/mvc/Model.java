@@ -5,6 +5,7 @@ import java.beans.PropertyChangeSupport;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import fr.u_paris.gla.tuktuk.idfm.IDFAddressManager;
 import fr.u_paris.gla.tuktuk.idfm.Itinerary;
@@ -177,20 +178,32 @@ public final class Model {
         input = input.trim().toLowerCase();
         List<StopEntry> stations = itinerary.getAllStops();
         var completions = new ArrayList<Suggestion>();
-
+    
         for (StopEntry station : stations) {
-            if (station.lname.toLowerCase().startsWith(input)) {
-                completions.add(new Suggestion(Suggestion.Type.STATION, station, station.lname));
-                if (completions.size() > 10)
-                    break;
-            }
-        }
+            if (!station.lname.toLowerCase().startsWith(input)) 
+                continue;
+    
+            // Récupère map ligne,type pour une station
+            Map<String,String> lineTypes = itinerary.getLineAtStop(station);
 
+            if (lineTypes.isEmpty()) {
+                // pas de ligne pas de suggestion
+                continue;
+            }
+            // une suggestion par ligne
+            for (var entry : lineTypes.entrySet()) { //EntrySet idéal parcours d'une map pour accéder directement à la clé et la valeur
+                    String line = entry.getKey();
+                    String typeTransport = entry.getValue();
+                    completions.add(new Suggestion(Suggestion.Type.STATION, station, station.lname, line, typeTransport));
+            }
+
+            if (completions.size() >= 10) break;
+        }
         try {
             var addressSuggestions = IDFAddressManager.getAddressSuggestions(input);
             if (addressSuggestions != null) {
                 for (var address : addressSuggestions) {
-                    completions.add(new Suggestion(Suggestion.Type.ADDRESS, null, address));
+                    completions.add(new Suggestion(Suggestion.Type.ADDRESS, null, address, null, null));
                     if (completions.size() >= 20)
                         break;
                 }

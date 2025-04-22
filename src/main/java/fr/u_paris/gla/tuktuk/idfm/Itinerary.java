@@ -2,6 +2,7 @@ package fr.u_paris.gla.tuktuk.idfm;
 
 import java.io.*;
 import java.util.*;
+import java.util.stream.Collectors;
 
 import fr.u_paris.gla.tuktuk.io.NetworkFormat;
 import fr.u_paris.gla.tuktuk.utils.GPS;
@@ -227,6 +228,33 @@ public class Itinerary {
             }
         }
     }
+
+
+    /**
+     * Fonction qui retourne la liste d'adjacence pour chaque station
+     * 
+     * @return La liste d'adjacence
+     */
+    public Map<StopEntry,List<Edge>> getAdjencyList() {
+        return adjencyList;
+    }
+    
+    /**
+     * Renvoie map ligne,type pour une station donnée
+     */
+    public Map<String,String> getLineAtStop(StopEntry stop) {
+        List<Edge> edges = adjencyList.get(stop);
+        if (edges == null) return Collections.emptyMap();
+
+        return edges.stream()
+            .filter(e -> !"WALK".equalsIgnoreCase(e.info.type))
+            .collect(Collectors.toMap(
+                e -> e.info.line, // nom de la ligne
+                e -> e.info.type, // type de transport (BUS, METRO…)
+                (t1, t2) -> t1  // en cas de doublon de ligne, on garde le premier
+            ));
+    }
+
 
     /**
      * Fonction qui parse le fichier CSV et crée la liste d'adjacence
