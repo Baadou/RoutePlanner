@@ -71,6 +71,7 @@ public final class Model {
         this.endCompletions = endCompletions;
     }
 
+
     /**
      * Met à jour l'itinéraire entre deux points (nom de station ou adresse).
      * Utilise les coordonnées GPS si nécessaire.

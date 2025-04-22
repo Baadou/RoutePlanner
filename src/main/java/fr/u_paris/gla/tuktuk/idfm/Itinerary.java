@@ -515,7 +515,7 @@ public class Itinerary {
             totalTravelTime += p.minute * 60 + p.second;
         }
 
-        return totalTravelTime + shortestPath.getLast().totalPenalty;
+        return totalTravelTime +  shortestPath.get(shortestPath.size() - 1).totalPenalty;
     }
 
     /**

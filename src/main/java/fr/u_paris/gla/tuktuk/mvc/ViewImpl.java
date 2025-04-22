@@ -59,7 +59,7 @@ public final class ViewImpl implements View {
         // Menu gauche
         menuPanel = new JPanel();
         menuPanel.setLayout(new BorderLayout());
-        menuPanel.setPreferredSize(new Dimension(260, frame.getHeight()));
+        //menuPanel.setPreferredSize(new Dimension(260, frame.getHeight()));
         menuPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
         // Recherche
@@ -115,7 +115,7 @@ public final class ViewImpl implements View {
         searchPanel.add(startInput);
         searchPanel.add(endInput);
         searchPanel.add(submitButton);
-        frame.add(menuPanel, BorderLayout.WEST);
+       // frame.add(menuPanel, BorderLayout.WEST);
 
         path = new JPanel();
         path.setLayout(new BoxLayout(path, BoxLayout.Y_AXIS));
@@ -170,9 +170,58 @@ public final class ViewImpl implements View {
         mapViewer.addMouseMotionListener(mia);
         mapViewer.addMouseWheelListener(new ZoomMouseWheelListenerCursor(mapViewer));
 
+
+        // Boutons zoom in / zoom out
+        JPanel zoomPanel = new JPanel();
+        zoomPanel.setLayout(new BoxLayout(zoomPanel, BoxLayout.Y_AXIS)); //position verticale
+        zoomPanel.setOpaque(false); // transparent to not hide a part of the map
+
+        JButton zoomInButton = new JButton("+");
+        JButton zoomOutButton = new JButton("-");
+
+        zoomInButton.addActionListener(e -> {
+            int zoom = mapViewer.getZoom();
+            mapViewer.setZoom(Math.max(zoom - 1, 0));
+        });
+
+        zoomOutButton.addActionListener(e -> {
+            int zoom = mapViewer.getZoom();
+            mapViewer.setZoom(Math.min(zoom + 1, 20));
+        });
+
+        // Add to the panel
+        zoomPanel.add(zoomInButton);
+        zoomPanel.add(zoomOutButton);
+
+        // Add le panel zoom to the right panel (map)
+        mapViewer.setLayout(new BorderLayout());
+        mapViewer.add(zoomPanel, BorderLayout.EAST); // top right corner
+
         // Ajout des composants dans la fenêtre
-        frame.add(menuPanel, BorderLayout.WEST);
-        frame.add(mapViewer, BorderLayout.CENTER);
+      
+
+        // too general, not precise enough
+        //frame.add(menuPanel, BorderLayout.WEST);
+        //frame.add(mapViewer, BorderLayout.CENTER);
+
+
+        // To configure the split pane
+        JSplitPane splitPane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT);
+
+        // MenuPanel on the left
+        splitPane.setLeftComponent(menuPanel);
+
+        // MenuPanel on the right
+        splitPane.setRightComponent(mapViewer);
+
+        // Separator
+        splitPane.setDividerLocation(340); // Largeur menuPanel
+
+        // Redimensionnement
+        splitPane.setResizeWeight(0.2); // 20% menu, 80% carte
+
+        // Add splitPane to the frame
+        frame.add(splitPane, BorderLayout.CENTER);
         frame.setVisible(true);
         frame.requestFocusInWindow();
     }
@@ -203,6 +252,7 @@ public final class ViewImpl implements View {
         }
 
     }
+
 
     @Override
     public void onSubmit(SubmitHandler handler) {
@@ -296,6 +346,13 @@ public final class ViewImpl implements View {
         compoundPainter.setPainters(routePainter, waypointPainter);
         mapViewer.setOverlayPainter(compoundPainter);
 
+
+        // Pour recentrer vers le chemin 
+        Set<GeoPosition> target = new HashSet<>(routePoints); // transforme en hash pour passer de list à set
+        mapViewer.zoomToBestFit(target, 0.7);
+
+
+        // pour mettre à jour la carte
         mapViewer.repaint();
     }
 

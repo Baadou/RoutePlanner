@@ -82,7 +82,10 @@ final class CompletableTextField extends JTextField {
             panel.setLayout(new java.awt.BorderLayout());
             var label = new JLabel(completion.label);
             panel.add(label, java.awt.BorderLayout.CENTER);
-    
+
+            // TO show the entire address
+            panel.setToolTipText(completion.label);
+
             panel.addMouseListener(new MouseAdapter() {
                 @Override
                 public void mouseClicked(MouseEvent e) {

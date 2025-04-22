@@ -26,4 +26,5 @@ public interface View extends PropertyChangeListener {
      */
     public void onEditEnd(Consumer<String> handler);
 
+    
 }
