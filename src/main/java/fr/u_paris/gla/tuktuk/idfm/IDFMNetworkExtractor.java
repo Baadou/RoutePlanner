@@ -88,14 +88,14 @@ public class IDFMNetworkExtractor {
         toRemove.forEach(traces::remove);
     }
 
-    private static boolean cleanLine(List<List<StopEntry>> paths) {
-        for (List<StopEntry> path : paths) {
-            for (int i = 0; i < path.size(); i++) {
-                if (path.get(i) instanceof UnidentifiedStopEntry unidentified) {
+    private static boolean cleanLine(List<Path> list) {
+        for (Path path : list) {
+            for (int i=0;i<path.getSize();i++) {
+                if (path.getStop(i) instanceof UnidentifiedStopEntry unidentified) {
                     StopEntry resolved = unidentified.resolve();
                     if (resolved == null)
                         return false;
-                    path.set(i, resolved);
+                    path.setStop(i, resolved);
                 }
             }
         }
@@ -111,7 +111,7 @@ public class IDFMNetworkExtractor {
     }
 
     private static TraceEntry addCandidate(TraceEntry trace, StopEntry entry) {
-        for (List<StopEntry> path : trace.getPaths()) {
+        for ( Path path : trace.getPaths()) {
             for (StopEntry stop : path) {
                 if (stop instanceof UnidentifiedStopEntry unidentified) {
                     if (GPS.distance(entry.latitude, entry.longitude, stop.latitude,

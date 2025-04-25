@@ -139,9 +139,7 @@ public class StopEntry implements Comparable<StopEntry> {
 
     }
 
-    /**
-     * @par
-     */
+    
 
     public void setPrec(StopEntry prec) {
         if (prec == this) {

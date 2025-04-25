@@ -32,7 +32,7 @@ public final class CSVStreamProvider {
     private String[] line = new String[NetworkFormat.NUMBER_COLUMNS];
 
     private Iterator<TraceEntry> currentTrace;
-    private Iterator<List<StopEntry>> currentPath = Collections.emptyIterator();
+    private Iterator<Path> currentPath = Collections.emptyIterator();
     private Iterator<StopEntry> currentSegmentStart = Collections.emptyIterator();
     private Iterator<StopEntry> currentSegmentEnd = Collections.emptyIterator();
     Map<StopEntry, Set<StopEntry>> lineSegments = new HashMap<>();
@@ -107,7 +107,7 @@ public final class CSVStreamProvider {
                 this.line[NetworkFormat.LINE_INDEX] = trace.lname;
                 this.lineSegments.clear();
             }
-            List<StopEntry> path = this.currentPath.next();
+            Path path = this.currentPath.next();
             this.currentSegmentEnd = path.iterator();
             if (this.currentSegmentEnd.hasNext()) {
                 this.currentSegmentEnd.next();
