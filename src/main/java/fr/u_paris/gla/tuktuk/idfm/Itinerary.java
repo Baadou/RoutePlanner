@@ -235,6 +235,8 @@ public class Itinerary {
      * @param stationFilter Filtre pour les stations à inclure
      */
     public void parseFile(String file, String stationFilter) {
+    	System.out.println(file);
+    	System.out.println("parse file");
         Map<String, List<String>> linesByLine = new HashMap<>();
         try (BufferedReader br = new BufferedReader(new FileReader(file))) {
             String line;

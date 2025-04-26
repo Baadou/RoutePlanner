@@ -46,6 +46,7 @@ public class IDFMNetworkExtractor {
      * @param destination The CSV's path
      */
     public static void extractIDFM(String destination) {
+    	System.out.println("extractIDM");
         Map<String, TraceEntry> traces = new HashMap<>();
         List<StopEntry> stops = new ArrayList<>(GUESS_STOPS_BY_LINE);
 

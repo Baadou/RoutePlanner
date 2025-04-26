@@ -22,6 +22,7 @@ public final class TraceEntry {
     public final String lname;
     private List<Path> paths = new ArrayList<>();
     public final TraceType type;
+    private LocalTime lastAssignedTime;
 
     /**
      * Create a transport line.
@@ -32,6 +33,7 @@ public final class TraceEntry {
         super();
         this.lname = lname;
         this.type = convertoTraceType(type, lname);
+        this.lastAssignedTime=this.type.firstpassing;
 
     }
 
@@ -123,22 +125,20 @@ public final class TraceEntry {
         paths.add(new Path(path));
     }
 
-    /**
-     * @param void
-     *             All terminus stop will fill with first passing time
-     *             need to be called before use traceEntry
-     */
+    
 
     public void fillHoraire() {
-        for (int i = 0; i < paths.size(); i++) {
-            
-
+        for (Path path : paths) {
+        	if(this.lastAssignedTime.isAfter(this.type.lastPassing) && 
+        			this.lastAssignedTime.isBefore(this.type.firstpassing)) return;
+        	path.setTime(lastAssignedTime,this.type);
+        	this.lastAssignedTime=this.lastAssignedTime.plusMinutes(this.type.frequence);
         }
     }
+    
+    
 
-    public LocalTime lastPassing() {
-        return this.type.lastPassing;
-    }
+   
 
     public String getTypeTrace() {
         return this.type.toString();

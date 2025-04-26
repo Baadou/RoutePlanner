@@ -1,12 +1,19 @@
 package fr.u_paris.gla.tuktuk.idfm;
 
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.DoubleToLongFunction;
 import java.util.logging.Logger;
+
+import fr.u_paris.gla.tuktuk.idfm.TraceEntry.TraceType;
+import fr.u_paris.gla.tuktuk.io.NetworkFormat;
+import fr.u_paris.gla.tuktuk.utils.GPS;
+import fr.u_paris.gla.tuktuk.utils.StopTools;
 
 	
 public class Path implements Iterable<StopEntry> {
@@ -61,6 +68,43 @@ public class Path implements Iterable<StopEntry> {
 	
 	public int getSize() {
 		return stops.size();
+	}
+	
+	public String toString() {
+		String p="";
+		for (int i=0;i<stops.size();i++) {
+			if(i==0) {
+				p+=stops.get(i);
+			}else {
+				p+="->"+stops.get(i);
+			}
+			
+		}
+		return p;
+	}
+	
+	private static double calculArrivedTime(double latitude1, double longitude1,
+            double latitude2, double longitude2,TraceType type) {
+
+        double distance = GPS.distance(latitude1, longitude1, latitude2, longitude2);
+        return   NetworkFormat.estimateTravelSeconds(distance, type.toString());
+        //return StopTools.distanceToTime(distance, type.max_speed, type.acceleration);
+        
+
+    }
+	
+	public void setTime(LocalTime firstPassing,TraceType type) {
+		stops.get(0).setTime1(firstPassing);
+		stops.get(0).setTime2(firstPassing.plusMinutes(type.frequence));
+		for(int i=1;i<stops.size();i++) {
+			StopEntry prec=stops.get(i-1);	
+			StopEntry current=stops.get(i);
+			
+			long travelDurationSeconds=Math.round( calculArrivedTime(prec.latitude,prec.longitude,current.latitude,current.longitude,type)* 3600 );
+			stops.get(i).setTime1(stops.get(i-1).getTime1().plusSeconds(travelDurationSeconds));
+			stops.get(i).setTime2(stops.get(i-1).getTime2().plusSeconds(travelDurationSeconds));
+			
+		}
 	}
 	
 	

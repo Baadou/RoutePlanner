@@ -47,4 +47,7 @@ public final class GPS {
                         * Math.cos(latitude2);
         return EARTH_RADIUS * 2*Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
+    
+    
+    
 }
