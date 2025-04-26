@@ -173,7 +173,7 @@ public final class ViewImpl implements View {
             isZooming = true;
             int roll = e.getWheelRotation(); 
             int currentZoom = mapViewer.getZoom();
-            int targetZoom = Math.max(0,  currentZoom - roll); 
+            int targetZoom = Math.max(0,  Math.min(currentZoom - roll, 18)); 
             Point mousePoint = e.getPoint();
             GeoPosition positionNow = mapViewer.convertPointToGeoPosition(mousePoint);
             slowZoom(targetZoom, mousePoint, positionNow);
@@ -333,11 +333,13 @@ public final class ViewImpl implements View {
             return;
 
         List<GeoPosition> routePoints = new ArrayList<>();
+        List<StopEntry> stopsList = new ArrayList<>();
         Set<Waypoint> waypoints = new HashSet<>();
 
         for (PathState stopState : path) {
             StopEntry stop = stopState.stop;
             routePoints.add(new GeoPosition(stop.latitude, stop.longitude));
+            stopsList.add(stop);
         }
 
         // Ajout des waypoints de départ et de destination
@@ -347,7 +349,7 @@ public final class ViewImpl implements View {
         waypoints.add(new DefaultWaypoint(new GeoPosition(end.latitude, end.longitude)));
 
         // Création du painter pour le tracé
-        PathDrawing routePainter = new PathDrawing(routePoints);
+        PathDrawing routePainter = new PathDrawing(routePoints, stopsList, startInput.getText() , endInput.getText());
 
         // Création du painter pour les waypoints
         WaypointPainter<Waypoint> waypointPainter = new WaypointPainter<>();
