@@ -168,7 +168,12 @@ public final class ViewImpl implements View {
         MouseInputListener mia = new PanMouseInputListener(mapViewer);
         mapViewer.addMouseListener(mia);
         mapViewer.addMouseMotionListener(mia);
-        mapViewer.addMouseWheelListener(new ZoomMouseWheelListenerCursor(mapViewer));
+        mapViewer.addMouseWheelListener(e -> {
+            int roll = e.getWheelRotation(); 
+            int currentZoom = mapViewer.getZoom();
+            int targetZoom = Math.max(1, Math.min(10, currentZoom - roll)); 
+            slowZoom(targetZoom);
+        });
 
 
         // Boutons zoom in / zoom out
@@ -354,6 +359,22 @@ public final class ViewImpl implements View {
 
         // pour mettre à jour la carte
         mapViewer.repaint();
+    }
+
+    private void slowZoom(int targetZoom) {
+        int currentZoom = mapViewer.getZoom();
+        int direction = Integer.compare(targetZoom, currentZoom);
+        if (direction == 0) return;
+        Timer timer = new Timer(85, null); 
+        timer.addActionListener(e -> {
+            int zoom = mapViewer.getZoom();
+            if (zoom == targetZoom) {
+                ((Timer) e.getSource()).stop();
+            } else {
+                mapViewer.setZoom(zoom + direction);
+            }
+        });
+        timer.start();
     }
 
 }
