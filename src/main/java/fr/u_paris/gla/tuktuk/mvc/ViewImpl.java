@@ -21,7 +21,6 @@ import org.jxmapviewer.viewer.TileFactoryInfo;
 import org.jxmapviewer.viewer.Waypoint;
 import org.jxmapviewer.viewer.WaypointPainter;
 import org.jxmapviewer.input.PanMouseInputListener;
-import org.jxmapviewer.input.ZoomMouseWheelListenerCursor;
 import org.jxmapviewer.painter.CompoundPainter;
 import org.jxmapviewer.viewer.GeoPosition;
 
@@ -43,6 +42,7 @@ public final class ViewImpl implements View {
     private JLabel travelTimeLabel;
 
     private JXMapViewer mapViewer; // map
+    private boolean isZooming = false;
 
     /**
      * Displays the app's UI
@@ -165,14 +165,21 @@ public final class ViewImpl implements View {
         mapViewer.setAddressLocation(new GeoPosition(48.8566, 2.35223));
 
         // Controle avec la souris
-        MouseInputListener mia = new PanMouseInputListener(mapViewer);
-        mapViewer.addMouseListener(mia);
-        mapViewer.addMouseMotionListener(mia);
+        MouseInputListener mouse = new PanMouseInputListener(mapViewer);
+        mapViewer.addMouseListener(mouse);
+        mapViewer.addMouseMotionListener(mouse);
         mapViewer.addMouseWheelListener(e -> {
+            if (isZooming) { return ; }
+            isZooming = true;
             int roll = e.getWheelRotation(); 
             int currentZoom = mapViewer.getZoom();
-            int targetZoom = Math.max(1, Math.min(10, currentZoom - roll)); 
-            slowZoom(targetZoom);
+            int targetZoom = Math.max(0,  currentZoom - roll); 
+            Point mousePoint = e.getPoint();
+            GeoPosition positionNow = mapViewer.convertPointToGeoPosition(mousePoint);
+            slowZoom(targetZoom, mousePoint, positionNow);
+            Timer timer = new Timer(100, evt -> isZooming = false);
+            timer.setRepeats(false);
+            timer.start();
         });
 
 
@@ -361,7 +368,7 @@ public final class ViewImpl implements View {
         mapViewer.repaint();
     }
 
-    private void slowZoom(int targetZoom) {
+    private void slowZoom(int targetZoom , Point mousePoint, GeoPosition positionNow) {
         int currentZoom = mapViewer.getZoom();
         int direction = Integer.compare(targetZoom, currentZoom);
         if (direction == 0) return;
@@ -371,10 +378,23 @@ public final class ViewImpl implements View {
             if (zoom == targetZoom) {
                 ((Timer) e.getSource()).stop();
             } else {
-                mapViewer.setZoom(zoom + direction);
+                zoomPoint(zoom + direction, mousePoint, positionNow);
             }
         });
         timer.start();
+    }
+
+    private void zoomPoint(int zoom, Point mousePoint, GeoPosition positionNow) {
+        GeoPosition positionBeforeZoom = mapViewer.convertPointToGeoPosition(mousePoint);
+        mapViewer.setZoom(zoom);
+        GeoPosition positionAfterZoom = mapViewer.convertPointToGeoPosition(mousePoint);
+        // Calculer la différence entre les coordonnées geographiques pointées par la souris avant et après le zoom
+        double latitudeReposition = positionBeforeZoom.getLatitude() - positionAfterZoom.getLatitude();
+        double longitudeReposition = positionBeforeZoom.getLongitude() - positionAfterZoom.getLongitude();
+        // Récupérer la position actuelle de la carte et la mettre à jour
+        GeoPosition centerNow = mapViewer.getCenterPosition();
+        GeoPosition newCenter = new GeoPosition(centerNow.getLatitude() + latitudeReposition,centerNow.getLongitude() + longitudeReposition);
+        mapViewer.setCenterPosition(newCenter);
     }
 
 }
