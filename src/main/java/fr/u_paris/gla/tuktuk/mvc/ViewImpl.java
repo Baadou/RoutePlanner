@@ -55,6 +55,11 @@ public final class ViewImpl implements View {
      * Displays the app's UI
      */
     public ViewImpl() {
+        try {
+            UIManager.setLookAndFeel("javax.swing.plaf.nimbus.NimbusLookAndFeel");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
         frame = new JFrame("Itinéraire");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         Dimension screenSize = Toolkit.getDefaultToolkit().getScreenSize();
