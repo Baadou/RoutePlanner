@@ -15,8 +15,8 @@ public class ItineraryTest {
     public void setup() {
         itinerary = new Itinerary();
 
-        String csvLine = "\"Line 1\";\"0\";\"Station A\";\"48.8500,2.3000\";\"Station B\";\"48.8600,2.3100\";\"00:01\";\"BUS\";\"0.5\";\"2025-03-31T05:49:49\"";
-        String csvLine2 = "\"Line 1\";\"0\";\"Station B\";\"48.8600,2.3100\";\"Station C\";\"48.8700,2.3200\";\"00:01\";\"BUS\";\"0.5\";\"2025-03-31T05:49:49\"";
+        String csvLine = "\"Line 1\";\"0\";\"Station A\";\"48.8500,2.3000\";\"Station B\";\"48.8600,2.3100\";\"00:01\";\"BUS\";\"0.5\";\"2025-03-31T05:49:49\";FFFFFF\"";
+        String csvLine2 = "\"Line 1\";\"0\";\"Station B\";\"48.8600,2.3100\";\"Station C\";\"48.8700,2.3200\";\"00:01\";\"BUS\";\"0.5\";\"2025-03-31T05:49:49\";FFFFFF\"";
 
         itinerary.parseLine(csvLine, "");
         itinerary.parseLine(csvLine2, "");

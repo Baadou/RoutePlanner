@@ -18,17 +18,18 @@ public final class TraceEntry {
     public final String lname;
     private List<List<StopEntry>> paths = new ArrayList<>();
     public final TraceType type;
+    public final String color;
 
     /**
      * Create a transport line.
      * 
      * @param lname the name of the line
      */
-    public TraceEntry(String lname, String type) {
+    public TraceEntry(String lname, String type, String color) {
         super();
         this.lname = lname;
         this.type = convertoTraceType(type, lname);
-
+        this.color = color;
     }
 
     public enum TraceType {

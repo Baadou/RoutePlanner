@@ -4,6 +4,7 @@ import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -24,14 +25,18 @@ public final class Model {
     private List<Suggestion> endCompletions;
 
     private PropertyChangeSupport support;
-    private Itinerary itinerary;
-
+    private static Itinerary itinerary;
+    
     private String travelTime;
-
+    
     public Model() {
         support = new PropertyChangeSupport(this);
         itinerary = new Itinerary();
         itinerary.parseFile("src/main/resources/fr/u_paris/gla/tuktuk/stations.txt", "");
+    }
+    
+    public static Itinerary getItinerary() {
+            return itinerary;
     }
 
     /**
@@ -205,7 +210,6 @@ public final class Model {
         } catch (IOException e) {
             System.err.println("Erreur récupération suggestions d’adresses : " + e.getMessage());
         }
-
         return completions;
     }
 

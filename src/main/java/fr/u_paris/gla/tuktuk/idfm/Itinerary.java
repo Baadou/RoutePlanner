@@ -10,12 +10,12 @@ import fr.u_paris.gla.tuktuk.utils.GPS;
 public class Itinerary {
 
     // Classe représentant une liaison entre deux stations
-    private static class Edge {
-        StopEntry destination; // station d'arrivée
+    public static class Edge {
+        public StopEntry destination; // station d'arrivée
         float weight; // distance
         int minute; // durée en minutes
         int second; // durée en secondes
-        TransportInfo info; // informations sur le transport(ligne, type de transport)
+        public TransportInfo info; // informations sur le transport(ligne, type de transport)
 
         /**
          * Constructeur de la classe Edge
@@ -30,16 +30,18 @@ public class Itinerary {
     }
 
     // Classe représentant les infos sur le transport
-    private static class TransportInfo {
-        String line; // Nom de la ligne
-        String type; // Type de transport (BUS, METRO, RER, etc.)
+    public static class TransportInfo {
+        public String line; // Nom de la ligne
+        public String type; // Type de transport (BUS, METRO, RER, etc.)
+        public String color; // Couleur de la ligne
 
         /**
          * Constructeur de la classe TransportInfo
          */
-        TransportInfo(String l, String t) {
+        TransportInfo(String l, String t, String c) {
             line = l;
             type = t;
+            color = c;
         }
     }
 
@@ -219,9 +221,9 @@ public class Itinerary {
                     if (dist <= maxDistanceKm) {
                         int timeSec = (int) ((dist / speedKmH) * 3600);
                         addingAdjencyList(from, to, (float) dist, timeSec / 60, timeSec % 60,
-                                new TransportInfo("WALK", "WALK"));
+                                new TransportInfo("WALK", "WALK",""));
                         addingAdjencyList(to, from, (float) dist, timeSec / 60, timeSec % 60,
-                                new TransportInfo("WALK", "WALK"));
+                                new TransportInfo("WALK", "WALK",""));
                         aPiedCounter++;
                     }
                 }
@@ -311,6 +313,7 @@ public class Itinerary {
                 double latEnd = Double.parseDouble(coordEnd[0].trim());
                 double lonEnd = Double.parseDouble(coordEnd[1].trim());
                 String type = parts[7].trim().toLowerCase();
+                String color = parts[10].trim();
 
                 String[] duree = parts[6].trim().split(":");
                 int min = Integer.parseInt(duree[0]);
@@ -323,7 +326,7 @@ public class Itinerary {
 
                 if (stationFilter.isEmpty() || startStation.equalsIgnoreCase(stationFilter)
                         || endStation.equalsIgnoreCase(stationFilter)) {
-                    addingAdjencyList(from, to, dist, min, sec, new TransportInfo(lineNumber, type));
+                    addingAdjencyList(from, to, dist, min, sec, new TransportInfo(lineNumber, type, color));
                 }
             }
         } catch (Exception e) {
@@ -377,7 +380,7 @@ public class Itinerary {
         List<PathState> destinations = new ArrayList<>();
         int nbChemins = 0;
 
-        queue.add(new PathState(source, 0, 0, new TransportInfo("INIT", "WALK"),
+        queue.add(new PathState(source, 0, 0, new TransportInfo("INIT", "WALK",""),
                 null, null, 0, 0, 0f));
 
         while (!queue.isEmpty() && nbChemins < 5) {
@@ -460,9 +463,9 @@ public class Itinerary {
                         if (dist <= 0.4) {
                             int timeSec = (int) ((dist / 4.0) * 3600); // 4 km/h
                             addingAdjencyList(temporaryStop, to, (float) dist, timeSec / 60, timeSec % 60,
-                                    new TransportInfo("WALK", "WALK"));
+                                    new TransportInfo("WALK", "WALK",""));
                             addingAdjencyList(to, temporaryStop, (float) dist, timeSec / 60, timeSec % 60,
-                                    new TransportInfo("WALK", "WALK"));
+                                    new TransportInfo("WALK", "WALK",""));
                         }
                     }
                 }

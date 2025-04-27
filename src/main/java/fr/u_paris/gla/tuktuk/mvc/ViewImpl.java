@@ -190,7 +190,6 @@ public final class ViewImpl implements View {
         JButton zoomInButton = new JButton("+");
         JButton zoomOutButton = new JButton("-");
         JButton recenterButton = new JButton("Recentrer");
-        JButton clearPathButton = new JButton("Effacer");
 
         zoomInButton.addActionListener(e -> {
             int zoom = mapViewer.getZoom();
@@ -205,7 +204,11 @@ public final class ViewImpl implements View {
         recenterButton.addActionListener(e -> {
             mapViewer.setZoom(4);
             if (pathFinded) {
-                mapViewer.zoomToBestFit(target, 0.7);
+                if (target.size() >= 2) {
+                    mapViewer.zoomToBestFit(target, 0.7);
+                } else {
+                    mapViewer.setAddressLocation(target.iterator().next());
+                }
             }
         });
 
@@ -258,6 +261,9 @@ public final class ViewImpl implements View {
                 if (!path.isEmpty()) {
                     drawPath(path.get(0));//affichage du trajet le plus court sur la map
                     pathFinded = true;
+                } else {
+                    pathFinded = false;
+                    clearPath();
                 }
             }
         } else if (evt.getPropertyName().equals(Controller.LOADING_PROPERTY)) {
@@ -407,8 +413,6 @@ public final class ViewImpl implements View {
     @SuppressWarnings("unchecked")
     private void drawPath(List<PathState> path) {
         if (path == null || path.isEmpty()) {
-            pathFinded = false;
-            clearPath();
             return;
         }
 
@@ -442,8 +446,13 @@ public final class ViewImpl implements View {
 
 
         // Pour recentrer vers le chemin 
+
         target = new HashSet<>(routePoints); // transforme en hash pour passer de list à set
-        mapViewer.zoomToBestFit(target, 0.7);
+        if(target.size() >= 2) {
+            mapViewer.zoomToBestFit(target, 0.7);
+        } else {
+            mapViewer.setAddressLocation(target.iterator().next());
+        }
 
 
         // pour mettre à jour la carte

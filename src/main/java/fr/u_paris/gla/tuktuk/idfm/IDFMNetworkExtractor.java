@@ -32,6 +32,7 @@ public class IDFMNetworkExtractor {
     private static final int IDFM_TRACE_SNAME_INDEX = 1;
     private static final int IDFM_TRACE_SHAPE_INDEX = 6;
     private static final int IDFM_TRACE_TYPE = 3;
+    private static final int IDFM_TRACE_COLOR_INDEX = 4;
 
     private static final int IDFM_STOPS_RID_INDEX = 0;
     private static final int IDFM_STOPS_NAME_INDEX = 3;
@@ -130,7 +131,7 @@ public class IDFMNetworkExtractor {
      * @param traces The traces
      */
     private static void addLine(String[] line, Map<String, TraceEntry> traces) {
-        TraceEntry entry = new TraceEntry(line[IDFM_TRACE_SNAME_INDEX], line[IDFM_TRACE_TYPE]);
+        TraceEntry entry = new TraceEntry(line[IDFM_TRACE_SNAME_INDEX], line[IDFM_TRACE_TYPE], line[IDFM_TRACE_COLOR_INDEX]);
         List<List<StopEntry>> paths = buildPaths(line[IDFM_TRACE_SHAPE_INDEX]);
         paths.forEach(entry::addPath);
         if (!paths.isEmpty())
