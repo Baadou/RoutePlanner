@@ -12,6 +12,8 @@ import javax.swing.*;
 import java.awt.event.ActionListener;
 import java.awt.event.FocusEvent;
 import java.awt.event.FocusListener;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 
 import org.jxmapviewer.JXMapViewer;
 import org.jxmapviewer.OSMTileFactoryInfo;
@@ -41,6 +43,7 @@ public final class ViewImpl implements View {
     private CompoundPainter<JXMapViewer> compoundPainter;
 
     private JLabel travelTimeLabel;
+    private JPanel lastSelected;
 
     private JXMapViewer mapViewer; // map
     private boolean isZooming = false;
@@ -129,6 +132,9 @@ public final class ViewImpl implements View {
         loadingPanel = new JPanel();
         loadingPanel.add(new JLabel("chargement"));
         setLoading(false);
+
+        travelTimeLabel = new JLabel("");       
+        travelTimeLabel.setAlignmentX(JComponent.LEFT_ALIGNMENT);
 
         // Resultat
         // itineraryDisplay = new JTextArea();
@@ -302,35 +308,69 @@ public final class ViewImpl implements View {
             container.add(label);
         }
     }
+
+    private void highlightSelectedOption(JPanel selected) {
+        if (lastSelected != null) {
+            lastSelected.setBackground(Color.WHITE);
+        }
+        selected.setBackground(new Color(220, 235, 255));
+        lastSelected = selected;
+    }
     private void displayAllPaths(List<List<PathState>> allPaths) {
         path.removeAll();
         var mainBox = Box.createVerticalBox();
-    
+
         for (int i = 0; i < allPaths.size(); i++) {
             List<PathState> route = allPaths.get(i);
-            PathState last = route.get(route.size() - 1);
-            int totalSec = last.getTotalTime();
+
+            JPanel optionPanel = new JPanel();
+            optionPanel.setLayout(new BoxLayout(optionPanel, BoxLayout.Y_AXIS));
+            optionPanel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(Color.LIGHT_GRAY),
+                BorderFactory.createEmptyBorder(5, 5, 5, 5)
+            ));
+            optionPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
+            optionPanel.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            optionPanel.setOpaque(true);
+            optionPanel.setBackground(Color.WHITE);
+
+            // 1) Titre avec temps total
+            PathState lastState = route.get(route.size() - 1);
+            int totalSec = lastState.getTotalTime();
             int min = totalSec / 60, sec = totalSec % 60;
             JLabel title = new JLabel(String.format("Option %d : %d min %d s", i+1, min, sec));
             title.setAlignmentX(Component.LEFT_ALIGNMENT);
             title.setFont(title.getFont().deriveFont(Font.BOLD));
-            mainBox.add(title);
-    
-            var box = Box.createVerticalBox();
-            box.setBorder(BorderFactory.createEmptyBorder(5, 10, 10, 10));
+            optionPanel.add(title);
+
+            // 2) Liste des arrêts
             for (PathState ps : route) {
                 JLabel step = new JLabel("• " + ps.stop.lname);
                 step.setAlignmentX(Component.LEFT_ALIGNMENT);
-                box.add(step);
+                step.setBorder(BorderFactory.createEmptyBorder(2, 10, 2, 0));
+            optionPanel.add(step);
             }
-            mainBox.add(box);
-            mainBox.add(Box.createRigidArea(new Dimension(0, 10)));
+
+            // 3) Listener pour redessiner sur la carte et mettre à jour le temps
+            optionPanel.addMouseListener(new MouseAdapter() {
+                @Override
+                public void mouseClicked(MouseEvent e) {
+                    drawPath(route);
+                    String timeText = String.format("%d min %d s", min, sec);
+                    travelTimeLabel.setText(timeText);
+                    highlightSelectedOption(optionPanel);
+                }
+            });
+
+            mainBox.add(optionPanel);
+            mainBox.add(Box.createRigidArea(new Dimension(0, 5)));
         }
-    
+
         path.add(mainBox);
         path.revalidate();
         path.repaint();
     }
+
     
 
     private void setLoading(boolean loading) {
