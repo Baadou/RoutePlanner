@@ -72,6 +72,7 @@ public class PathDrawing implements Painter<JXMapViewer>{
      * @param map
      */
     private void drawStop(Graphics2D g, JXMapViewer map, List<StopEntry> stopsList){ 
+        int zoom = map.getZoom();
         for (int i = 0; i < position.size(); i++) {
             // Convertit les coordonnées géographiques en pixels
             Point2D pt = map.getTileFactory().geoToPixel(position.get(i), map.getZoom());
@@ -80,10 +81,10 @@ public class PathDrawing implements Painter<JXMapViewer>{
 
             // Dessiner un point à chaque arrêt
             g.setColor(Color.BLACK);
-            g.fillOval(x-5, y-5, 10, 10); 
+            if(i == 0 || i == position.size()-1) { g.fillOval(x-5, y-5, 10, 10); }
+            else if(zoom < 6) { g.fillOval(x-5, y-5, 10, 10); } 
 
             // Afficher le nom de l'arrêt de départ et d'arrivée
-
             g.setFont(g.getFont().deriveFont(14f).deriveFont(java.awt.Font.BOLD));
             if(i==0) { 
                 g.setColor(Color.BLUE);
@@ -95,8 +96,7 @@ public class PathDrawing implements Painter<JXMapViewer>{
             }
             // Afficher le nom de l'arrêt
             if (i != 0 && i != position.size()-1) {
-                int zoom = map.getZoom();
-                if (zoom < 4) {
+                if (zoom < 6) {
                     g.setColor(Color.BLACK);
                     g.drawString(stopsList.get(i).lname, x + 10, y); 
                 }
