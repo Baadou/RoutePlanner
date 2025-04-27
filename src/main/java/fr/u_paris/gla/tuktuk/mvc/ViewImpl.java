@@ -38,11 +38,15 @@ public final class ViewImpl implements View {
 
     private Container loadingPanel;
     private Container path;
+    private CompoundPainter<JXMapViewer> compoundPainter;
 
     private JLabel travelTimeLabel;
 
     private JXMapViewer mapViewer; // map
     private boolean isZooming = false;
+    private boolean pathFinded = false;
+    private GeoPosition start = new GeoPosition(48.8566, 2.35223); // Paris
+    private Set<GeoPosition> target = new HashSet<>();
 
     /**
      * Displays the app's UI
@@ -162,7 +166,7 @@ public final class ViewImpl implements View {
 
         // Position de départ (zoom)
         mapViewer.setZoom(4);
-        mapViewer.setAddressLocation(new GeoPosition(48.8566, 2.35223));
+        mapViewer.setAddressLocation(start);
 
         // Controle avec la souris
         MouseInputListener mouse = new PanMouseInputListener(mapViewer);
@@ -183,13 +187,15 @@ public final class ViewImpl implements View {
         });
 
 
-        // Boutons zoom in / zoom out
+        // Boutons zoom in / zoom out / recenter
         JPanel zoomPanel = new JPanel();
         zoomPanel.setLayout(new BoxLayout(zoomPanel, BoxLayout.Y_AXIS)); //position verticale
         zoomPanel.setOpaque(false); // transparent to not hide a part of the map
 
         JButton zoomInButton = new JButton("+");
         JButton zoomOutButton = new JButton("-");
+        JButton recenterButton = new JButton("Recentrer");
+        JButton clearPathButton = new JButton("Effacer");
 
         zoomInButton.addActionListener(e -> {
             int zoom = mapViewer.getZoom();
@@ -201,9 +207,18 @@ public final class ViewImpl implements View {
             mapViewer.setZoom(Math.min(zoom + 1, 20));
         });
 
+        recenterButton.addActionListener(e -> {
+            mapViewer.setZoom(4);
+            if (pathFinded) {
+                mapViewer.zoomToBestFit(target, 0.7);
+            }
+        });
+
+
         // Add to the panel
         zoomPanel.add(zoomInButton);
         zoomPanel.add(zoomOutButton);
+        zoomPanel.add(recenterButton);
 
         // Add le panel zoom to the right panel (map)
         mapViewer.setLayout(new BorderLayout());
@@ -246,6 +261,7 @@ public final class ViewImpl implements View {
                 List<PathState> path = (List<PathState>) l;
                 setPath(path);
                 drawPath(path);
+                pathFinded = true;
             }
         } else if (evt.getPropertyName().equals(Controller.LOADING_PROPERTY)) {
             if (evt.getNewValue() instanceof Boolean p)
@@ -329,8 +345,11 @@ public final class ViewImpl implements View {
      */
     @SuppressWarnings("unchecked")
     private void drawPath(List<PathState> path) {
-        if (path == null || path.isEmpty())
+        if (path == null || path.isEmpty()) {
+            pathFinded = false;
+            clearPath();
             return;
+        }
 
         List<GeoPosition> routePoints = new ArrayList<>();
         List<StopEntry> stopsList = new ArrayList<>();
@@ -356,13 +375,13 @@ public final class ViewImpl implements View {
         waypointPainter.setWaypoints(waypoints);
 
         // Superposition des deux painters
-        CompoundPainter<JXMapViewer> compoundPainter = new CompoundPainter<>();
+        compoundPainter = new CompoundPainter<>();
         compoundPainter.setPainters(routePainter, waypointPainter);
         mapViewer.setOverlayPainter(compoundPainter);
 
 
         // Pour recentrer vers le chemin 
-        Set<GeoPosition> target = new HashSet<>(routePoints); // transforme en hash pour passer de list à set
+        target = new HashSet<>(routePoints); // transforme en hash pour passer de list à set
         mapViewer.zoomToBestFit(target, 0.7);
 
 
@@ -398,5 +417,14 @@ public final class ViewImpl implements View {
         GeoPosition newCenter = new GeoPosition(centerNow.getLatitude() + latitudeReposition,centerNow.getLongitude() + longitudeReposition);
         mapViewer.setCenterPosition(newCenter);
     }
+
+    // Efface le chemin dessiné sur la carte
+    private void clearPath() {
+        if (compoundPainter != null) {
+            mapViewer.setOverlayPainter(null);  
+            compoundPainter = null; 
+        }
+    }
+    
 
 }
