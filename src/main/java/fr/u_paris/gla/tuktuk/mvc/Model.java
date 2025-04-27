@@ -92,25 +92,19 @@ public final class Model {
         }
 
         // Appel à Dijkstra
-        List<Itinerary.PathState> paths = itinerary.dijkstraShortestPath(startEntry, endEntry);
-        if (paths == null || paths.isEmpty()) {
-            System.err.println("Aucun chemin trouvé entre " + startEntry.lname + " et " + endEntry.lname);
-            setPath(List.of());
+        List<PathState> candidates = itinerary.dijkstraShortestPath(startEntry, endEntry);
+        if (candidates == null || candidates.isEmpty()) {
+            support.firePropertyChange(Controller.PATH_PROPERTY, this.path, List.<List<PathState>>of());
             setLoading(false);
-            return;
+        return;
         }
 
-        // Affichage du temps du meilleur chemin
-        Itinerary.PathState bestPath = paths.get(0);
-        List<Itinerary.PathState> fullPath = itinerary.finalStatetoFullPath(bestPath);
-        int totalSeconds = itinerary.calculateTotalTravelTime(fullPath);
-        int min = totalSeconds / 60;
-        int sec = totalSeconds % 60;
-        String travelTimeString = String.format("%d min et %d sec", min, sec);
-        System.out.println("Temps de trajet total : " + travelTimeString);
+        List<List<PathState>> allFullPaths = new ArrayList<>();
+        for (PathState endState : candidates) {
+            allFullPaths.add(itinerary.finalStatetoFullPath(endState));
+        }
 
-        setTravelTime(travelTimeString);
-        setPath(fullPath);
+        support.firePropertyChange(Controller.PATH_PROPERTY, this.path, allFullPaths);
         setLoading(false);
 
         // Suppression des stations temporaires

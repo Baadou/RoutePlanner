@@ -258,10 +258,12 @@ public final class ViewImpl implements View {
     public void propertyChange(PropertyChangeEvent evt) {
         if (evt.getPropertyName().equals(Controller.PATH_PROPERTY)) {
             if (evt.getNewValue() instanceof List<?> l) {
-                List<PathState> path = (List<PathState>) l;
-                setPath(path);
-                drawPath(path);
-                pathFinded = true;
+                List<List<PathState>> path = (List<List<PathState>>) l;
+                displayAllPaths(path);
+                if (!path.isEmpty()) {
+                    drawPath(path.get(0));//affichage du trajet le plus court sur la map
+                    pathFinded = true;
+                }
             }
         } else if (evt.getPropertyName().equals(Controller.LOADING_PROPERTY)) {
             if (evt.getNewValue() instanceof Boolean p)
@@ -316,6 +318,36 @@ public final class ViewImpl implements View {
             container.add(label);
         }
     }
+    private void displayAllPaths(List<List<PathState>> allPaths) {
+        path.removeAll();
+        var mainBox = Box.createVerticalBox();
+    
+        for (int i = 0; i < allPaths.size(); i++) {
+            List<PathState> route = allPaths.get(i);
+            PathState last = route.get(route.size() - 1);
+            int totalSec = last.getTotalTime();
+            int min = totalSec / 60, sec = totalSec % 60;
+            JLabel title = new JLabel(String.format("Option %d : %d min %d s", i+1, min, sec));
+            title.setAlignmentX(Component.LEFT_ALIGNMENT);
+            title.setFont(title.getFont().deriveFont(Font.BOLD));
+            mainBox.add(title);
+    
+            var box = Box.createVerticalBox();
+            box.setBorder(BorderFactory.createEmptyBorder(5, 10, 10, 10));
+            for (PathState ps : route) {
+                JLabel step = new JLabel("• " + ps.stop.lname);
+                step.setAlignmentX(Component.LEFT_ALIGNMENT);
+                box.add(step);
+            }
+            mainBox.add(box);
+            mainBox.add(Box.createRigidArea(new Dimension(0, 10)));
+        }
+    
+        path.add(mainBox);
+        path.revalidate();
+        path.repaint();
+    }
+    
 
     private void setLoading(boolean loading) {
         loadingPanel.setVisible(!loading);
