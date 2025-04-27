@@ -149,6 +149,13 @@ public final class ViewImpl implements View {
 
         JScrollPane itineraryScroll = new JScrollPane(path);
 
+        // Augmenter la sensibilité de la barre de défilement
+        itineraryScroll.addMouseWheelListener(e -> {
+            int scollValue = e.getUnitsToScroll();
+            JScrollBar scrollMult = itineraryScroll.getVerticalScrollBar();
+            scrollMult.setValue(scrollMult.getValue() + (scollValue * 20));
+        });
+
         menuPanel.add(searchPanel, BorderLayout.NORTH);
         menuPanel.add(loadingPanel, BorderLayout.CENTER);
         menuPanel.add(itineraryScroll, BorderLayout.CENTER);
