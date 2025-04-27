@@ -4,14 +4,15 @@ import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 import fr.u_paris.gla.tuktuk.idfm.IDFAddressManager;
 import fr.u_paris.gla.tuktuk.idfm.Itinerary;
 import fr.u_paris.gla.tuktuk.idfm.StopEntry;
 import fr.u_paris.gla.tuktuk.idfm.Itinerary.PathState;
+import fr.u_paris.gla.tuktuk.utils.SingleThread;
 
 /**
  * Modèle de l'application selon le patron MVC.
@@ -21,14 +22,15 @@ import fr.u_paris.gla.tuktuk.idfm.Itinerary.PathState;
 public final class Model {
     private List<PathState> path;
     private boolean loading;
-    private List<Suggestion> startCompletions;
-    private List<Suggestion> endCompletions;
 
     private PropertyChangeSupport support;
     private static Itinerary itinerary;
-    
+
     private String travelTime;
-    
+
+    private SingleThread pathThread = new SingleThread();
+    private SingleThread completionThread = new SingleThread();
+
     public Model() {
         support = new PropertyChangeSupport(this);
         itinerary = new Itinerary();
@@ -68,13 +70,11 @@ public final class Model {
     }
 
     private void setStartCompletions(List<Suggestion> startCompletions) {
-        support.firePropertyChange(Controller.START_COMPLETIONS_PROPERTY, this.startCompletions, startCompletions);
-        this.startCompletions = startCompletions;
+        support.firePropertyChange(Controller.START_COMPLETIONS_PROPERTY, null, startCompletions);
     }
 
     private void setEndCompletions(List<Suggestion> endCompletions) {
-        support.firePropertyChange(Controller.END_COMPLETIONS_PROPERTY, this.endCompletions, endCompletions);
-        this.endCompletions = endCompletions;
+        support.firePropertyChange(Controller.END_COMPLETIONS_PROPERTY, null, endCompletions);
     }
 
 
@@ -86,39 +86,44 @@ public final class Model {
      * @param end   nom ou adresse d’arrivée
      */
     public void updatePath(String start, String end) {
-        setLoading(true);
-        StopEntry startEntry = resolveInputToStop(start, true);
-        StopEntry endEntry = resolveInputToStop(end, false);
+        pathThread.setTask(() -> {
+            setLoading(true);
+            StopEntry startEntry = resolveInputToStop(start, true);
+            StopEntry endEntry = resolveInputToStop(end, false);
 
-        if (startEntry == null || endEntry == null) {
-            setPath(List.of());
+            if (startEntry == null || endEntry == null) {
+                setPath(List.of());
+                setLoading(false);
+                return;
+            }
+
+            // Appel à Dijkstra
+            List<PathState> candidates = itinerary.dijkstraShortestPath(startEntry, endEntry);
+            if (Thread.interrupted()) return;
+
+            if (candidates == null || candidates.isEmpty()) {
+                support.firePropertyChange(Controller.PATH_PROPERTY, this.path, List.<List<PathState>>of());
+                setLoading(false);
+                return;
+            }
+
+            List<List<PathState>> allFullPaths = new ArrayList<>();
+            for (PathState endState : candidates) {
+                allFullPaths.add(itinerary.finalStatetoFullPath(endState));
+            }
+
+            if (Thread.interrupted()) return;
+            support.firePropertyChange(Controller.PATH_PROPERTY, this.path, allFullPaths);
             setLoading(false);
-            return;
-        }
 
-        // Appel à Dijkstra
-        List<PathState> candidates = itinerary.dijkstraShortestPath(startEntry, endEntry);
-        if (candidates == null || candidates.isEmpty()) {
-            support.firePropertyChange(Controller.PATH_PROPERTY, this.path, List.<List<PathState>>of());
-            setLoading(false);
-        return;
-        }
-
-        List<List<PathState>> allFullPaths = new ArrayList<>();
-        for (PathState endState : candidates) {
-            allFullPaths.add(itinerary.finalStatetoFullPath(endState));
-        }
-
-        support.firePropertyChange(Controller.PATH_PROPERTY, this.path, allFullPaths);
-        setLoading(false);
-
-        // Suppression des stations temporaires
-        if (startEntry.lname.startsWith("TEMPORARY")) {
-            itinerary.removeTemporaryStop(startEntry);
-        }
-        if (endEntry.lname.startsWith("TEMPORARY")) {
-            itinerary.removeTemporaryStop(endEntry);
-        }
+            // Suppression des stations temporaires
+            if (startEntry.lname.startsWith("TEMPORARY")) {
+                itinerary.removeTemporaryStop(startEntry);
+            }
+            if (endEntry.lname.startsWith("TEMPORARY")) {
+                itinerary.removeTemporaryStop(endEntry);
+            }
+        });
     }
 
     /**
@@ -155,7 +160,7 @@ public final class Model {
      * @param startInput la saisie utilisateur
      */
     public void updateStartInput(String startInput) {
-        setStartCompletions(getCompletions(startInput));
+        completionThread.setTask(() -> getCompletions(startInput, this::setStartCompletions));
     }
 
     /**
@@ -164,20 +169,22 @@ public final class Model {
      * @param endInput la saisie utilisateur
      */
     public void updateEndInput(String endInput) {
-        setEndCompletions(getCompletions(endInput));
+        completionThread.setTask(() -> getCompletions(endInput, this::setEndCompletions));
     }
 
     /**
      * Fournit les suggestions (stations ou adresses) à partir d’un texte.
      * 
      * @param input texte saisi
-     * @return suggestions de complétion
+     * @param setCompletions callabck pour mettre à jour les suggestions
      */
-    private List<Suggestion> getCompletions(String input) {
+    private void getCompletions(String input, Consumer<List<Suggestion>> setCompletions) {
         input = input.trim().toLowerCase();
         List<StopEntry> stations = itinerary.getAllStops();
         var completions = new ArrayList<Suggestion>();
-    
+
+        setCompletions.accept(completions);
+
         for (StopEntry station : stations) {
             if (!station.lname.toLowerCase().startsWith(input)) 
                 continue;
@@ -194,6 +201,9 @@ public final class Model {
                     String line = entry.getKey();
                     String typeTransport = entry.getValue();
                     completions.add(new Suggestion(Suggestion.Type.STATION, station, station.lname, line, typeTransport));
+
+                    if (Thread.interrupted()) return;
+                    setCompletions.accept(completions);
             }
 
             if (completions.size() >= 10) break;
@@ -203,6 +213,8 @@ public final class Model {
             if (addressSuggestions != null) {
                 for (var address : addressSuggestions) {
                     completions.add(new Suggestion(Suggestion.Type.ADDRESS, null, address, null, null));
+                    if (Thread.interrupted()) return;
+                    setCompletions.accept(completions);
                     if (completions.size() >= 20)
                         break;
                 }
@@ -210,7 +222,6 @@ public final class Model {
         } catch (IOException e) {
             System.err.println("Erreur récupération suggestions d’adresses : " + e.getMessage());
         }
-        return completions;
     }
 
     /**
