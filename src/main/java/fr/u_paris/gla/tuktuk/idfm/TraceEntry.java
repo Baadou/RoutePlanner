@@ -36,7 +36,20 @@ public final class TraceEntry {
         this.lastAssignedTime=this.type.firstpassing;
 
     }
-
+    
+    /**
+     * Enum représentant les différents types de trajets disponibles.
+     * <p>
+     * Chaque type de trajet a des propriétés associées :
+     * <ul>
+     *   <li>fréquence des passages (en minutes)</li>
+     *   <li>heure de premier passage</li>
+     *   <li>heure de dernier passage</li>
+     *   <li>vitesse maximale (en km/h)</li>
+     *   <li>accélération moyenne (en m/s²)</li>
+     * </ul>
+     * </p>
+     */
     public enum TraceType {
 
         BUS(10, LocalTime.of(5, 45), LocalTime.of(00, 45), 40, 0.8),
@@ -63,7 +76,6 @@ public final class TraceEntry {
         }
 
         public String toString() {
-
             switch (this) {
                 case BUS:
                     return "BUS";
@@ -83,9 +95,13 @@ public final class TraceEntry {
         }
 
     }
-
+    /**
+     *  * Convertit une chaîne représentant un type de transport en un type de trajet {@link TraceType}.
+     * @param type
+     * @param lname
+     * @return TraceType
+     */
     private TraceType convertoTraceType(String type, String lname) {
-
         switch (type) {
             case "Bus":
                 if (lname.length() >= 2 &&
@@ -103,7 +119,6 @@ public final class TraceEntry {
                 return TraceType.FUNICULAR;
             default:
                 return TraceType.METRO;
-
         }
 
     }

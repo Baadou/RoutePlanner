@@ -56,18 +56,16 @@ public class IDFMNetworkExtractor {
     {48.52479864358566,2.374269923419303},{49.2841040641117,1.822601619337316},{49.19650064460307,1.9300175926868197},{48.560280584178685,2.3189732340588067},
     {48.559311110094654,2.3146356223328337},{48.56327245678696,2.3214687809983956}};
     
-    
-    
+   
+    private static final List<StopEntry> stops=new ArrayList<>(GUESS_STOPS_BY_LINE);
+    private static final Map<String,TraceEntry>traces=new HashMap<>();
+   
 
     /**
      * Extract trace and stops in IDF from iledefrance-mobilites
      * @param destination The CSV's path
      */
     public static void extractIDFM(String destination) {
-    	System.out.println("extractIDM");
-        Map<String, TraceEntry> traces = new HashMap<>();
-        List<StopEntry> stops = new ArrayList<>(GUESS_STOPS_BY_LINE);
-
         try {
             CSVTools.readCSVFromURL(TRACE_FILE_URL, line -> addLine(line, traces));
         } catch (IOException | URISyntaxException e) {
@@ -86,8 +84,6 @@ public class IDFMNetworkExtractor {
         	l.cleanPaths();
             l.fillHoraire();
         }
-      
-
         CSVStreamProvider provider = new CSVStreamProvider(traces.values().iterator());
         try {
             CSVTools.writeCSVToFile(destination,
@@ -97,6 +93,14 @@ public class IDFMNetworkExtractor {
         }
     }
     
+    
+    /**
+     * Trouve l'arrêt connu le plus proche d'un arrêt inconnu donné.
+     *
+     * @param knownstops la liste des arrêts connus parmi lesquels chercher
+     * @param unknow     l'arrêt inconnu pour lequel on cherche le plus proche voisin
+     * @return une entrée {@code (distance, arrêt le plus proche)}
+     */
     
     public static Map.Entry<Double, StopEntry> findClosest(List<StopEntry> knownstops , StopEntry unknow){
     	double bestdistance=Double.MAX_VALUE;
@@ -115,7 +119,13 @@ public class IDFMNetworkExtractor {
     }
     
     
+    /**
+     * Nettoie les traces en tentant de résoudre les arrêts inconnus.
  
+     *
+     * @param traces     la map des trajets indexés par identifiant
+     * @param knownstops la liste des arrêts connus enrichie au cours du traitement
+     */
 
     private static void cleanTraces(Map<String, TraceEntry> traces , List<StopEntry> knownstops) {
         Set<String> toRemove = new HashSet<>();
@@ -160,6 +170,11 @@ public class IDFMNetworkExtractor {
 
     }
     
+    /**
+     * Ajoute des arrêts inexistants prédéfinis à une liste d'arrêts.
+     *
+     * @param stops la liste d'arrêts à compléter avec les arrêts inexistants
+     */
     
     public static void add_notexistentStop(List<StopEntry> stops) {
     	if(stops==null) return; 
@@ -169,11 +184,15 @@ public class IDFMNetworkExtractor {
     		StopEntry stop=new StopEntry(stopsinexistantname[i],latitude,longitude);
     		stops.add(stop);
     	}
-    	
-    	
+
     }
     
-   
+    /**
+     * Tente de résoudre tous les arrêts inconnus présents dans une liste de chemins.
+     *
+     * @param list la liste des chemins à nettoyer
+     * @return un {@link Optional} contenant les arrêts non résolus s'il y en a, sinon {@link Optional#empty()}
+     */
 
     private static Optional<Set<StopEntry>> cleanLine(List<Path> list) {
     	Set<StopEntry>unknowns=new HashSet<>();
@@ -196,30 +215,47 @@ public class IDFMNetworkExtractor {
         
     }
     
+    /**
+    * Crée un nouvel arrêt à partir des données d'une ligne de texte, tente de l'associer
+    * aux trajets existants, puis l'ajoute à la liste des arrêts connus.
+    * 
+    * @param line   tableau de chaînes représentant une ligne de données d'arrêt
+    * @param traces map des trajets existants indexés par leur identifiant
+    * @param stops  liste des arrêts connus à laquelle l'entrée sera ajoutée
+    */
     private static void addStop(String[] line, Map<String, TraceEntry> traces, List<StopEntry> stops) {
         StopEntry entry = new StopEntry(line[IDFM_STOPS_NAME_INDEX], Double.parseDouble(line[IDFM_STOPS_LON_INDEX]),
                 Double.parseDouble(line[IDFM_STOPS_LAT_INDEX]));
-        
         String rid = line[IDFM_STOPS_RID_INDEX];
         traces.computeIfPresent(rid, (k, trace) -> addCandidate(trace, entry));
         stops.add(entry);
     }
+    
+    /**
+     * Parcourt tous les arrêts inconnus d'un trajet et tente d'ajouter un arrêt connu comme candidat.
+     * @param trace le trajet contenant des arrêts potentiellement non identifiés
+     * @param entry l'arrêt connu à tester comme candidat
+     * @return le {@code trace} modifié après tentative d'ajout des candidats
+     */
 
     private static TraceEntry addCandidate(TraceEntry trace, StopEntry entry) {
-      
     	trace.getPaths().forEach(path ->
         		path.iterator().forEachRemaining(unknown ->addCandidate(unknown, entry)));
        
         return trace;
     }
-    
+    /**
+     * Ajoute un arrêt connu comme candidat à un arrêt inconnu s'ils sont géographiquement proches.
+     *
+     * @param unknown l'arrêt potentiellement non identifié à enrichir de candidats
+     * @param entry l'arrêt connu à tester comme candidat
+     */
     private static void addCandidate(StopEntry unknown, StopEntry entry) {
        
     	if (unknown instanceof UnidentifiedStopEntry unidentified) {
     		if ( GPS.distance(entry.latitude, entry.longitude, unidentified.latitude,
     				unidentified.longitude)< QUARTER_KILOMETER) {
-    			unidentified.addCandidate(entry);
-                       
+    			unidentified.addCandidate(entry);    
             }
         }
             
@@ -233,10 +269,7 @@ public class IDFMNetworkExtractor {
     private static void addLine(String[] line, Map<String, TraceEntry> traces) {
         TraceEntry entry = new TraceEntry(line[IDFM_TRACE_SNAME_INDEX], line[IDFM_TRACE_TYPE]);
         List<List<StopEntry>> paths = buildPaths(line[IDFM_TRACE_SHAPE_INDEX]);
-        
-        
         paths.forEach(entry::addPath);
-        
         if (!paths.isEmpty())
             traces.put(line[IDFM_TRACE_ID_INDEX], entry);
     }

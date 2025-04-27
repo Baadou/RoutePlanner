@@ -1,5 +1,6 @@
 package fr.u_paris.gla.tuktuk.idfm;
 
+import java.time.Duration;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -17,8 +18,11 @@ import fr.u_paris.gla.tuktuk.utils.StopTools;
 
 	
 public class Path implements Iterable<StopEntry> {
-	private List<StopEntry> stops=new ArrayList<> ();
     private static final Logger logger =Logger.getLogger(TraceEntry.class.getName());
+
+	private List<StopEntry> stops=new ArrayList<> ();
+    private   Duration totalTravelTime=null;
+    private List<Duration> travelDurations=null;
 
 	
 	public Path(List<StopEntry> l) {
@@ -95,14 +99,36 @@ public class Path implements Iterable<StopEntry> {
     }
 	
 	public void setTime(LocalTime firstPassing,TraceType type) {
+		if(travelDurations==null) {
+			travelDurations=new ArrayList<>();
+			
+			for(int i=1;i<stops.size();i++) {
+				StopEntry prec=stops.get(i-1);	
+				StopEntry current=stops.get(i);
+				long travelDurationSeconds=Math.round(calculArrivedTime(prec.latitude,prec.longitude,current.latitude,current.longitude,type)* 3600 );
+				travelDurations.add(Duration.ofSeconds(travelDurationSeconds));
+			}
+		}
 		stops.get(0).setTime1(firstPassing);
 		for(int i=1;i<stops.size();i++) {
 			StopEntry prec=stops.get(i-1);	
 			StopEntry current=stops.get(i);
-			long travelDurationSeconds=Math.round(calculArrivedTime(prec.latitude,prec.longitude,current.latitude,current.longitude,type)* 3600 );
-			current.setTime1(prec.getTime1().plusSeconds(travelDurationSeconds));			
+			Duration travelDuration=this.travelDurations.get(i-1);
+			current.setTime1(prec.getTime1().plusSeconds(travelDuration.getSeconds()));
 		}
+
 	}
+	
+	public Duration getTotalTraveledTime() {
+		if(totalTravelTime==null) {
+			totalTravelTime=Duration.ofSeconds(0);
+			for(Duration d: travelDurations) {
+				totalTravelTime=totalTravelTime.plus(d);
+			}
+		}
+		return totalTravelTime;
+	}
+	 
 	
 	
 }
