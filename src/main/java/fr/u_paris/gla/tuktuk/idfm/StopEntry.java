@@ -22,7 +22,6 @@ public class StopEntry implements Comparable<StopEntry> {
     public final double latitude;
 
     private LocalTime departTime1 = null;
-    private LocalTime departTime2 = null;
 
 
     private TraceEntry trace;
@@ -95,18 +94,12 @@ public class StopEntry implements Comparable<StopEntry> {
     public void setTime1(LocalTime t) {
         departTime1 = t;
     }
-    public void setTime2(LocalTime t) {
-        departTime2 = t;
-    }
-    
+  
     public LocalTime getTime1() {
+    	if(departTime1==null) return LocalTime.of(0, 0);
     	return departTime1;
     }
     
-    public LocalTime getTime2() {
-    	return departTime2;
-    }
-  
     public void setTrace(TraceEntry trace) {
         this.trace = trace;
     }

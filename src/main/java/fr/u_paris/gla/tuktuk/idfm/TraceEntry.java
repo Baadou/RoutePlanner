@@ -114,8 +114,6 @@ public final class TraceEntry {
         }
     }
 
-    
-
     public List<Path> getPaths() {
         return new ArrayList<>(paths);
 
@@ -128,17 +126,24 @@ public final class TraceEntry {
     
 
     public void fillHoraire() {
+    	
         for (Path path : paths) {
-        	if(this.lastAssignedTime.isAfter(this.type.lastPassing) && 
-        			this.lastAssignedTime.isBefore(this.type.firstpassing)) return;
-        	path.setTime(lastAssignedTime,this.type);
-        	this.lastAssignedTime=this.lastAssignedTime.plusMinutes(this.type.frequence);
+        	if(isNotValidTimeRange(lastAssignedTime,type.firstpassing,type.lastPassing)) {
+        		this.lastAssignedTime=type.firstpassing;
+        	}
+            path.setTime(lastAssignedTime,this.type);
+            this.lastAssignedTime=this.lastAssignedTime.plusMinutes(this.type.frequence);
+        	
         }
     }
     
-    
-
-   
+    private boolean isNotValidTimeRange(LocalTime current, LocalTime firstPassing, LocalTime lastPassing) {
+        if (firstPassing.isBefore(lastPassing)) {
+            return current.isBefore(firstPassing) || current.isAfter(lastPassing);
+        } else {
+            return current.isAfter(lastPassing) && current.isBefore(firstPassing);
+        }
+    }
 
     public String getTypeTrace() {
         return this.type.toString();

@@ -87,23 +87,20 @@ public class Path implements Iterable<StopEntry> {
             double latitude2, double longitude2,TraceType type) {
 
         double distance = GPS.distance(latitude1, longitude1, latitude2, longitude2);
-        //return   NetworkFormat.estimateTravelSeconds(distance, type.toString());
-        return StopTools.distanceToTime(distance, type.max_speed, type.acceleration);
+        double timeInHour= StopTools.distanceToTime(distance, type.max_speed, type.acceleration);
+       
+        return timeInHour;
         
 
     }
 	
 	public void setTime(LocalTime firstPassing,TraceType type) {
 		stops.get(0).setTime1(firstPassing);
-		stops.get(0).setTime2(firstPassing.plusMinutes(type.frequence));
 		for(int i=1;i<stops.size();i++) {
 			StopEntry prec=stops.get(i-1);	
 			StopEntry current=stops.get(i);
-			
-			long travelDurationSeconds=Math.round( calculArrivedTime(prec.latitude,prec.longitude,current.latitude,current.longitude,type)* 3600 );
-			stops.get(i).setTime1(stops.get(i-1).getTime1().plusSeconds(travelDurationSeconds));
-			stops.get(i).setTime2(stops.get(i-1).getTime2().plusSeconds(travelDurationSeconds));
-			
+			long travelDurationSeconds=Math.round(calculArrivedTime(prec.latitude,prec.longitude,current.latitude,current.longitude,type)* 3600 );
+			current.setTime1(prec.getTime1().plusSeconds(travelDurationSeconds));			
 		}
 	}
 	

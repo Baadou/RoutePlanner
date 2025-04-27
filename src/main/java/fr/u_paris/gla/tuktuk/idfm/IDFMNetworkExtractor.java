@@ -44,6 +44,19 @@ public class IDFMNetworkExtractor {
     private static final int GUESS_STOPS_BY_LINE = 5;
     private static final double QUARTER_KILOMETER = .25;
     
+    private static final String []stopsinexistantname={"Calvaire","Grange de Veaux","Boissière","l'Epine RD","Les Ardoines RER","Rue de Seine","Le Parc",
+    		"Tennis","l'Epine","Saint Caprais","Lotissement","Petit Saint Vrain",
+    		"Eglise","Monttessuy","Baudelaire","Trie-Château","Lavilletertre",
+    		"Bouquin","Route d'Evry","Bois Minard"};
+    private static final double[][] coordinatesinexitantstops= {{48.965251375988444,3.200407935545476},{48.9915126146348,3.168616802401073},{48.985664825200665,3.164225755650225}
+    ,{48.535797251874804,2.340341621064356},{48.779027819774555,2.4080342169015547},{48.684819445146836,2.3830866543492726},{48.53888630762096,2.3393409409720665}
+    ,{48.98846831525526,3.165723933062196},{48.53647783176951,2.343028736114271},{48.54100673925779,2.337255035551343},
+    {48.54308733177421,2.3233286545167116},{48.53956241085522,2.3235908950017623},
+    {48.542030663436165,2.333746823287856},{48.68772360229202,2.3846011023355533},
+    {48.52479864358566,2.374269923419303},{49.2841040641117,1.822601619337316},{49.19650064460307,1.9300175926868197},{48.560280584178685,2.3189732340588067},
+    {48.559311110094654,2.3146356223328337},{48.56327245678696,2.3214687809983956}};
+    
+    
     
 
     /**
@@ -70,6 +83,7 @@ public class IDFMNetworkExtractor {
         cleanTraces(traces,stops);
 
         for (TraceEntry l : traces.values()) {
+        	l.cleanPaths();
             l.fillHoraire();
         }
       
@@ -106,43 +120,36 @@ public class IDFMNetworkExtractor {
     private static void cleanTraces(Map<String, TraceEntry> traces , List<StopEntry> knownstops) {
         Set<String> toRemove = new HashSet<>();
         Map<String, TraceEntry> toReclean=new  HashMap<>();
-        List<StopEntry> allunknowns=new ArrayList<>();
+        Set<StopEntry> allunknowns=new HashSet<>();
     	for (Entry<String, TraceEntry> traceEntry : traces.entrySet()) {
-    		Optional<StopEntry> unknown=cleanLine(traceEntry.getValue().getPaths());
+    		Optional<Set<StopEntry>> unknown=cleanLine(traceEntry.getValue().getPaths());
 			if (unknown.isPresent()) {
-                allunknowns.add(unknown.get());
+                allunknowns.addAll(unknown.get());
                 toReclean.put(traceEntry.getKey(),traceEntry.getValue());
             }
 			
         }
-    	knownstops.sort(null);
+    	add_notexistentStop(knownstops);
     	for(StopEntry unknown : allunknowns) {
     		Map.Entry<Double, StopEntry> closest=findClosest(knownstops,unknown);
     		double distance=closest.getKey();
     		StopEntry stop=closest.getValue();
     		if(distance < QUARTER_KILOMETER) {
-    			System.out.println("trouvé");
-    			System.out.println(distance);
-    			System.out.println("found station" +stop);
-    			System.out.println("unknow stop " +unknown.longitude+","+unknown.latitude);
-    			
     			if( unknown instanceof UnidentifiedStopEntry unidentified ) {
     				unidentified.addCandidate(closest.getValue());
     			}
-    			
-    		}else {
-    			System.out.println("non trouvé");
-    			System.out.println(distance);
-    			System.out.println("found station" +stop);
-    			System.out.println("unknow stop " +unknown.longitude+","+unknown.latitude);
     		}
-    		
     	}
     	
     	for (Entry<String, TraceEntry> traceEntry : toReclean.entrySet()) {
-    		Optional<StopEntry> unknown=cleanLine(traceEntry.getValue().getPaths());
+    		Optional<Set<StopEntry>> unknown=cleanLine(traceEntry.getValue().getPaths());
 			if ( unknown.isPresent()) {
-		    	LOGGER.severe(() -> MessageFormat.format("Missing stop for line {0}. Line will be removed",traceEntry.getValue().lname));
+				
+				LOGGER.severe(() -> MessageFormat.format("Missing stop for line {0}. Line will be removed",traceEntry.getValue().lname));
+				for(StopEntry stop :unknown.get() ) {
+					System.out.println(stop.longitude+","+stop.latitude);
+				}
+		    	
 		    	toRemove.add(traceEntry.getKey());
             }
 			
@@ -153,21 +160,40 @@ public class IDFMNetworkExtractor {
 
     }
     
+    
+    public static void add_notexistentStop(List<StopEntry> stops) {
+    	if(stops==null) return; 
+    	for(int i=0;i<stopsinexistantname.length;i++) {
+    		double longitude=coordinatesinexitantstops[i][0];
+    		double latitude=coordinatesinexitantstops[i][1];
+    		StopEntry stop=new StopEntry(stopsinexistantname[i],latitude,longitude);
+    		stops.add(stop);
+    	}
+    	
+    	
+    }
+    
    
 
-    private static Optional<StopEntry> cleanLine(List<Path> list) {
+    private static Optional<Set<StopEntry>> cleanLine(List<Path> list) {
+    	Set<StopEntry>unknowns=new HashSet<>();
         for (Path path : list) {
             for (int i=0;i<path.getSize();i++) {
                 if (path.getStop(i) instanceof UnidentifiedStopEntry unidentified) {
                     StopEntry resolved = unidentified.resolve();
                     if (resolved == null) {
-                    	return Optional.of(unidentified);
+                    	unknowns.add(unidentified);
+                    	continue;
                     }
                     path.setStop(i, resolved);
                 }
             }
         }
-        return Optional.empty();
+        
+        
+        if(unknowns.size()==0)return Optional.empty();
+        else return Optional.of(unknowns);
+        
     }
     
     private static void addStop(String[] line, Map<String, TraceEntry> traces, List<StopEntry> stops) {
