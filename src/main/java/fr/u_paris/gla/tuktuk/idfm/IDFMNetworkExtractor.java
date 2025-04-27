@@ -84,50 +84,23 @@ public class IDFMNetworkExtractor {
     }
     
     
-    //public void remplir_stations_absentes()
-    
-    
-    private static Map.Entry<Integer,Integer> findClosestByLat(List<StopEntry> stops, StopEntry targetstop) {
-        int low = 0;
-        int high = stops.size() -1;
-        StopEntry closest = null;
-        double bestDistance = Double.MAX_VALUE;
-
-        while (low <= high) {
-            int mid = (low + high) / 2;
-
-            StopEntry midStop = stops.get(mid);
-            if(midStop.equals(targetstop))  return new AbstractMap.SimpleEntry<Double, StopEntry>(Double.valueOf(0.),midStop);
-
-            StopEntry precStop=null,nextStop=null;
-           //double distancemidtotg=Double.MAX_VALUE,distanceprectotg=Double.MAX_VALUE,distancenexttotg=Double.MAX_VALUE;
-            
-            /*if(mid-1>=0) {
-            	precStop=stops.get(mid-1);
-            	distanceprectotg=GPS.distance(precStop.latitude,precStop.longitude , targetstop.latitude,targetstop.longitude );
-            }
-            if(mid+1<stops.size()) {
-            	nextStop=stops.get(mid+1);
-            	distancenexttotg=GPS.distance(nextStop.latitude,nextStop.longitude , targetstop.latitude,targetstop.longitude );
-            }*/
-            
-
-            //distancemidtotg = GPS.distance(midStop.latitude,midStop.longitude , targetstop.latitude,targetstop.longitude );
-            double distance=GPS.distance(midStop.latitude,midStop.longitude , targetstop.latitude,targetstop.longitude );
-            //double mindistance=Math.min(distancemidtotg, Math.min(distancenexttotg, distanceprectotg));
-            if(distance < bestDistance) bestDistance=distance;
-            if (distance < 0.25) {
-               
-            }else {
-            	
-            }
-            
-            
-            
-        }
-
-        return new AbstractMap.SimpleEntry<Double, StopEntry>(Double.valueOf(bestDistance),closest);
+    public static Map.Entry<Double, StopEntry> findClosest(List<StopEntry> knownstops , StopEntry unknow){
+    	double bestdistance=Double.MAX_VALUE;
+    	StopEntry closest=null;
+    	double distance;
+    	for(StopEntry stop :knownstops) {
+    		distance=GPS.distance(stop.latitude, stop.longitude, unknow.latitude, unknow.longitude);
+    		if(distance <bestdistance) {
+    			closest=stop;
+    			bestdistance=distance;
+    			
+    		}
+    		
+    	}
+    	return new AbstractMap.SimpleEntry<Double,StopEntry>(bestdistance,closest);
     }
+    
+    
  
 
     private static void cleanTraces(Map<String, TraceEntry> traces , List<StopEntry> knownstops) {
