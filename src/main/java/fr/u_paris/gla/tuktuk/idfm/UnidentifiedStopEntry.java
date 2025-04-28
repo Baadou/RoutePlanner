@@ -6,6 +6,7 @@ package fr.u_paris.gla.tuktuk.idfm;
 import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 
@@ -18,6 +19,7 @@ import fr.u_paris.gla.tuktuk.utils.GPS;
  * @author Emmanuel Bigeon
  */
 public final class UnidentifiedStopEntry extends StopEntry {
+	private  static HashSet<UnidentifiedStopEntry> unknownStops=new HashSet<>();
     private List<StopEntry> candidates = new ArrayList<>();
 
     /**
@@ -26,13 +28,13 @@ public final class UnidentifiedStopEntry extends StopEntry {
      * @param longitude
      * @param latitude
      */
-    public UnidentifiedStopEntry(double latitude, double longitude) {
-        super("Unidentified", latitude, longitude); //$NON-NLS-1$
+    private UnidentifiedStopEntry(double latitude, double longitude) {
+    	super("Unidentified", latitude, longitude); //$NON-NLS-1$
     }
 
     @Override
     public String toString() {
-        return MessageFormat.format("UnidentifiedStop [candidates={0}]", this.candidates); //$NON-NLS-1$
+        return MessageFormat.format("UnidentifiedStop [candidates={0}]",this.candidates); //$NON-NLS-1$
     }
 
     /**
@@ -71,8 +73,27 @@ public final class UnidentifiedStopEntry extends StopEntry {
             return false;
         if (getClass() != obj.getClass())
             return false;
+       
         UnidentifiedStopEntry other = (UnidentifiedStopEntry) obj;
+        if(other.latitude!=this.latitude || other.longitude!=this.longitude ) {
+        	return false;
+        }
         return Objects.equals(candidates, other.candidates);
+    }
+    
+    public static UnidentifiedStopEntry  createuidentified(double latitude, double longitude) {
+    	for (UnidentifiedStopEntry unknown : unknownStops) {
+    		if(unknown.latitude==latitude && unknown.longitude==longitude ) {
+    			return unknown;
+    		}
+    	}
+    	UnidentifiedStopEntry unknownnew=new UnidentifiedStopEntry(latitude,longitude);
+    	unknownStops.add(unknownnew);
+    	return unknownnew;
+    }
+    
+    public static void cleanFactory() {
+    	unknownStops.clear();
     }
 
 }

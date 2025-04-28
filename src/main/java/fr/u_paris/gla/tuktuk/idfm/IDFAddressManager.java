@@ -10,6 +10,7 @@ import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Optional;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.stream.Stream;
@@ -22,6 +23,7 @@ import com.opencsv.CSVReader;
 import com.opencsv.CSVReaderBuilder;
 import com.opencsv.exceptions.CsvValidationException;
 
+import fr.u_paris.gla.tuktuk.idfm.AddressData.Coordinate;
 import fr.u_paris.gla.tuktuk.utils.CSVTools;
 
 public class IDFAddressManager {
@@ -41,6 +43,8 @@ public class IDFAddressManager {
             VAL_DE_MARNE_URL, HAUTS_DE_SEINE_URL, SEINE_SAINT_DENIS_URL };
 
     private static final String CSV_PATH = "src/main/resources/fr/u_paris/gla/tuktuk/AddressIDF.csv";
+   
+    private static AddressData addresses=new AddressData();
 
     /**
      * Add the address in the line to the list
@@ -59,6 +63,9 @@ public class IDFAddressManager {
             adresses.add(tmp);
         }
     }
+    
+    
+  
 
     /**
      * Get the GPS coordinates of an address
@@ -89,43 +96,91 @@ public class IDFAddressManager {
         }
 
         System.out.println("Looking for " + number + " " + street + " " + city);
-
+        
         try {
-            Path p = Paths.get(CSV_PATH);
+        	Path p = Paths.get(CSV_PATH);
             Reader reader = Files.newBufferedReader(p);
             CSVParser parser = new CSVParserBuilder().withSeparator(';').withIgnoreQuotations(true).build();
             CSVReader csvReader = new CSVReaderBuilder(reader).withCSVParser(parser).build();
             List<String[]> l = csvReader.readAll();
-
+            Iterator<String[]> it=l.iterator();
+            it.next();
             if (number.equals("")) {
-                for (String[] s : l) {
-                    if (s[1].toLowerCase().equals(street) && s[2].toLowerCase().equals(city)) {
-                        latitude = s[3];
-                        longitude = s[4];
-                        break;
-                    }
-                }
+            	for (String[] s : l) {
+            		if (s[1].toLowerCase().equals(street) && s[2].toLowerCase().equals(city)) {
+            			latitude = s[3];
+            			longitude = s[4];
+            			break;
+            		}
+            	}
             } else {
-                for (String[] s : l) {
-                    if (s[0].toLowerCase().equals(number) && s[1].toLowerCase().equals(street)
-                            && s[2].toLowerCase().equals(city)) {
-                        latitude = s[3];
-                        longitude = s[4];
-                        break;
-                    }
-                }
-            }
-            csvReader.close();
-        } catch (Exception e) {
-            System.out.println("error while reading csv");
-        }
+            	for (String[] s : l) {
+            		if (s[0].toLowerCase().equals(number) && s[1].toLowerCase().equals(street)
+            				&& s[2].toLowerCase().equals(city)) {
+            			latitude = s[3];
+            			longitude = s[4];
+            			break;
+            		}
+            	}
+            }	
+                
+               csvReader.close();
+         } catch (Exception e) {
+        	 System.out.println("error while reading csv");
+         }
 
         if (latitude.equals(longitude) && latitude.equals("")) {
             throw new UnknownAddressException(address);
         }
+        System.out.println("fini le premier");
 
         double[] coords = { Double.parseDouble(latitude), Double.parseDouble(longitude) };
         return coords;
+    }
+    
+    
+    public static double[] getCoordsFromAddress2(String address)throws Exception {
+    	
+    	String[] split = address.split(",");
+        String number = "";
+        String street = "";
+        String city = "";
+        String latitude = "";
+        String longitude = "";
+
+        if (split.length == 3) {
+            number = split[0].toLowerCase();
+            street = split[1].toLowerCase();
+            city = split[2].toLowerCase();
+        } else {
+            street = split[0].toLowerCase();
+            city = split[1].toLowerCase();
+        }
+    	if(addresses==null) {
+    		addresses=new AddressData();
+    		try {
+    			Path p = Paths.get(CSV_PATH);
+                Reader reader = Files.newBufferedReader(p);
+                CSVParser parser = new CSVParserBuilder().withSeparator(';').withIgnoreQuotations(true).build();
+                CSVReader csvReader = new CSVReaderBuilder(reader).withCSVParser(parser).build();
+                List<String[]> l = csvReader.readAll();
+                System.out.println(l.size());
+                for(int i=1;i<l.size();i++) {
+                	addresses.addAddress(l.get(i));
+                	System.out.println(i);
+                }
+                csvReader.close();
+    		}catch(Exception e) {
+    			System.out.println("error while reading csv");
+    			e.printStackTrace();
+    		}
+    	}
+    	
+    	Optional<Coordinate> res= addresses.getCoordination(city, street, number);
+    	 if (res.isEmpty()) {
+             throw new UnknownAddressException(address);
+         }
+    	 return new double []{res.get().latitude,res.get().longitude};
     }
 
     /**
@@ -280,11 +335,11 @@ public class IDFAddressManager {
     public static void main(String[] args) throws IOException, URISyntaxException {
         extractAddresses(CSV_PATH);
         try {
-            double[] coords = getCoordsFromAddress("5a,église Saint-Léger,Morainvilliers");
+            double[] coords = getCoordsFromAddress2("5a,église Saint-Léger,Morainvilliers");
             // "5a";"église Saint-Léger";"Morainvilliers";"48.935137";"1.943736"
             System.out.println(coords[0] + ";" + coords[1]);
 
-            double[] coords2 = getCoordsFromAddress("6,avenue louis luc,choisy-le-roi");
+            double[] coords2 = getCoordsFromAddress2("6,avenue louis luc,choisy-le-roi");
             // "6";"Avenue Louis Luc";"Choisy-le-Roi";"48.760416";"2.414764"
             System.out.println(coords2[0] + ";" + coords2[1]);
         } catch (Exception e) {

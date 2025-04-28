@@ -8,6 +8,7 @@ import java.util.Properties;
 import java.util.Scanner;
 
 import javax.swing.SwingUtilities;
+import javax.swing.plaf.synth.SynthOptionPaneUI;
 
 import fr.u_paris.gla.tuktuk.idfm.IDFAddressManager;
 import fr.u_paris.gla.tuktuk.idfm.IDFMNetworkExtractor;
@@ -130,7 +131,11 @@ public class App {
             }
 
             try {
-                double[] startCoords = IDFAddressManager.getCoordsFromAddress(startAddress);
+                double[] startCoords =IDFAddressManager.getCoordsFromAddress(startAddress);
+                //System.out.println(startCoords);
+                //double [] startCoords2 =IDFAddressManager.getCoordsFromAddress2(startAddress);
+                
+                //System.out.println(startCoords  + " et 2 :"+startCoords2);
                 double[] endCoords = IDFAddressManager.getCoordsFromAddress(destinationAddress);
 
                 System.out.println("Coordonnées de départ : " + startCoords[0] + ", " + startCoords[1]);

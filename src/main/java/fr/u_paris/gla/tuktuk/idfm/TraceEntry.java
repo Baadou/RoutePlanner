@@ -8,6 +8,8 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.logging.Logger;
+import java.util.logging.Logger;
 
 /**
  * Representation of a transport line
@@ -15,10 +17,12 @@ import java.util.List;
  * @author Emmanuel Bigeon
  */
 public final class TraceEntry {
+
     public final String lname;
-    private List<List<StopEntry>> paths = new ArrayList<>();
+    private List<Path> paths = new ArrayList<>();
     public final TraceType type;
     public final String color;
+    private LocalTime lastAssignedTime;
 
     /**
      * Create a transport line.
@@ -30,33 +34,39 @@ public final class TraceEntry {
         this.lname = lname;
         this.type = convertoTraceType(type, lname);
         this.color = color;
+        this.lastAssignedTime = this.type.firstpassing;
+
     }
 
+    /**
+     * Enum représentant les différents types de trajets disponibles.
+     * <p>
+     * Chaque type de trajet a des propriétés associées :
+     * <ul>
+     * <li>fréquence des passages (en minutes)</li>
+     * <li>heure de premier passage</li>
+     * <li>heure de dernier passage</li>
+     * <li>vitesse maximale (en km/h)</li>
+     * <li>accélération moyenne (en m/s²)</li>
+     * </ul>
+     * </p>
+     */
     public enum TraceType {
 
-        BUS(10, LocalDateTime.of(LocalDate.now(), LocalTime.of(5, 45)),
-                LocalDateTime.of(LocalDate.now().plusDays(1), LocalTime.of(00, 45)), 40, 0.8),
-        METRO(5, LocalDateTime.of(LocalDate.now(), LocalTime.of(5, 30)),
-                LocalDateTime.of(LocalDate.now().plusDays(1), LocalTime.of(1, 15)), 70, 1.0),
-        TRAM(10, LocalDateTime.of(LocalDate.now(), LocalTime.of(5, 00)),
-                LocalDateTime.of(LocalDate.now().plusDays(1), LocalTime.of(1, 0)), 50, 1.2),
-        RAIL(15, LocalDateTime.of(LocalDate.now(), LocalTime.of(4, 30)),
-                LocalDateTime.of(LocalDate.now().plusDays(1), LocalTime.of(1, 15)), 120, 1.0),
-        FUNICULAR(20, LocalDateTime.of(LocalDate.now(), LocalTime.of(8, 00)),
-                LocalDateTime.of(LocalDate.now(), LocalTime.of(22, 00)), 30, 0.5),
-        NOCTILIEN(15, LocalDateTime.of(LocalDate.now(), LocalTime.of(00, 30)),
-                LocalDateTime.of(LocalDate.now(), LocalTime.of(05, 30)), 80, 1.2);
-        ;
+        BUS(10, LocalTime.of(5, 45), LocalTime.of(00, 45), 40, 0.8),
+        METRO(5, LocalTime.of(5, 30), LocalTime.of(1, 15), 70, 1.0),
+        TRAM(10, LocalTime.of(5, 00), LocalTime.of(1, 0), 50, 1.2),
+        RAIL(15, LocalTime.of(4, 30), LocalTime.of(1, 15), 120, 1.0),
+        FUNICULAR(20, LocalTime.of(8, 00), LocalTime.of(22, 00), 30, 0.5),
+        NOCTILIEN(15, LocalTime.of(00, 30), LocalTime.of(05, 30), 80, 1.2);
 
         public final int frequence;
-        public final LocalDateTime firstpassing;
-        public final LocalDateTime lastPassing;
-        /* speed in km/h */
-        public final int max_speed;
+        public final LocalTime firstpassing;
+        public final LocalTime lastPassing;
+        public final int max_speed; /* speed in km/h */
         public final double acceleration;
 
-        private TraceType(int frequence, LocalDateTime d, LocalDateTime e, int speed, double acc) {
-
+        private TraceType(int frequence, LocalTime d, LocalTime e, int speed, double acc) {
             this.frequence = frequence;
             this.firstpassing = d;
             this.lastPassing = e;
@@ -66,7 +76,6 @@ public final class TraceEntry {
         }
 
         public String toString() {
-
             switch (this) {
                 case BUS:
                     return "BUS";
@@ -87,8 +96,15 @@ public final class TraceEntry {
 
     }
 
+    /**
+     * * Convertit une chaîne représentant un type de transport en un type de trajet
+     * {@link TraceType}.
+     * 
+     * @param type
+     * @param lname
+     * @return TraceType
+     */
     private TraceType convertoTraceType(String type, String lname) {
-
         switch (type) {
             case "Bus":
                 if (lname.length() >= 2 &&
@@ -106,80 +122,43 @@ public final class TraceEntry {
                 return TraceType.FUNICULAR;
             default:
                 return TraceType.METRO;
-
         }
 
     }
 
     public void cleanPaths() {
-        for (int i = 0; i < paths.size(); i++) {
-            List<StopEntry> originalPath = paths.get(i);
-            List<StopEntry> cleanedPath = new ArrayList<>();
-
-            StopEntry last = null;
-            for (StopEntry s : originalPath) {
-                if (s != last) {
-                    cleanedPath.add(s);
-                } else {
-                    System.out.println("[CLEAN] doublon consécutif supprimé dans path " + i + " : " + s.lname);
-                }
-                last = s;
-            }
-
-            paths.set(i, cleanedPath);
+        for (Path p : paths) {
+            p.clean();
         }
     }
 
-    // FIXME list of lists are bad practice in direct access...
-    /** @return the list of paths */
-
-    /*
-     * public StopEntry[][] getPaths() {
-     * return paths.stream()
-     * .map(path->path.toArray(new StopEntry[path.size()]))
-     * .collect(Collectors.toList());
-     * 
-     * 
-     * }
-     */
-
-    public List<List<StopEntry>> getPaths() {
+    public List<Path> getPaths() {
         return new ArrayList<>(paths);
 
     }
 
     public void addPath(List<StopEntry> path) {
-        paths.add(new ArrayList<>(path));
+        paths.add(new Path(path));
     }
 
-    /**
-     * @param void
-     *             All terminus stop will fill with first passing time
-     *             need to be called before use traceEntry
-     */
-
     public void fillHoraire() {
-        for (int i = 0; i < paths.size(); i++) {
-            List<StopEntry> l = paths.get(i);
-            l.get(0).setTime(type.firstpassing.plusMinutes(i * 60), type.lastPassing, type.frequence);
-            l.get(0).setTrace(this);
-            for (int j = 1; j < l.size(); j++) {
-                StopEntry current = l.get(j);
-                StopEntry previous = l.get(j - 1);
-                if (current != previous) {
-                    current.setPrec(previous);
-                } else {
-                    System.out.println("[DEBUG] Boucle directe dans path " + i + " : " + current.lname);
-                }
-                current.setTrace(this);
 
+        for (Path path : paths) {
+            if (isNotValidTimeRange(lastAssignedTime, type.firstpassing, type.lastPassing)) {
+                this.lastAssignedTime = type.firstpassing;
             }
+            path.setTime(lastAssignedTime, this.type);
+            this.lastAssignedTime = this.lastAssignedTime.plusMinutes(this.type.frequence);
 
         }
     }
 
-    public LocalDateTime lastPassing() {
-        return this.type.lastPassing;
+    private boolean isNotValidTimeRange(LocalTime current, LocalTime firstPassing, LocalTime lastPassing) {
+        if (firstPassing.isBefore(lastPassing)) {
+            return current.isBefore(firstPassing) || current.isAfter(lastPassing);
+        } else {
+            return current.isAfter(lastPassing) && current.isBefore(firstPassing);
+        }
     }
 
     public String getTypeTrace() {

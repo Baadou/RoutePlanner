@@ -33,9 +33,9 @@ public final class Model {
         itinerary = new Itinerary();
         itinerary.parseFile("src/main/resources/fr/u_paris/gla/tuktuk/stations.txt", "");
     }
-    
+
     public static Itinerary getItinerary() {
-            return itinerary;
+        return itinerary;
     }
 
     /**
@@ -202,9 +202,9 @@ public final class Model {
         outer: for (StopEntry station : stations) {
             if (!station.lname.toLowerCase().startsWith(input)) 
                 continue;
-    
+
             // Récupère map ligne,type pour une station
-            Map<String,String> lineTypes = itinerary.getLineAtStop(station);
+            Map<String, String> lineTypes = itinerary.getLineAtStop(station);
 
             if (lineTypes.isEmpty()) {
                 // pas de ligne pas de suggestion

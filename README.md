@@ -25,11 +25,11 @@ Une fois le programme compilé, vous trouverez un jar executable dans le dossier
 java -jar target/project-2024.1.0.0-SNAPSHOT.jar
 ```
 
-L'option de lancement `--info` causera l'affichage dans la console d'informations de l'application.
+L'option de lancement `info` causera l'affichage dans la console d'informations de l'application.
 
-L'option de lancement `--gui` lancera l'affichage de l'interface graphique de l'application.
+L'option de lancement `gui` lancera l'affichage de l'interface graphique de l'application.
 
-L'option de lancement `--term` lancera la simulation de l'application dans le terminal.
+L'option de lancement `term` lancera la simulation de l'application dans le terminal.
 
 ## Autre façon de lancer le programme
 
@@ -37,7 +37,7 @@ Executer une fois : chmod u+x start.sh
 Puis exécuter le script start.sh avec les options suivantes :
 
 ```
-./start.sh --info
-./start.sh --gui
-./start.sh --term
+./start.sh info
+./start.sh gui
+./start.sh term
 ```

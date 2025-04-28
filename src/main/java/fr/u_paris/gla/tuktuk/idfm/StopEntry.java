@@ -6,6 +6,7 @@ package fr.u_paris.gla.tuktuk.idfm;
 import java.text.MessageFormat;
 import java.util.Objects;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 
 import fr.u_paris.gla.tuktuk.io.NetworkFormat;
 import fr.u_paris.gla.tuktuk.utils.GPS;
@@ -20,13 +21,8 @@ public class StopEntry implements Comparable<StopEntry> {
     public final double longitude;
     public final double latitude;
 
-    private LocalDateTime departTime = null;
-    private LocalDateTime firsTime = null;
-    private LocalDateTime finDateTime = null;
+    private LocalTime departTime1 = null;
 
-    private StopEntry precStop = null;
-
-    private int frequence = 0;
 
     private TraceEntry trace;
 
@@ -95,61 +91,15 @@ public class StopEntry implements Comparable<StopEntry> {
                         .doubleToLongBits(other.longitude);
     }
 
-    public void setTime(LocalDateTime t, LocalDateTime end, int freq) {
-        this.frequence = freq;
-        firsTime = t;
-        departTime = t;
-        finDateTime = end;
+    public void setTime1(LocalTime t) {
+        departTime1 = t;
     }
-
-    private static LocalDateTime calculArrivedTime(double latitude1, double longitude1,
-            double latitude2, double longitude2, LocalDateTime precDepartDateTime,
-            int speed, double acceleration, TraceEntry trace) {
-
-        double distance = GPS.distance(latitude1, longitude1, latitude2, longitude2);
-        long duration = NetworkFormat.estimateTravelSeconds(distance, trace.getTypeTrace());
-        return precDepartDateTime.plusSeconds(duration);
-
+  
+    public LocalTime getTime1() {
+    	if(departTime1==null) return LocalTime.of(0, 0);
+    	return departTime1;
     }
-
-    public LocalDateTime getTime() {
-        if (precStop == null) {
-            int i = 1;
-            while (departTime.isBefore(LocalDateTime.now())) {
-                i = i * 2;
-                departTime = departTime.plusMinutes(frequence * i);
-                if (departTime.isBefore(this.finDateTime)) {
-                    departTime = firsTime.plusDays(1);
-                    break;
-                }
-
-            }
-        } else {
-
-            if (departTime == null || departTime.isBefore(LocalDateTime.now())) {
-
-                LocalDateTime starttime = precStop.getTime();
-                departTime = calculArrivedTime(precStop.latitude, precStop.longitude, latitude, longitude, starttime,
-                        trace.type.max_speed, trace.type.acceleration, trace);
-            }
-
-        }
-
-        return departTime;
-
-    }
-
-    /**
-     * @par
-     */
-
-    public void setPrec(StopEntry prec) {
-        if (prec == this) {
-            throw new IllegalArgumentException("Un Stop ne peut pas être son propre précédent");
-        }
-        this.precStop = prec;
-    }
-
+    
     public void setTrace(TraceEntry trace) {
         this.trace = trace;
     }
