@@ -39,7 +39,9 @@ public final class ViewImpl implements View {
     private JFrame frame;
     private JPanel menuPanel;
     private CompletableTextField startInput;
+    private LocationInput startLocation;
     private CompletableTextField endInput;
+    private LocationInput endLocation;
     private JButton submitButton;
 
     private Container loadingPanel;
@@ -298,7 +300,10 @@ public final class ViewImpl implements View {
 
     @Override
     public void onSubmit(SubmitHandler handler) {
-        ActionListener al = e -> handler.handleSubmit(startInput.getText(), endInput.getText());
+        ActionListener al = e -> {
+            System.err.printf("startInput: %s, endInput: %s\n", startInput.getLocationInput(), endInput.getLocationInput());
+            handler.handleSubmit(startInput.getLocationInput(), endInput.getLocationInput());
+        };
 
         submitButton.addActionListener(al);
         startInput.addActionListener(al);

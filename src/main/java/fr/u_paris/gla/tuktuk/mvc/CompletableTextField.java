@@ -21,9 +21,14 @@ import javax.swing.event.AncestorListener;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
+import fr.u_paris.gla.tuktuk.mvc.LocationInput.SuggestionInput;
+import fr.u_paris.gla.tuktuk.mvc.LocationInput.UserInput;
+import fr.u_paris.gla.tuktuk.mvc.Suggestion.Station;
+
 
 final class CompletableTextField extends JTextField {
     private JWindow popup;
+    private LocationInput location = new UserInput("");
 
     CompletableTextField() {
         super(50);
@@ -70,6 +75,28 @@ final class CompletableTextField extends JTextField {
                 popup.setVisible(false);
             }
         });
+
+        this.getDocument().addDocumentListener(new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent e) {
+                handleTextChange();
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent e) {
+                handleTextChange();
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent e) {
+                handleTextChange();
+            }
+
+            private void handleTextChange() {
+                String text = textfield.getText();
+                location = new UserInput(text);
+            }
+        });
     }
 
     public void setCompletions(List<Suggestion> completions) {
@@ -80,9 +107,9 @@ final class CompletableTextField extends JTextField {
         for (Suggestion completion : completions) {
             var panel = new JPanel(new java.awt.BorderLayout());
 
-            String lineCompletion = completion.label;
-            if (completion.type == Suggestion.Type.STATION && completion.nameLine != null && completion.transportType != null) {
-                lineCompletion += String.format(" — %s %s", completion.transportType.toUpperCase(), completion.nameLine);
+            String lineCompletion = completion.name();
+            if (completion instanceof Station s) {
+                lineCompletion += String.format(" — %s %s", s.transportType().toUpperCase(), s.nameLine());
             }
             var label = new JLabel(lineCompletion);
             panel.add(label, java.awt.BorderLayout.CENTER);
@@ -99,7 +126,8 @@ final class CompletableTextField extends JTextField {
             panel.addMouseListener(new MouseAdapter() {
                 @Override
                 public void mouseClicked(MouseEvent e) {
-                    textfield.setText(completion.label);
+                    textfield.setText(completion.name());
+                    location = new SuggestionInput(completion);
                     popup.setVisible(false);
                 }
     
@@ -147,5 +175,9 @@ final class CompletableTextField extends JTextField {
                 popup.setVisible(true);
             }
         });
+    }
+
+    public LocationInput getLocationInput() {
+        return location;
     }
 }

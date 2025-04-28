@@ -80,7 +80,7 @@ public final class Model {
      * @param start nom ou adresse de départ
      * @param end   nom ou adresse d’arrivée
      */
-    public void updatePath(String start, String end) {
+    public void updatePath(LocationInput start, LocationInput end) {
         pathThread.setTask(() -> {
             setLoading(true);
             StopEntry startEntry = resolveInputToStop(start, true);
@@ -130,22 +130,36 @@ public final class Model {
      * @param isStart true si c’est pour le point de départ (log seulement)
      * @return StopEntry correspondante ou null
      */
-    private StopEntry resolveInputToStop(String input, boolean isStart) {
-        List<StopEntry> candidates = itinerary.findStopsStartingWith(input);
-        StopEntry entry = candidates.isEmpty() ? null : candidates.get(0);
-        if (entry != null)
-            return entry;
+    private StopEntry resolveInputToStop(LocationInput input, boolean isStart) {
+        if (input instanceof LocationInput.SuggestionInput suggestion) {
+            if (suggestion.suggestion() instanceof Suggestion.Station station) {
+                return station.entry();
+            } else if (suggestion.suggestion() instanceof Suggestion.Address address) {
+                return itinerary.addTemporaryStop(address.address().latitude(),
+                                                  address.address().longitude(),
+                                                  "TEMPORARY_" + (isStart ? "START" : "END"));
+            } else {
+                throw new RuntimeException("Model::resolveInputToStop: unknown suggestion " + suggestion);
+            }
+        } else if (input instanceof LocationInput.UserInput userInput) {
+            List<StopEntry> candidates = itinerary.findStopsStartingWith(userInput.value());
+            StopEntry entry = candidates.isEmpty() ? null : candidates.get(0);
+            if (entry != null)
+                return entry;
 
-        try {
-            double[] coords = IDFAddressManager.getCoordsFromAddress(input);
-            System.out.printf("Coordonnées de %s : (%f, %f)\n", isStart ? "départ" : "destination", coords[0],
-                    coords[1]);
-            StopEntry temporary = itinerary.addTemporaryStop(coords[0], coords[1],
-                    "TEMPORARY_" + (isStart ? "START" : "END"));
-            return temporary;
-        } catch (Exception e) {
-            System.err.println("Erreur lors de la résolution de l'adresse : " + input);
-            return null;
+            try {
+                double[] coords = IDFAddressManager.getCoordsFromAddress(userInput.value());
+                System.out.printf("Coordonnées de %s : (%f, %f)\n", isStart ? "départ" : "destination", coords[0],
+                                  coords[1]);
+                StopEntry temporary = itinerary.addTemporaryStop(coords[0], coords[1],
+                                                                 "TEMPORARY_" + (isStart ? "START" : "END"));
+                return temporary;
+            } catch (Exception e) {
+                System.err.println("Erreur lors de la résolution de l'adresse : " + input);
+                return null;
+            }
+        } else {
+            throw new RuntimeException("Model::resolveInputToStop: unknown locationInput " + input);
         }
     }
 
@@ -200,17 +214,20 @@ public final class Model {
             for (var entry : lineTypes.entrySet()) { //EntrySet idéal parcours d'une map pour accéder directement à la clé et la valeur
                     String line = entry.getKey();
                     String typeTransport = entry.getValue();
-                    completions.add(new Suggestion(Suggestion.Type.STATION, station, station.lname, line, typeTransport));
+                    completions.add(new Suggestion.Station(station, line, typeTransport));
 
                     if (Thread.interrupted()) return;
                     setCompletions.accept(completions);
+
+                    if (completions.size() >= 10) break;
             }
         }
         try {
-            var addressSuggestions = IDFAddressManager.getAddressSuggestions(input);
+            var addressSuggestions = IDFAddressManager.getAddressSuggestions(input, 20 - completions.size());
             if (addressSuggestions != null) {
                 for (var address : addressSuggestions) {
-                    completions.add(new Suggestion(Suggestion.Type.ADDRESS, null, address, null, null));
+                    completions.add(new Suggestion.Address(address));
+
                     if (Thread.interrupted()) return;
                     setCompletions.accept(completions);
                 }
