@@ -215,23 +215,22 @@ public final class Model {
                     String line = entry.getKey();
                     String typeTransport = entry.getValue();
                     completions.add(new Suggestion.Station(station, line, typeTransport));
-
-                    if (Thread.interrupted()) return;
-                    setCompletions.accept(completions);
-
                     if (completions.size() >= 10) break;
             }
+
+            if (Thread.interrupted()) return;
+            setCompletions.accept(completions);
         }
         try {
             var addressSuggestions = IDFAddressManager.getAddressSuggestions(input, 20 - completions.size());
             if (addressSuggestions != null) {
                 for (var address : addressSuggestions) {
                     completions.add(new Suggestion.Address(address));
-
-                    if (Thread.interrupted()) return;
-                    setCompletions.accept(completions);
                 }
             }
+
+            if (Thread.interrupted()) return;
+            setCompletions.accept(completions);
         } catch (IOException e) {
             System.err.println("Erreur récupération suggestions d’adresses : " + e.getMessage());
         }
