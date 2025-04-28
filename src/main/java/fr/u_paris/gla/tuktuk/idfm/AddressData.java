@@ -29,7 +29,6 @@ public class AddressData {
     	}
     	
     	public Optional<Coordinate> getCoordinates(String numero) {
-    		System.out.println(numero);
     		if(!coordinates.containsKey(numero)) return Optional.empty();
     		return Optional.of(coordinates.get(numero));
     		
@@ -51,7 +50,6 @@ public class AddressData {
     	}
     	
     	public Optional<Coordinate> getCoordinates(String name,String numero) {
-    		System.out.println( name+" "+numero);
     		if(!numeros.containsKey(name)) return Optional.empty();
     		return numeros.get(name).getCoordinates(numero);
     		
@@ -92,7 +90,7 @@ public class AddressData {
     	System.out.println(ville +" "+ rue+" "+numero);
     	Rue rues;
     	if(!adresses.containsKey(ville))return Optional.empty();
-    	rues=adresses.get(rue);
+    	rues=adresses.get(ville);
     	return rues.getCoordinates(rue, numero);
     	
     }

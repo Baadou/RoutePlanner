@@ -94,8 +94,15 @@ public class IDFAddressManager {
             street = split[0].toLowerCase();
             city = split[1].toLowerCase();
         }
+        
+        
 
         System.out.println("Looking for " + number + " " + street + " " + city);
+        
+        Optional<double[]> res=getCoordsFromHashMap(city,street,number);
+        if(res.isPresent()) {
+        	return res.get();
+        }
         
         try {
         	Path p = Paths.get(CSV_PATH);
@@ -103,20 +110,27 @@ public class IDFAddressManager {
             CSVParser parser = new CSVParserBuilder().withSeparator(';').withIgnoreQuotations(true).build();
             CSVReader csvReader = new CSVReaderBuilder(reader).withCSVParser(parser).build();
             List<String[]> l = csvReader.readAll();
+            System.out.println("taille de tout fichier "+l.size());
             Iterator<String[]> it=l.iterator();
-            it.next();
+            it.next(); // pour sauter l'entete
             if (number.equals("")) {
-            	for (String[] s : l) {
+            	while(it.hasNext()) {
+            		String []s=it.next();
+            		addresses.addAddress(s);
             		if (s[1].toLowerCase().equals(street) && s[2].toLowerCase().equals(city)) {
             			latitude = s[3];
             			longitude = s[4];
             			break;
             		}
             	}
+
             } else {
-            	for (String[] s : l) {
+            	while(it.hasNext()) {
+            		String []s=it.next();
             		if (s[0].toLowerCase().equals(number) && s[1].toLowerCase().equals(street)
             				&& s[2].toLowerCase().equals(city)) {
+                		addresses.addAddress(s);
+
             			latitude = s[3];
             			longitude = s[4];
             			break;
@@ -132,55 +146,22 @@ public class IDFAddressManager {
         if (latitude.equals(longitude) && latitude.equals("")) {
             throw new UnknownAddressException(address);
         }
-        System.out.println("fini le premier");
 
         double[] coords = { Double.parseDouble(latitude), Double.parseDouble(longitude) };
         return coords;
     }
     
     
-    public static double[] getCoordsFromAddress2(String address)throws Exception {
-    	
-    	String[] split = address.split(",");
-        String number = "";
-        String street = "";
-        String city = "";
-        String latitude = "";
-        String longitude = "";
-
-        if (split.length == 3) {
-            number = split[0].toLowerCase();
-            street = split[1].toLowerCase();
-            city = split[2].toLowerCase();
-        } else {
-            street = split[0].toLowerCase();
-            city = split[1].toLowerCase();
-        }
+    public static Optional<double[]> getCoordsFromHashMap(String city,String street,String number) {
     	if(addresses==null) {
     		addresses=new AddressData();
-    		try {
-    			Path p = Paths.get(CSV_PATH);
-                Reader reader = Files.newBufferedReader(p);
-                CSVParser parser = new CSVParserBuilder().withSeparator(';').withIgnoreQuotations(true).build();
-                CSVReader csvReader = new CSVReaderBuilder(reader).withCSVParser(parser).build();
-                List<String[]> l = csvReader.readAll();
-                System.out.println(l.size());
-                for(int i=1;i<l.size();i++) {
-                	addresses.addAddress(l.get(i));
-                	System.out.println(i);
-                }
-                csvReader.close();
-    		}catch(Exception e) {
-    			System.out.println("error while reading csv");
-    			e.printStackTrace();
-    		}
     	}
     	
     	Optional<Coordinate> res= addresses.getCoordination(city, street, number);
     	 if (res.isEmpty()) {
-             throw new UnknownAddressException(address);
+    		 return Optional.empty();
          }
-    	 return new double []{res.get().latitude,res.get().longitude};
+    	 return Optional.of(new double []{res.get().latitude,res.get().longitude});
     }
 
     /**
@@ -330,11 +311,11 @@ public class IDFAddressManager {
     public static void main(String[] args) throws IOException, URISyntaxException {
         extractAddresses(CSV_PATH);
         try {
-            double[] coords = getCoordsFromAddress2("5a,église Saint-Léger,Morainvilliers");
+            double[] coords = getCoordsFromAddress("5a,église Saint-Léger,Morainvilliers");
             // "5a";"église Saint-Léger";"Morainvilliers";"48.935137";"1.943736"
             System.out.println(coords[0] + ";" + coords[1]);
 
-            double[] coords2 = getCoordsFromAddress2("6,avenue louis luc,choisy-le-roi");
+            double[] coords2 = getCoordsFromAddress("6,avenue louis luc,choisy-le-roi");
             // "6";"Avenue Louis Luc";"Choisy-le-Roi";"48.760416";"2.414764"
             System.out.println(coords2[0] + ";" + coords2[1]);
         } catch (Exception e) {
