@@ -154,6 +154,7 @@ public final class Model {
      * @param startInput la saisie utilisateur
      */
     public void updateStartInput(String startInput) {
+    	
         setStartCompletions(getCompletions(startInput));
     }
 

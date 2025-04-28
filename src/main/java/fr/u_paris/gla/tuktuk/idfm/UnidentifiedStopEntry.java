@@ -9,8 +9,10 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 import fr.u_paris.gla.tuktuk.utils.GPS;
+import fr.u_paris.gla.tuktuk.utils.SpatialCoordinateFinder;
 
 /**
  * A transport stop with unidentified name and potential candidates as to their
@@ -19,8 +21,8 @@ import fr.u_paris.gla.tuktuk.utils.GPS;
  * @author Emmanuel Bigeon
  */
 public final class UnidentifiedStopEntry extends StopEntry {
-	private  static HashSet<UnidentifiedStopEntry> unknownStops=new HashSet<>();
     private List<StopEntry> candidates = new ArrayList<>();
+    private static SpatialCoordinateFinder finder=new SpatialCoordinateFinder();
 
     /**
      * Create the stop
@@ -81,19 +83,23 @@ public final class UnidentifiedStopEntry extends StopEntry {
         return Objects.equals(candidates, other.candidates);
     }
     
-    public static UnidentifiedStopEntry  createuidentified(double latitude, double longitude) {
-    	for (UnidentifiedStopEntry unknown : unknownStops) {
-    		if(unknown.latitude==latitude && unknown.longitude==longitude ) {
-    			return unknown;
-    		}
-    	}
-    	UnidentifiedStopEntry unknownnew=new UnidentifiedStopEntry(latitude,longitude);
-    	unknownStops.add(unknownnew);
-    	return unknownnew;
+    public void addAllCandidates(List<StopEntry> list) {
+    	this.candidates.addAll(list);
+    	
     }
     
-    public static void cleanFactory() {
-    	unknownStops.clear();
+    public static UnidentifiedStopEntry  createuidentified(double latitude, double longitude) {
+    	
+    	
+    	UnidentifiedStopEntry unidentified=new UnidentifiedStopEntry(latitude,longitude);
+    	Optional<StopEntry> res=finder.getStopEntryAndAdd(unidentified);
+    	if(res.isEmpty()) {
+    		return unidentified;
+    	}else {
+    		return (UnidentifiedStopEntry)res.get();
+    	}
     }
+    
+   
 
 }

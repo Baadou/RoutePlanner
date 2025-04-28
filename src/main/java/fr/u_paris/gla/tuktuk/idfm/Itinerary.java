@@ -5,6 +5,7 @@ import java.util.*;
 
 import fr.u_paris.gla.tuktuk.io.NetworkFormat;
 import fr.u_paris.gla.tuktuk.utils.GPS;
+import fr.u_paris.gla.tuktuk.utils.SpatialCoordinateFinder;
 
 public class Itinerary {
 
@@ -79,36 +80,20 @@ public class Itinerary {
             return totalTime + totalPenalty;
         }
     }
-
-    // Constantes pour la fusion des stations et la distance de marche
     private static final double MERGE_DISTANCE_KM = 0.2;
+    // Constantes pour la fusion des stations et la distance de marche
     private static final double PEDESTRIAN_RANGE_KM = 0.4;
     private static final int PEDESTRIAN_SPEED_KMH = 4;
 
     // Attributs de la classe Itinerary
     private Map<StopEntry, List<Edge>> adjencyList = new HashMap<>();
     private Map<String, StopEntry> stations = new HashMap<>();
-    private Map<String, List<StopEntry>> spatialIndex = new HashMap<>();
+    private SpatialCoordinateFinder finder=new SpatialCoordinateFinder();
 
     // Compteurs pour le nombre de merges et de connections piétonnes
-    private int mergecount = 0;
     private int aPiedCounter = 0;
 
-    /**
-     * Fonction qui donne la clé spatiale pour indexer les stations
-     * Sert à regrouper les stations proches en utilisant une matrice factice en
-     * fonction des coordonnées
-     * 
-     * @param latitude  Latitude de la station
-     * @param longitude Longitude de la station
-     * @return La clé spatiale sous forme de chaîne de caractères
-     * 
-     */
-    private String getSpatialKey(double latitude, double longitude) {
-        int latKey = (int) (latitude / (MERGE_DISTANCE_KM / 111.0));
-        int lonKey = (int) (longitude / (MERGE_DISTANCE_KM / 85.0));
-        return latKey + "," + lonKey;
-    }
+    
 
     /**
      * Fonction qui donne la clé de transition pour indexer les transitions entre
@@ -123,58 +108,9 @@ public class Itinerary {
         return from.lname + "->" + to.lname + "@" + line;
     }
 
-    /**
-     * Fonction qui retourne les stations proches d'une station donnée
-     * 
-     * @param lat      Latitude de la station
-     * @param lon      Longitude de la station
-     * @param radiusKm Rayon de recherche en km
-     * @return Liste des stations proches
-     */
-    private List<StopEntry> getNearbyStops(double lat, double lon, double radiusKm) {
-        int radiusInCells = (int) Math.ceil(radiusKm / MERGE_DISTANCE_KM);
-        Set<StopEntry> result = new HashSet<>();
+    
 
-        for (int dx = -radiusInCells; dx <= radiusInCells; dx++) {
-            for (int dy = -radiusInCells; dy <= radiusInCells; dy++) {
-                double neighborLat = lat + dy * (MERGE_DISTANCE_KM / 111.0);
-                double neighborLon = lon + dx * (MERGE_DISTANCE_KM / 85.0);
-                String neighborKey = getSpatialKey(neighborLat, neighborLon);
-                result.addAll(spatialIndex.getOrDefault(neighborKey, Collections.emptyList()));
-            }
-        }
-
-        return new ArrayList<>(result);
-    }
-
-    /**
-     * Fonction qui retourne une station existante si les coordonnées données sont
-     * trop proche ou en crée une nouvelle si besoin
-     * Sert à merge les stations trop proches
-     * 
-     * @param name      Nom de la station
-     * @param latitude  Latitude de la station
-     * @param longitude Longitude de la station
-     * @return La station existante ou nouvellement créée
-     */
-    public StopEntry getOrCreateStopEntry(String name, double latitude, double longitude) {
-        String key = getSpatialKey(latitude, longitude);
-
-        List<StopEntry> candidates = getNearbyStops(latitude, longitude, MERGE_DISTANCE_KM);
-
-        for (StopEntry existing : candidates) {
-            if (GPS.distance(latitude, longitude, existing.latitude, existing.longitude) <= MERGE_DISTANCE_KM) {
-                mergecount++;
-                return existing;
-            }
-
-        }
-
-        StopEntry newStop = new StopEntry(name.trim(), latitude, longitude);
-        stations.put(String.format("%s@%.5f,%.5f", name.trim(), latitude, longitude), newStop);
-        spatialIndex.computeIfAbsent(key, k -> new ArrayList<>()).add(newStop);
-        return newStop;
-    }
+    
 
     /**
      * Ajoute une liaison entre deux stations dans la liste d'adjacence
@@ -210,7 +146,7 @@ public class Itinerary {
                 + " km avec une vitesse de " + speedKmH + " km/h");
 
         for (StopEntry from : stations.values()) {
-            List<StopEntry> neighbors = getNearbyStops(from.latitude, from.longitude, maxDistanceKm);
+            List<StopEntry> neighbors = finder.getNearbyStops(from.latitude, from.longitude, maxDistanceKm);
 
             for (StopEntry to : neighbors) {
                 if (!from.equals(to)) {
@@ -257,7 +193,7 @@ public class Itinerary {
             }
         }
         System.out.println("Nombre de stations: " + stations.size());
-        System.out.println("Nombre de merges: " + mergecount);
+        System.out.println("Nombre de merges: " + finder.mergecount);
 
         addPedestrianConnections(PEDESTRIAN_RANGE_KM, PEDESTRIAN_SPEED_KMH);
         System.out.println("Nombre de connections piétonnes: " + aPiedCounter);
@@ -280,10 +216,10 @@ public class Itinerary {
                 String endStation = parts[4].trim();
                 String[] coordStart = parts[3].split(",");
                 String[] coordEnd = parts[5].split(",");
-                double latStart = Double.parseDouble(coordStart[0].trim());
-                double lonStart = Double.parseDouble(coordStart[1].trim());
-                double latEnd = Double.parseDouble(coordEnd[0].trim());
-                double lonEnd = Double.parseDouble(coordEnd[1].trim());
+                double latStart = Double.parseDouble(coordStart[1].trim());
+                double lonStart = Double.parseDouble(coordStart[0].trim());
+                double latEnd = Double.parseDouble(coordEnd[1].trim());
+                double lonEnd = Double.parseDouble(coordEnd[0].trim());
                 String type = parts[7].trim().toLowerCase();
 
                 String[] duree = parts[6].trim().split(":");
@@ -292,8 +228,9 @@ public class Itinerary {
 
                 float dist = Float.parseFloat(parts[8].trim());
 
-                StopEntry from = getOrCreateStopEntry(startStation, latStart, lonStart);
-                StopEntry to = getOrCreateStopEntry(endStation, latEnd, lonEnd);
+                StopEntry from = finder.getOrCreateStopEntry(startStation, latStart, lonStart,stations);
+                
+                StopEntry to = finder.getOrCreateStopEntry(endStation, latEnd, lonEnd,stations);
 
                 if (stationFilter.isEmpty() || startStation.equalsIgnoreCase(stationFilter)
                         || endStation.equalsIgnoreCase(stationFilter)) {
@@ -417,8 +354,8 @@ public class Itinerary {
      */
     public StopEntry addTemporaryStop(double lat, double lon, String name) {
         StopEntry temporaryStop = new StopEntry(name, lat, lon);
-        String key = getSpatialKey(lat, lon);
-        spatialIndex.computeIfAbsent(key, k -> new ArrayList<>()).add(temporaryStop);
+        String key = SpatialCoordinateFinder.getSpatialKey(lat, lon);
+        finder.computeIfAbsent(key, k -> new ArrayList<>()).add(temporaryStop);
         stations.put("TEMPORARY_STOP@" + lat + "," + lon, temporaryStop);
 
         int radiusInCells = (int) Math.ceil(0.4 / MERGE_DISTANCE_KM); // 500m
@@ -426,9 +363,9 @@ public class Itinerary {
             for (int dy = -radiusInCells; dy <= radiusInCells; dy++) {
                 double neighborLat = lat + dy * (MERGE_DISTANCE_KM / 111.0);
                 double neighborLon = lon + dx * (MERGE_DISTANCE_KM / 85.0);
-                String neighborKey = getSpatialKey(neighborLat, neighborLon);
+                String neighborKey = SpatialCoordinateFinder.getSpatialKey(neighborLat, neighborLon);
 
-                for (StopEntry to : spatialIndex.getOrDefault(neighborKey, Collections.emptyList())) {
+                for (StopEntry to : finder.getOrDefault(neighborKey, Collections.emptyList())) {
                     if (!temporaryStop.equals(to)) {
                         double dist = GPS.distance(lat, lon, to.latitude, to.longitude);
                         if (dist <= 0.4) {
@@ -460,7 +397,7 @@ public class Itinerary {
         }
 
         stations.values().removeIf(stop -> stop.equals(temporaryStop));
-        for (List<StopEntry> bucket : spatialIndex.values()) {
+        for (List<StopEntry> bucket : finder.values()) {
             bucket.remove(temporaryStop);
         }
     }

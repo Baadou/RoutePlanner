@@ -21,6 +21,7 @@ import org.json.JSONObject;
 
 import fr.u_paris.gla.tuktuk.utils.CSVTools;
 import fr.u_paris.gla.tuktuk.utils.GPS;
+import fr.u_paris.gla.tuktuk.utils.SpatialCoordinateFinder;
 import javassist.bytecode.stackmap.TypeData.UninitThis;
 
 import java.util.AbstractMap;
@@ -59,6 +60,7 @@ public class IDFMNetworkExtractor {
    
     private static final List<StopEntry> stops=new ArrayList<>(GUESS_STOPS_BY_LINE);
     private static final Map<String,TraceEntry>traces=new HashMap<>();
+    private static SpatialCoordinateFinder finder=new SpatialCoordinateFinder();
    
 
     /**
@@ -84,6 +86,8 @@ public class IDFMNetworkExtractor {
         	l.cleanPaths();
             l.fillHoraire();
         }
+        
+        
         CSVStreamProvider provider = new CSVStreamProvider(traces.values().iterator());
         try {
             CSVTools.writeCSVToFile(destination,
@@ -94,29 +98,7 @@ public class IDFMNetworkExtractor {
     }
     
     
-    /**
-     * Trouve l'arrêt connu le plus proche d'un arrêt inconnu donné.
-     *
-     * @param knownstops la liste des arrêts connus parmi lesquels chercher
-     * @param unknow     l'arrêt inconnu pour lequel on cherche le plus proche voisin
-     * @return une entrée {@code (distance, arrêt le plus proche)}
-     */
     
-    public static Map.Entry<Double, StopEntry> findClosest(List<StopEntry> knownstops , StopEntry unknow){
-    	double bestdistance=Double.MAX_VALUE;
-    	StopEntry closest=null;
-    	double distance;
-    	for(StopEntry stop :knownstops) {
-    		distance=GPS.distance(stop.latitude, stop.longitude, unknow.latitude, unknow.longitude);
-    		if(distance <bestdistance) {
-    			closest=stop;
-    			bestdistance=distance;
-    			
-    		}
-    		
-    	}
-    	return new AbstractMap.SimpleEntry<Double,StopEntry>(bestdistance,closest);
-    }
     
     
     /**
@@ -130,43 +112,25 @@ public class IDFMNetworkExtractor {
     private static void cleanTraces(Map<String, TraceEntry> traces , List<StopEntry> knownstops) {
         Set<String> toRemove = new HashSet<>();
         Map<String, TraceEntry> toReclean=new  HashMap<>();
-        Set<StopEntry> allunknowns=new HashSet<>();
+        
+        add_notexistentStop(knownstops);
+        
     	for (Entry<String, TraceEntry> traceEntry : traces.entrySet()) {
-    		Optional<Set<StopEntry>> unknown=cleanLine(traceEntry.getValue().getPaths());
-			if (unknown.isPresent()) {
-                allunknowns.addAll(unknown.get());
+			if (!cleanLine(traceEntry.getValue().getPaths())) {
                 toReclean.put(traceEntry.getKey(),traceEntry.getValue());
             }
 			
         }
-    	add_notexistentStop(knownstops);
-    	for(StopEntry unknown : allunknowns) {
-    		Map.Entry<Double, StopEntry> closest=findClosest(knownstops,unknown);
-    		double distance=closest.getKey();
-    		StopEntry stop=closest.getValue();
-    		if(distance < QUARTER_KILOMETER) {
-    			if( unknown instanceof UnidentifiedStopEntry unidentified ) {
-    				unidentified.addCandidate(closest.getValue());
-    			}
-    		}
-    	}
     	
     	for (Entry<String, TraceEntry> traceEntry : toReclean.entrySet()) {
-    		Optional<Set<StopEntry>> unknown=cleanLine(traceEntry.getValue().getPaths());
-			if ( unknown.isPresent()) {
-				
+			if (!cleanLine(traceEntry.getValue().getPaths())) {
 				LOGGER.severe(() -> MessageFormat.format("Missing stop for line {0}. Line will be removed",traceEntry.getValue().lname));
-				for(StopEntry stop :unknown.get() ) {
-					System.out.println(stop.longitude+","+stop.latitude);
-				}
-		    	
 		    	toRemove.add(traceEntry.getKey());
             }
 			
         }
     	
     	toRemove.forEach(traces::remove);
-        UnidentifiedStopEntry.cleanFactory();
 
     }
     
@@ -179,10 +143,12 @@ public class IDFMNetworkExtractor {
     public static void add_notexistentStop(List<StopEntry> stops) {
     	if(stops==null) return; 
     	for(int i=0;i<stopsinexistantname.length;i++) {
-    		double longitude=coordinatesinexitantstops[i][0];
-    		double latitude=coordinatesinexitantstops[i][1];
+    		double longitude=coordinatesinexitantstops[i][1];
+    		double latitude=coordinatesinexitantstops[i][0];
     		StopEntry stop=new StopEntry(stopsinexistantname[i],latitude,longitude);
     		stops.add(stop);
+    		String key=finder.getSpatialKey(latitude, longitude);
+    		finder.computeIfAbsent(key, k->new ArrayList<>()).add(stop);
     	}
 
     }
@@ -194,25 +160,23 @@ public class IDFMNetworkExtractor {
      * @return un {@link Optional} contenant les arrêts non résolus s'il y en a, sinon {@link Optional#empty()}
      */
 
-    private static Optional<Set<StopEntry>> cleanLine(List<Path> list) {
-    	Set<StopEntry>unknowns=new HashSet<>();
+    private static boolean cleanLine(List<Path> list) {
+    	boolean clean=true;
         for (Path path : list) {
             for (int i=0;i<path.getSize();i++) {
                 if (path.getStop(i) instanceof UnidentifiedStopEntry unidentified) {
                     StopEntry resolved = unidentified.resolve();
                     if (resolved == null) {
-                    	unknowns.add(unidentified);
-                    	continue;
+                    	unidentified.addAllCandidates(finder.getNearbyStops(unidentified.latitude, unidentified.longitude, QUARTER_KILOMETER));
+                    	clean=false;
+                    }else {
+                    	path.setStop(i, resolved);
                     }
-                    path.setStop(i, resolved);
+                    
                 }
             }
         }
-        
-        
-        if(unknowns.size()==0)return Optional.empty();
-        else return Optional.of(unknowns);
-        
+        return clean;
     }
     
     /**
@@ -224,8 +188,11 @@ public class IDFMNetworkExtractor {
     * @param stops  liste des arrêts connus à laquelle l'entrée sera ajoutée
     */
     private static void addStop(String[] line, Map<String, TraceEntry> traces, List<StopEntry> stops) {
-        StopEntry entry = new StopEntry(line[IDFM_STOPS_NAME_INDEX], Double.parseDouble(line[IDFM_STOPS_LON_INDEX]),
-                Double.parseDouble(line[IDFM_STOPS_LAT_INDEX]));
+    	double latitude=Double.parseDouble(line[IDFM_STOPS_LAT_INDEX]),longitude=Double.parseDouble(line[IDFM_STOPS_LON_INDEX]);
+    	String name=line[IDFM_STOPS_NAME_INDEX];
+        StopEntry entry = new StopEntry(name,latitude,longitude);
+        String key=SpatialCoordinateFinder.getSpatialKey(latitude,longitude);
+        finder.computeIfAbsent(key, k->new ArrayList<>()).add(entry);
         String rid = line[IDFM_STOPS_RID_INDEX];
         traces.computeIfPresent(rid, (k, trace) -> addCandidate(trace, entry));
         stops.add(entry);
@@ -290,7 +257,7 @@ public class IDFMNetworkExtractor {
                 List<StopEntry> stopsPath = new ArrayList<>();
                 for (int j = 0; j < path.length(); j++) {
                     JSONArray coord = path.getJSONArray(j);
-                    stopsPath.add(UnidentifiedStopEntry.createuidentified(coord.getDouble(0), coord.getDouble(1)));
+                    stopsPath.add(UnidentifiedStopEntry.createuidentified(coord.getDouble(1), coord.getDouble(0)));
                 }
                 all.add(stopsPath);
             }

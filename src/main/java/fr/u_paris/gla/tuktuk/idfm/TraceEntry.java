@@ -52,12 +52,12 @@ public final class TraceEntry {
      */
     public enum TraceType {
 
-        BUS(10, LocalTime.of(5, 45), LocalTime.of(00, 45), 40, 0.8),
-        METRO(5,LocalTime.of(5, 30),LocalTime.of(1, 15), 70, 1.0),
-        TRAM(10,LocalTime.of(5, 00), LocalTime.of(1, 0), 50, 1.2),
-        RAIL(15, LocalTime.of(4, 30),LocalTime.of(1, 15), 120, 1.0),
-        FUNICULAR(20,  LocalTime.of(8, 00), LocalTime.of(22, 00), 30, 0.5),
-        NOCTILIEN(15, LocalTime.of(00, 30), LocalTime.of(05, 30), 80, 1.2);
+        BUS(10, LocalTime.of(5, 45), LocalTime.of(00, 45), 45, 1.5),
+        METRO(5,LocalTime.of(5, 30),LocalTime.of(1, 15), 50, 2.0),
+        TRAM(10,LocalTime.of(5, 00), LocalTime.of(1, 0), 30, 1.0),
+        RAIL(15, LocalTime.of(4, 30),LocalTime.of(1, 15), 60, 1.5),
+        FUNICULAR(20,  LocalTime.of(8, 00), LocalTime.of(22, 00), 30, 1.0),
+        NOCTILIEN(15, LocalTime.of(00, 30), LocalTime.of(05, 30), 40, 1.5);
         
 
         public final int frequence;
@@ -160,8 +160,9 @@ public final class TraceEntry {
         }
     }
 
-    public String getTypeTrace() {
-        return this.type.toString();
+   
+    public TraceType getType() {
+        return this.type;
     }
 
 }

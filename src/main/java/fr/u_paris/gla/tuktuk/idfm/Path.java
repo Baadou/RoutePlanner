@@ -91,7 +91,9 @@ public class Path implements Iterable<StopEntry> {
             double latitude2, double longitude2,TraceType type) {
 
         double distance = GPS.distance(latitude1, longitude1, latitude2, longitude2);
-        double timeInHour= StopTools.distanceToTime(distance, type.max_speed, type.acceleration);
+        //double timeInHour= NetworkFormat.estimateTravelSeconds(distance, type.toString());
+        double timeInHour= NetworkFormat.estimateTravelSeconds(distance, type.toString());
+
        
         return timeInHour;
         

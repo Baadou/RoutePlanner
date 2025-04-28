@@ -50,7 +50,7 @@ public class StopTools {
         double distanceAcc=Math.pow(speedMS, 2)/ (2*accelerationMS);
 
 
-        // calculate time
+        // calculate time en heure
             
         double timeacce_decc=Math.sqrt( (2*distanceAcc)/ accelerationMS ) /3600;
 
