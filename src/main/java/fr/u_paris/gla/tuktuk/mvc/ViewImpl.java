@@ -301,7 +301,6 @@ public final class ViewImpl implements View {
     @Override
     public void onSubmit(SubmitHandler handler) {
         ActionListener al = e -> {
-            System.err.printf("startInput: %s, endInput: %s\n", startInput.getLocationInput(), endInput.getLocationInput());
             handler.handleSubmit(startInput.getLocationInput(), endInput.getLocationInput());
         };
 
