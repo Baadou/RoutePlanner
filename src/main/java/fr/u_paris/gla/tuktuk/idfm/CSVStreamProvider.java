@@ -105,6 +105,7 @@ public final class CSVStreamProvider {
                 this.trace = trace;
                 this.currentPath = trace.getPaths().iterator();
                 this.line[NetworkFormat.LINE_INDEX] = trace.lname;
+                this.line[NetworkFormat.LINE_COLOR_INDEX] = trace.color;
                 this.lineSegments.clear();
             }
             Path path = this.currentPath.next();

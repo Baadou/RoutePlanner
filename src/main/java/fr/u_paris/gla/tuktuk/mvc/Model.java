@@ -4,7 +4,9 @@ import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import fr.u_paris.gla.tuktuk.idfm.IDFAddressManager;
 import fr.u_paris.gla.tuktuk.idfm.Itinerary;
@@ -23,14 +25,18 @@ public final class Model {
     private List<Suggestion> endCompletions;
 
     private PropertyChangeSupport support;
-    private Itinerary itinerary;
-
+    private static Itinerary itinerary;
+    
     private String travelTime;
-
+    
     public Model() {
         support = new PropertyChangeSupport(this);
         itinerary = new Itinerary();
         itinerary.parseFile("src/main/resources/fr/u_paris/gla/tuktuk/stations.txt", "");
+    }
+    
+    public static Itinerary getItinerary() {
+            return itinerary;
     }
 
     /**
@@ -71,6 +77,7 @@ public final class Model {
         this.endCompletions = endCompletions;
     }
 
+
     /**
      * Met à jour l'itinéraire entre deux points (nom de station ou adresse).
      * Utilise les coordonnées GPS si nécessaire.
@@ -90,25 +97,19 @@ public final class Model {
         }
 
         // Appel à Dijkstra
-        List<Itinerary.PathState> paths = itinerary.dijkstraShortestPath(startEntry, endEntry);
-        if (paths == null || paths.isEmpty()) {
-            System.err.println("Aucun chemin trouvé entre " + startEntry.lname + " et " + endEntry.lname);
-            setPath(List.of());
+        List<PathState> candidates = itinerary.dijkstraShortestPath(startEntry, endEntry);
+        if (candidates == null || candidates.isEmpty()) {
+            support.firePropertyChange(Controller.PATH_PROPERTY, this.path, List.<List<PathState>>of());
             setLoading(false);
-            return;
+        return;
         }
 
-        // Affichage du temps du meilleur chemin
-        Itinerary.PathState bestPath = paths.get(0);
-        List<Itinerary.PathState> fullPath = itinerary.finalStatetoFullPath(bestPath);
-        int totalSeconds = itinerary.calculateTotalTravelTime(fullPath);
-        int min = totalSeconds / 60;
-        int sec = totalSeconds % 60;
-        String travelTimeString = String.format("%d min et %d sec", min, sec);
-        System.out.println("Temps de trajet total : " + travelTimeString);
+        List<List<PathState>> allFullPaths = new ArrayList<>();
+        for (PathState endState : candidates) {
+            allFullPaths.add(itinerary.finalStatetoFullPath(endState));
+        }
 
-        setTravelTime(travelTimeString);
-        setPath(fullPath);
+        support.firePropertyChange(Controller.PATH_PROPERTY, this.path, allFullPaths);
         setLoading(false);
 
         // Suppression des stations temporaires
@@ -176,20 +177,32 @@ public final class Model {
         input = input.trim().toLowerCase();
         List<StopEntry> stations = itinerary.getAllStops();
         var completions = new ArrayList<Suggestion>();
-
+    
         for (StopEntry station : stations) {
-            if (station.lname.toLowerCase().startsWith(input)) {
-                completions.add(new Suggestion(Suggestion.Type.STATION, station, station.lname));
-                if (completions.size() > 10)
-                    break;
-            }
-        }
+            if (!station.lname.toLowerCase().startsWith(input)) 
+                continue;
+    
+            // Récupère map ligne,type pour une station
+            Map<String,String> lineTypes = itinerary.getLineAtStop(station);
 
+            if (lineTypes.isEmpty()) {
+                // pas de ligne pas de suggestion
+                continue;
+            }
+            // une suggestion par ligne
+            for (var entry : lineTypes.entrySet()) { //EntrySet idéal parcours d'une map pour accéder directement à la clé et la valeur
+                    String line = entry.getKey();
+                    String typeTransport = entry.getValue();
+                    completions.add(new Suggestion(Suggestion.Type.STATION, station, station.lname, line, typeTransport));
+            }
+
+            if (completions.size() >= 10) break;
+        }
         try {
             var addressSuggestions = IDFAddressManager.getAddressSuggestions(input);
             if (addressSuggestions != null) {
                 for (var address : addressSuggestions) {
-                    completions.add(new Suggestion(Suggestion.Type.ADDRESS, null, address));
+                    completions.add(new Suggestion(Suggestion.Type.ADDRESS, null, address, null, null));
                     if (completions.size() >= 20)
                         break;
                 }
@@ -197,7 +210,6 @@ public final class Model {
         } catch (IOException e) {
             System.err.println("Erreur récupération suggestions d’adresses : " + e.getMessage());
         }
-
         return completions;
     }
 

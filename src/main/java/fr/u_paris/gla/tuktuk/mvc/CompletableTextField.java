@@ -78,11 +78,24 @@ final class CompletableTextField extends JTextField {
         container.removeAll();
     
         for (Suggestion completion : completions) {
-            var panel = new JPanel(); // for the line
-            panel.setLayout(new java.awt.BorderLayout());
-            var label = new JLabel(completion.label);
+            var panel = new JPanel(new java.awt.BorderLayout());
+
+            String lineCompletion = completion.label;
+            if (completion.type == Suggestion.Type.STATION && completion.nameLine != null && completion.transportType != null) {
+                lineCompletion += String.format(" — %s %s", completion.transportType.toUpperCase(), completion.nameLine);
+            }
+            var label = new JLabel(lineCompletion);
             panel.add(label, java.awt.BorderLayout.CENTER);
-    
+
+
+            //var panel = new JPanel(); // for the line
+            //panel.setLayout(new java.awt.BorderLayout());
+            //var label = new JLabel(completion.label);
+            //panel.add(label, java.awt.BorderLayout.CENTER);
+
+            // Montre l'adresse entière
+            panel.setToolTipText(completion.label);
+
             panel.addMouseListener(new MouseAdapter() {
                 @Override
                 public void mouseClicked(MouseEvent e) {

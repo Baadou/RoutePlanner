@@ -12,6 +12,8 @@ import javax.swing.*;
 import java.awt.event.ActionListener;
 import java.awt.event.FocusEvent;
 import java.awt.event.FocusListener;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 
 import org.jxmapviewer.JXMapViewer;
 import org.jxmapviewer.OSMTileFactoryInfo;
@@ -21,7 +23,6 @@ import org.jxmapviewer.viewer.TileFactoryInfo;
 import org.jxmapviewer.viewer.Waypoint;
 import org.jxmapviewer.viewer.WaypointPainter;
 import org.jxmapviewer.input.PanMouseInputListener;
-import org.jxmapviewer.input.ZoomMouseWheelListenerCursor;
 import org.jxmapviewer.painter.CompoundPainter;
 import org.jxmapviewer.viewer.GeoPosition;
 
@@ -39,15 +40,26 @@ public final class ViewImpl implements View {
 
     private Container loadingPanel;
     private Container path;
+    private CompoundPainter<JXMapViewer> compoundPainter;
 
     private JLabel travelTimeLabel;
+    private JPanel lastSelected;
 
     private JXMapViewer mapViewer; // map
+    private boolean isZooming = false;
+    private boolean pathFinded = false;
+    private GeoPosition start = new GeoPosition(48.8566, 2.35223); // Paris
+    private Set<GeoPosition> target = new HashSet<>();
 
     /**
      * Displays the app's UI
      */
     public ViewImpl() {
+        try {
+            UIManager.setLookAndFeel("javax.swing.plaf.nimbus.NimbusLookAndFeel");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
         frame = new JFrame("Itinéraire");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         Dimension screenSize = Toolkit.getDefaultToolkit().getScreenSize();
@@ -59,7 +71,7 @@ public final class ViewImpl implements View {
         // Menu gauche
         menuPanel = new JPanel();
         menuPanel.setLayout(new BorderLayout());
-        menuPanel.setPreferredSize(new Dimension(260, frame.getHeight()));
+        //menuPanel.setPreferredSize(new Dimension(260, frame.getHeight()));
         menuPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
         // Recherche
@@ -115,32 +127,19 @@ public final class ViewImpl implements View {
         searchPanel.add(startInput);
         searchPanel.add(endInput);
         searchPanel.add(submitButton);
-        frame.add(menuPanel, BorderLayout.WEST);
+       // frame.add(menuPanel, BorderLayout.WEST);
 
         path = new JPanel();
         path.setLayout(new BoxLayout(path, BoxLayout.Y_AXIS));
         menuPanel.add(path, BorderLayout.SOUTH);
 
-        // Pour afficher le temps de trajet
-        JPanel travelTimePanel = new JPanel();
-        travelTimePanel.setLayout(new BoxLayout(travelTimePanel, BoxLayout.X_AXIS));
-
-        // Label constant
-        JLabel travelTimeConstantLabel = new JLabel("Temps de trajet : ");
-        travelTimeConstantLabel.setAlignmentX(JComponent.LEFT_ALIGNMENT);
-        travelTimePanel.add(travelTimeConstantLabel);
-
-        // Label dynamique
-        travelTimeLabel = new JLabel(""); // Valeur par défaut
-        travelTimeLabel.setAlignmentX(JComponent.LEFT_ALIGNMENT);
-        travelTimePanel.add(travelTimeLabel);
-
-        // Ajouter le panneau au menuPanel
-        menuPanel.add(travelTimePanel, BorderLayout.SOUTH);
 
         loadingPanel = new JPanel();
         loadingPanel.add(new JLabel("chargement"));
         setLoading(false);
+
+        travelTimeLabel = new JLabel("");       
+        travelTimeLabel.setAlignmentX(JComponent.LEFT_ALIGNMENT);
 
         // Resultat
         // itineraryDisplay = new JTextArea();
@@ -149,6 +148,13 @@ public final class ViewImpl implements View {
         // itineraryDisplay.setWrapStyleWord(true);
 
         JScrollPane itineraryScroll = new JScrollPane(path);
+
+        // Augmenter la sensibilité de la barre de défilement
+        itineraryScroll.addMouseWheelListener(e -> {
+            int scollValue = e.getUnitsToScroll();
+            JScrollBar scrollMult = itineraryScroll.getVerticalScrollBar();
+            scrollMult.setValue(scrollMult.getValue() + (scollValue * 20));
+        });
 
         menuPanel.add(searchPanel, BorderLayout.NORTH);
         menuPanel.add(loadingPanel, BorderLayout.CENTER);
@@ -162,17 +168,92 @@ public final class ViewImpl implements View {
 
         // Position de départ (zoom)
         mapViewer.setZoom(4);
-        mapViewer.setAddressLocation(new GeoPosition(48.8566, 2.35223));
+        mapViewer.setAddressLocation(start);
 
         // Controle avec la souris
-        MouseInputListener mia = new PanMouseInputListener(mapViewer);
-        mapViewer.addMouseListener(mia);
-        mapViewer.addMouseMotionListener(mia);
-        mapViewer.addMouseWheelListener(new ZoomMouseWheelListenerCursor(mapViewer));
+        MouseInputListener mouse = new PanMouseInputListener(mapViewer);
+        mapViewer.addMouseListener(mouse);
+        mapViewer.addMouseMotionListener(mouse);
+        mapViewer.addMouseWheelListener(e -> {
+            if (isZooming) { return ; }
+            isZooming = true;
+            int roll = e.getWheelRotation(); 
+            int currentZoom = mapViewer.getZoom();
+            int targetZoom = Math.max(0,  Math.min(currentZoom - roll, 18)); 
+            Point mousePoint = e.getPoint();
+            GeoPosition positionNow = mapViewer.convertPointToGeoPosition(mousePoint);
+            slowZoom(targetZoom, mousePoint, positionNow);
+            Timer timer = new Timer(100, evt -> isZooming = false);
+            timer.setRepeats(false);
+            timer.start();
+        });
+
+
+        // Boutons zoom in / zoom out / recenter
+        JPanel zoomPanel = new JPanel();
+        zoomPanel.setLayout(new BoxLayout(zoomPanel, BoxLayout.Y_AXIS)); //position verticale
+        zoomPanel.setOpaque(false); // transparent to not hide a part of the map
+
+        JButton zoomInButton = new JButton("+");
+        JButton zoomOutButton = new JButton("-");
+        JButton recenterButton = new JButton("Recentrer");
+
+        zoomInButton.addActionListener(e -> {
+            int zoom = mapViewer.getZoom();
+            mapViewer.setZoom(Math.max(zoom - 1, 0));
+        });
+
+        zoomOutButton.addActionListener(e -> {
+            int zoom = mapViewer.getZoom();
+            mapViewer.setZoom(Math.min(zoom + 1, 20));
+        });
+
+        recenterButton.addActionListener(e -> {
+            mapViewer.setZoom(4);
+            if (pathFinded) {
+                if (target.size() >= 2) {
+                    mapViewer.zoomToBestFit(target, 0.7);
+                } else {
+                    mapViewer.setAddressLocation(target.iterator().next());
+                }
+            }
+        });
+
+
+        // Add to the panel
+        zoomPanel.add(zoomInButton);
+        zoomPanel.add(zoomOutButton);
+        zoomPanel.add(recenterButton);
+
+        // Add le panel zoom to the right panel (map)
+        mapViewer.setLayout(new BorderLayout());
+        mapViewer.add(zoomPanel, BorderLayout.EAST); // top right corner
 
         // Ajout des composants dans la fenêtre
-        frame.add(menuPanel, BorderLayout.WEST);
-        frame.add(mapViewer, BorderLayout.CENTER);
+      
+
+        // too general, not precise enough
+        //frame.add(menuPanel, BorderLayout.WEST);
+        //frame.add(mapViewer, BorderLayout.CENTER);
+
+
+        // To configure the split pane
+        JSplitPane splitPane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT);
+
+        // MenuPanel on the left
+        splitPane.setLeftComponent(menuPanel);
+
+        // MenuPanel on the right
+        splitPane.setRightComponent(mapViewer);
+
+        // Separator
+        splitPane.setDividerLocation(340); // Largeur menuPanel
+
+        // Redimensionnement
+        splitPane.setResizeWeight(0.2); // 20% menu, 80% carte
+
+        // Add splitPane to the frame
+        frame.add(splitPane, BorderLayout.CENTER);
         frame.setVisible(true);
         frame.requestFocusInWindow();
     }
@@ -182,9 +263,15 @@ public final class ViewImpl implements View {
     public void propertyChange(PropertyChangeEvent evt) {
         if (evt.getPropertyName().equals(Controller.PATH_PROPERTY)) {
             if (evt.getNewValue() instanceof List<?> l) {
-                List<PathState> path = (List<PathState>) l;
-                setPath(path);
-                drawPath(path);
+                List<List<PathState>> path = (List<List<PathState>>) l;
+                displayAllPaths(path);
+                if (!path.isEmpty()) {
+                    drawPath(path.get(0));//affichage du trajet le plus court sur la map
+                    pathFinded = true;
+                } else {
+                    pathFinded = false;
+                    clearPath();
+                }
             }
         } else if (evt.getPropertyName().equals(Controller.LOADING_PROPERTY)) {
             if (evt.getNewValue() instanceof Boolean p)
@@ -203,6 +290,7 @@ public final class ViewImpl implements View {
         }
 
     }
+
 
     @Override
     public void onSubmit(SubmitHandler handler) {
@@ -239,6 +327,70 @@ public final class ViewImpl implements View {
         }
     }
 
+    private void highlightSelectedOption(JPanel selected) {
+        if (lastSelected != null) {
+            lastSelected.setBackground(Color.WHITE);
+        }
+        selected.setBackground(new Color(220, 235, 255));
+        lastSelected = selected;
+    }
+    private void displayAllPaths(List<List<PathState>> allPaths) {
+        path.removeAll();
+        var mainBox = Box.createVerticalBox();
+
+        for (int i = 0; i < allPaths.size(); i++) {
+            List<PathState> route = allPaths.get(i);
+
+            JPanel optionPanel = new JPanel();
+            optionPanel.setLayout(new BoxLayout(optionPanel, BoxLayout.Y_AXIS));
+            optionPanel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(Color.LIGHT_GRAY),
+                BorderFactory.createEmptyBorder(5, 5, 5, 5)
+            ));
+            optionPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
+            optionPanel.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            optionPanel.setOpaque(true);
+            optionPanel.setBackground(Color.WHITE);
+
+            // 1) Titre avec temps total
+            PathState lastState = route.get(route.size() - 1);
+            int totalSec = lastState.getTotalTime();
+            int min = totalSec / 60, sec = totalSec % 60;
+            JLabel title = new JLabel(String.format("Option %d : %d min %d s", i+1, min, sec));
+            title.setAlignmentX(Component.LEFT_ALIGNMENT);
+            title.setFont(title.getFont().deriveFont(Font.BOLD));
+            optionPanel.add(title);
+
+            // 2) Liste des arrêts
+            for (PathState ps : route) {
+                JLabel step = new JLabel("• " + ps.stop.lname);
+                step.setAlignmentX(Component.LEFT_ALIGNMENT);
+                step.setBorder(BorderFactory.createEmptyBorder(2, 10, 2, 0));
+            optionPanel.add(step);
+            }
+
+            // 3) Listener pour redessiner sur la carte et mettre à jour le temps
+            optionPanel.addMouseListener(new MouseAdapter() {
+                @Override
+                public void mouseClicked(MouseEvent e) {
+                    drawPath(route);
+                    String timeText = String.format("%d min %d s", min, sec);
+                    travelTimeLabel.setText(timeText);
+                    highlightSelectedOption(optionPanel);
+                }
+            });
+
+            mainBox.add(optionPanel);
+            mainBox.add(Box.createRigidArea(new Dimension(0, 5)));
+        }
+
+        path.add(mainBox);
+        path.revalidate();
+        path.repaint();
+    }
+
+    
+
     private void setLoading(boolean loading) {
         loadingPanel.setVisible(!loading);
         path.setVisible(!loading);
@@ -267,15 +419,18 @@ public final class ViewImpl implements View {
      */
     @SuppressWarnings("unchecked")
     private void drawPath(List<PathState> path) {
-        if (path == null || path.isEmpty())
+        if (path == null || path.isEmpty()) {
             return;
+        }
 
         List<GeoPosition> routePoints = new ArrayList<>();
+        List<StopEntry> stopsList = new ArrayList<>();
         Set<Waypoint> waypoints = new HashSet<>();
 
         for (PathState stopState : path) {
             StopEntry stop = stopState.stop;
             routePoints.add(new GeoPosition(stop.latitude, stop.longitude));
+            stopsList.add(stop);
         }
 
         // Ajout des waypoints de départ et de destination
@@ -285,18 +440,68 @@ public final class ViewImpl implements View {
         waypoints.add(new DefaultWaypoint(new GeoPosition(end.latitude, end.longitude)));
 
         // Création du painter pour le tracé
-        PathDrawing routePainter = new PathDrawing(routePoints);
+        PathDrawing routePainter = new PathDrawing(routePoints, stopsList, startInput.getText() , endInput.getText());
 
         // Création du painter pour les waypoints
         WaypointPainter<Waypoint> waypointPainter = new WaypointPainter<>();
         waypointPainter.setWaypoints(waypoints);
 
         // Superposition des deux painters
-        CompoundPainter<JXMapViewer> compoundPainter = new CompoundPainter<>();
+        compoundPainter = new CompoundPainter<>();
         compoundPainter.setPainters(routePainter, waypointPainter);
         mapViewer.setOverlayPainter(compoundPainter);
 
+
+        // Pour recentrer vers le chemin 
+
+        target = new HashSet<>(routePoints); // transforme en hash pour passer de list à set
+        if(target.size() >= 2) {
+            mapViewer.zoomToBestFit(target, 0.7);
+        } else {
+            mapViewer.setAddressLocation(target.iterator().next());
+        }
+
+
+        // pour mettre à jour la carte
         mapViewer.repaint();
     }
+
+    private void slowZoom(int targetZoom , Point mousePoint, GeoPosition positionNow) {
+        int currentZoom = mapViewer.getZoom();
+        int direction = Integer.compare(targetZoom, currentZoom);
+        if (direction == 0) return;
+        Timer timer = new Timer(85, null); 
+        timer.addActionListener(e -> {
+            int zoom = mapViewer.getZoom();
+            if (zoom == targetZoom) {
+                ((Timer) e.getSource()).stop();
+            } else {
+                zoomPoint(zoom + direction, mousePoint, positionNow);
+            }
+        });
+        timer.start();
+    }
+
+    private void zoomPoint(int zoom, Point mousePoint, GeoPosition positionNow) {
+        GeoPosition positionBeforeZoom = mapViewer.convertPointToGeoPosition(mousePoint);
+        mapViewer.setZoom(zoom);
+        GeoPosition positionAfterZoom = mapViewer.convertPointToGeoPosition(mousePoint);
+        // Calculer la différence entre les coordonnées geographiques pointées par la souris avant et après le zoom
+        double latitudeReposition = positionBeforeZoom.getLatitude() - positionAfterZoom.getLatitude();
+        double longitudeReposition = positionBeforeZoom.getLongitude() - positionAfterZoom.getLongitude();
+        // Récupérer la position actuelle de la carte et la mettre à jour
+        GeoPosition centerNow = mapViewer.getCenterPosition();
+        GeoPosition newCenter = new GeoPosition(centerNow.getLatitude() + latitudeReposition,centerNow.getLongitude() + longitudeReposition);
+        mapViewer.setCenterPosition(newCenter);
+    }
+
+    // Efface le chemin dessiné sur la carte
+    private void clearPath() {
+        if (compoundPainter != null) {
+            mapViewer.setOverlayPainter(null);  
+            compoundPainter = null; 
+        }
+    }
+    
 
 }
