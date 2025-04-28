@@ -199,7 +199,7 @@ public final class Model {
 
         setCompletions.accept(completions);
 
-        for (StopEntry station : stations) {
+        outer: for (StopEntry station : stations) {
             if (!station.lname.toLowerCase().startsWith(input)) 
                 continue;
     
@@ -215,7 +215,7 @@ public final class Model {
                     String line = entry.getKey();
                     String typeTransport = entry.getValue();
                     completions.add(new Suggestion.Station(station, line, typeTransport));
-                    if (completions.size() >= 10) break;
+                    if (completions.size() >= 10) break outer;
             }
 
             if (Thread.interrupted()) return;
