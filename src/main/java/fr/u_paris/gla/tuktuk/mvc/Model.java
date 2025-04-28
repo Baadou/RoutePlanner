@@ -20,9 +20,6 @@ import fr.u_paris.gla.tuktuk.utils.SingleThread;
  * de changement d'état.
  */
 public final class Model {
-    private List<PathState> path;
-    private boolean loading;
-
     private PropertyChangeSupport support;
     private static Itinerary itinerary;
 
@@ -59,14 +56,12 @@ public final class Model {
         support.removePropertyChangeListener(listener);
     }
 
-    private void setPath(List<Itinerary.PathState> path) {
-        support.firePropertyChange(Controller.PATH_PROPERTY, this.path, path);
-        this.path = path;
+    private void setPaths(List<List<Itinerary.PathState>> path) {
+        support.firePropertyChange(Controller.PATHS_PROPERTY, null, path);
     }
 
     private void setLoading(boolean loading) {
-        support.firePropertyChange(Controller.LOADING_PROPERTY, this.loading, loading);
-        this.loading = loading;
+        support.firePropertyChange(Controller.LOADING_PROPERTY, !loading, loading);
     }
 
     private void setStartCompletions(List<Suggestion> startCompletions) {
@@ -92,7 +87,7 @@ public final class Model {
             StopEntry endEntry = resolveInputToStop(end, false);
 
             if (startEntry == null || endEntry == null) {
-                setPath(List.of());
+                setPaths(List.of());
                 setLoading(false);
                 return;
             }
@@ -102,7 +97,7 @@ public final class Model {
             if (Thread.interrupted()) return;
 
             if (candidates == null || candidates.isEmpty()) {
-                support.firePropertyChange(Controller.PATH_PROPERTY, this.path, List.<List<PathState>>of());
+                setPaths(List.of());
                 setLoading(false);
                 return;
             }
@@ -113,7 +108,7 @@ public final class Model {
             }
 
             if (Thread.interrupted()) return;
-            support.firePropertyChange(Controller.PATH_PROPERTY, this.path, allFullPaths);
+            setPaths(allFullPaths);
             setLoading(false);
 
             // Suppression des stations temporaires
@@ -179,6 +174,11 @@ public final class Model {
      * @param setCompletions callabck pour mettre à jour les suggestions
      */
     private void getCompletions(String input, Consumer<List<Suggestion>> setCompletions) {
+        if (input.isBlank()) {
+            setCompletions.accept(List.of());
+            return;
+        }
+
         input = input.trim().toLowerCase();
         List<StopEntry> stations = itinerary.getAllStops();
         var completions = new ArrayList<Suggestion>();
@@ -205,8 +205,6 @@ public final class Model {
                     if (Thread.interrupted()) return;
                     setCompletions.accept(completions);
             }
-
-            if (completions.size() >= 10) break;
         }
         try {
             var addressSuggestions = IDFAddressManager.getAddressSuggestions(input);
@@ -215,8 +213,6 @@ public final class Model {
                     completions.add(new Suggestion(Suggestion.Type.ADDRESS, null, address, null, null));
                     if (Thread.interrupted()) return;
                     setCompletions.accept(completions);
-                    if (completions.size() >= 20)
-                        break;
                 }
             }
         } catch (IOException e) {

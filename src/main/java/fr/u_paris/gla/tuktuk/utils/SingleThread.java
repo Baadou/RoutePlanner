@@ -1,5 +1,6 @@
 package fr.u_paris.gla.tuktuk.utils;
 
+import java.util.Objects;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -18,6 +19,8 @@ public final class SingleThread {
      * @return a Future representing pending completion of the task
      */
     public<T> Future<T> setTask(Callable<T> task) {
+        Objects.requireNonNull(task);
+
         if (current != null) current.cancel(true);
         var res = service.submit(task);
         current = res;

@@ -94,7 +94,7 @@ final class CompletableTextField extends JTextField {
             //panel.add(label, java.awt.BorderLayout.CENTER);
 
             // Montre l'adresse entière
-            panel.setToolTipText(completion.label);
+            panel.setToolTipText(lineCompletion);
 
             panel.addMouseListener(new MouseAdapter() {
                 @Override
@@ -144,13 +144,7 @@ final class CompletableTextField extends JTextField {
             private void handleTextChange() {
                 String text = textfield.getText();
                 callback.accept(text);
-    
-                // If zone empty don't show else show the panel again (re appear when modify the text)
-                if (text.isEmpty()) {
-                    popup.setVisible(false);
-                } else {
-                    popup.setVisible(true);
-                }
+                popup.setVisible(true);
             }
         });
     }

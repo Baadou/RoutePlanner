@@ -2,6 +2,7 @@ package fr.u_paris.gla.tuktuk.mvc;
 
 import java.awt.*;
 import java.beans.PropertyChangeEvent;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -29,9 +30,12 @@ import org.jxmapviewer.viewer.GeoPosition;
 import javax.swing.event.MouseInputListener;
 
 import fr.u_paris.gla.tuktuk.idfm.StopEntry;
+import fr.u_paris.gla.tuktuk.utils.DebouncedConsumer;
 import fr.u_paris.gla.tuktuk.idfm.Itinerary.PathState;
 
 public final class ViewImpl implements View {
+    static Duration debounceTime = Duration.ofMillis(250);
+
     private JFrame frame;
     private JPanel menuPanel;
     private CompletableTextField startInput;
@@ -261,7 +265,7 @@ public final class ViewImpl implements View {
     @SuppressWarnings("unchecked")
     @Override
     public void propertyChange(PropertyChangeEvent evt) {
-        if (evt.getPropertyName().equals(Controller.PATH_PROPERTY)) {
+        if (evt.getPropertyName().equals(Controller.PATHS_PROPERTY)) {
             if (evt.getNewValue() instanceof List<?> l) {
                 List<List<PathState>> path = (List<List<PathState>>) l;
                 displayAllPaths(path);
@@ -302,11 +306,11 @@ public final class ViewImpl implements View {
     }
 
     public void onEditStart(Consumer<String> handler) {
-        startInput.onModified(handler);
+        startInput.onModified(new DebouncedConsumer<>(debounceTime, handler));
     }
 
     public void onEditEnd(Consumer<String> handler) {
-        endInput.onModified(handler);
+        endInput.onModified(new DebouncedConsumer<>(debounceTime, handler));
     }
 
     private void setPath(List<PathState> path) {

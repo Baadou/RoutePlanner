@@ -2,7 +2,7 @@ package fr.u_paris.gla.tuktuk.mvc;
 
 /** An application controller following the MVC pattern */
 public final class Controller {
-    public static final String PATH_PROPERTY = "path";
+    public static final String PATHS_PROPERTY = "paths";
     public static final String LOADING_PROPERTY = "loading";
     public static final String START_COMPLETIONS_PROPERTY = "startCompletions";
     public static final String END_COMPLETIONS_PROPERTY = "endCompletions";
