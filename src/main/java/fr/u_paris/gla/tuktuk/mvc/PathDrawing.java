@@ -14,20 +14,22 @@ import org.jxmapviewer.painter.Painter;
 import org.jxmapviewer.viewer.GeoPosition;
 
 import fr.u_paris.gla.tuktuk.idfm.StopEntry;
+import fr.u_paris.gla.tuktuk.io.NetworkFormat;
 import fr.u_paris.gla.tuktuk.idfm.Itinerary;
 import fr.u_paris.gla.tuktuk.idfm.Itinerary.Edge;
+import fr.u_paris.gla.tuktuk.idfm.Itinerary.PathState;
 
-public class PathDrawing implements Painter<JXMapViewer>{
+public class PathDrawing implements Painter<JXMapViewer> {
     private List<GeoPosition> position;
-    private List<StopEntry> stopsList;
+    private List<PathState> stopsList;
     private String start;
     private String end;
     private Itinerary itinerary;
-    //private Map<String, TraceEntry> traces = IDFMNetworkExtractor.getTraces();
+    // private Map<String, TraceEntry> traces = IDFMNetworkExtractor.getTraces();
 
-    public PathDrawing(List<GeoPosition> position, List<StopEntry> stopsList, String start, String end) {
+    public PathDrawing(List<GeoPosition> position, List<PathState> stopsList, String start, String end) {
         this.position = new ArrayList<GeoPosition>(position);
-        this.stopsList = new ArrayList<StopEntry>(stopsList);
+        this.stopsList = new ArrayList<PathState>(stopsList);
         this.start = start;
         this.end = end;
         this.itinerary = Model.getItinerary();
@@ -36,62 +38,49 @@ public class PathDrawing implements Painter<JXMapViewer>{
     @Override
     public void paint(Graphics2D g, JXMapViewer map, int width, int height) {
         g = (Graphics2D) g.create();
-         // Partie visible de la carte
+        // Partie visible de la carte
         Rectangle rect = map.getViewportBounds();
         // Ajustement des coordonées pour afficher correctement
         g.translate(-rect.x, -rect.y);
         g.setColor(Color.BLACK);
         g.setStroke(new BasicStroke(3));
         drawRoute(g, map);
-        drawStop(g,map,stopsList);
+        drawStop(g, map, stopsList);
         g.dispose();
     }
 
-
     /**
      * Draws a line representing routes between each station of the path
+     * 
      * @param g
      * @param map
      */
-    private void drawRoute(Graphics2D g, JXMapViewer map){
-        StopEntry currentStop = stopsList.get(0);
-        StopEntry nextStop = stopsList.get(0);
-        Map<StopEntry, List<Edge>> adjencyList = itinerary.getAdjencyList();
+    private void drawRoute(Graphics2D g, JXMapViewer map) {
+        if (stopsList == null || stopsList.size() < 2)
+            return;
+
+        g.setStroke(new BasicStroke(5));
         int lastX = 0;
         int lastY = 0;
         boolean first = true;
-        for (int i = 0; i < position.size(); i++) {
-            // convertit les coordonnées géographique en pixels
-            Point2D pt = map.getTileFactory().geoToPixel(position.get(i), map.getZoom());
-            int x = (int) pt.getX(); 
-            int y = (int) pt.getY() ;
 
-            g.setStroke(new BasicStroke(5)); 
-            if (first){
+        for (int i = 0; i < stopsList.size(); i++) {
+            PathState pathState = stopsList.get(i);
+            Point2D pt = map.getTileFactory().geoToPixel(position.get(i), map.getZoom());
+            int x = (int) pt.getX();
+            int y = (int) pt.getY();
+
+            if (first) {
                 first = false;
-            } else if (i < position.size()-1) {
-                currentStop = stopsList.get(i);
-                nextStop = stopsList.get(i+1);
-                List<Edge> edges = adjencyList.get(currentStop);
-                for (Edge edge : edges) {
-                   if (edge.destination.lname.equals(nextStop.lname) && edge.destination.longitude == nextStop.longitude && edge.destination.latitude == nextStop.latitude) {
-                        if(edge.info.color.equals("")) {
-                            g.setColor(Color.BLACK);
-                        } else {
-                            g.setColor(Color.decode("#"+edge.info.color));
-                        }
-                        break;
-                    }
-                }
-                g.drawLine(lastX, lastY, x, y);
             } else {
-                currentStop = stopsList.get(i);
-                List<Edge> edges = adjencyList.get(currentStop);
-                if (edges == null){
+                if (pathState.transport.type.equals("MARCHE")) {
                     g.setColor(Color.BLACK);
+                } else {
+                    g.setColor(Color.decode("#" + pathState.transport.color));
                 }
                 g.drawLine(lastX, lastY, x, y);
             }
+
             lastX = x;
             lastY = y;
         }
@@ -99,10 +88,11 @@ public class PathDrawing implements Painter<JXMapViewer>{
 
     /**
      * Draws a dot on the map on each station of the path
+     * 
      * @param g
      * @param map
      */
-    private void drawStop(Graphics2D g, JXMapViewer map, List<StopEntry> stopsList){ 
+    private void drawStop(Graphics2D g, JXMapViewer map, List<PathState> stopsList) {
         int zoom = map.getZoom();
         for (int i = 0; i < position.size(); i++) {
             // Convertit les coordonnées géographiques en pixels
@@ -112,24 +102,27 @@ public class PathDrawing implements Painter<JXMapViewer>{
 
             // Dessiner un point à chaque arrêt
             g.setColor(Color.BLACK);
-            if(i == 0 || i == position.size()-1) { g.fillOval(x-5, y-5, 10, 10); }
-            else if(zoom < 6) { g.fillOval(x-5, y-5, 10, 10); } 
+            if (i == 0 || i == position.size() - 1) {
+                g.fillOval(x - 5, y - 5, 10, 10);
+            } else if (zoom < 6) {
+                g.fillOval(x - 5, y - 5, 10, 10);
+            }
 
             // Afficher le nom de l'arrêt de départ et d'arrivée
             g.setFont(g.getFont().deriveFont(14f).deriveFont(java.awt.Font.BOLD));
-            if(i==0) { 
+            if (i == 0) {
                 g.setColor(Color.BLUE);
                 g.drawString(start, x + 10, y);
             }
-            if(i==position.size()-1) { 
+            if (i == position.size() - 1) {
                 g.setColor(Color.RED);
                 g.drawString(end, x + 10, y);
             }
             // Afficher le nom de l'arrêt
-            if (i != 0 && i != position.size()-1) {
+            if (i != 0 && i != position.size() - 1) {
                 if (zoom < 6) {
                     g.setColor(Color.BLACK);
-                    g.drawString(stopsList.get(i).lname, x + 10, y); 
+                    g.drawString(stopsList.get(i).stop.lname, x + 10, y);
                 }
             }
         }

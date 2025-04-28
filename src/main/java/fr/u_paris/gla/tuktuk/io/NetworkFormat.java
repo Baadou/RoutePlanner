@@ -119,6 +119,7 @@ public final class NetworkFormat {
             case "tram":
                 return 240; // 4min
 
+            case "marche":
             case "walk":
                 return 0;
 
