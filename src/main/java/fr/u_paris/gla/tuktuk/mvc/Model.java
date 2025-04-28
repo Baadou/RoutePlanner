@@ -4,22 +4,28 @@ import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import fr.u_paris.gla.tuktuk.idfm.IDFAddressManager;
 import fr.u_paris.gla.tuktuk.idfm.Itinerary;
-import fr.u_paris.gla.tuktuk.idfm.OpenRouteService;
 import fr.u_paris.gla.tuktuk.idfm.StopEntry;
+import fr.u_paris.gla.tuktuk.idfm.Itinerary.PathState;
 
-/** An application model following the MVC pattern */
+/**
+ * Modèle de l'application selon le patron MVC.
+ * Gère les données de l'application, le calcul d'itinéraire et les événements
+ * de changement d'état.
+ */
 public final class Model {
-    private List<StopEntry> path;
+    private List<PathState> path;
     private boolean loading;
     private List<Suggestion> startCompletions;
     private List<Suggestion> endCompletions;
 
     private PropertyChangeSupport support;
-    private Itinerary itinerary;
+    private static Itinerary itinerary;
 
     private String travelTime;
 
@@ -29,29 +35,29 @@ public final class Model {
         itinerary.parseFile("src/main/resources/fr/u_paris/gla/tuktuk/stations.txt", "");
     }
 
+    public static Itinerary getItinerary() {
+        return itinerary;
+    }
+
     /**
-     * Add a PropertyChangeListener to the listener list.
-     *
-     * @see java.beans.PropertyChangeSupport#addPropertyChangeListener
-     *
-     * @param listener The PropertyChangeListener to be added
+     * Ajoute un écouteur aux changements de propriétés.
+     * 
+     * @param listener l'écouteur à enregistrer
      */
     public void addPropertyChangeListener(PropertyChangeListener listener) {
         support.addPropertyChangeListener(listener);
     }
 
     /**
-     * Remove a PropertyChangeListener from the listener list.
-     *
-     * @see java.beans.PropertyChangeSupport#removePropertyChangeListener
-     *
-     * @param listener The PropertyChangeListener to be removed
+     * Supprime un écouteur des changements de propriétés.
+     * 
+     * @param listener l'écouteur à retirer
      */
     public void removePropertyChangeListener(PropertyChangeListener listener) {
         support.removePropertyChangeListener(listener);
     }
 
-    private void setPath(List<StopEntry> path) {
+    private void setPath(List<Itinerary.PathState> path) {
         support.firePropertyChange(Controller.PATH_PROPERTY, this.path, path);
         this.path = path;
     }
@@ -72,135 +78,145 @@ public final class Model {
     }
 
     /**
-     * Update the current path.
-     * The change is broadcasted to the listener list.
+     * Met à jour l'itinéraire entre deux points (nom de station ou adresse).
+     * Utilise les coordonnées GPS si nécessaire.
      * 
-     * @param start the starting station name
-     * @param end   the destination station name
+     * @param start nom ou adresse de départ
+     * @param end   nom ou adresse d’arrivée
      */
     public void updatePath(String start, String end) {
         setLoading(true);
-        List<StopEntry> stops = itinerary.getAllStops();
-        // Get the starting station :
-        StopEntry startEntry = itinerary.getStopEntry(start);
-        if (startEntry == null) { // it's not a station name but an address
-            try {
-                double[] coords = IDFAddressManager.getCoordsFromAddress(start);
-                double latitude = coords[0];
-                double longitude = coords[1];
-                System.out.printf("Coordonnées de départ (latitude, longitude) : (%f, %f)\n", latitude, longitude);
+        StopEntry startEntry = resolveInputToStop(start);
+        StopEntry endEntry = resolveInputToStop(end);
 
-                startEntry = OpenRouteService.findNearestStop(stops, latitude, longitude);
-                if (startEntry == null) {
-                    System.err.printf("No starting station found for the address : %s\n", start);
-                    setPath(List.of());
-                    setLoading(false);
-                    return;
-                }
-
-                System.out.println("The nearest station found : " + startEntry.lname);
-            } catch (Exception e) {
-                System.err.printf("Error starting station : %s\n", start);
-                setPath(List.of());
-                setLoading(false);
-                return;
-            }
-        }
-
-        // Get the ending station :
-        StopEntry endEntry = itinerary.getStopEntry(end);
-        if (endEntry == null) {
-            try {
-                double[] coords = IDFAddressManager.getCoordsFromAddress(end);
-                double latitude = coords[0];
-                double longitude = coords[1];
-                System.out.printf("Coordonnées de destination (latitude, longitude) : (%f, %f)\n", latitude, longitude);
-
-                endEntry = OpenRouteService.findNearestStop(stops, latitude, longitude);
-                if (endEntry == null) {
-                    System.err.printf("No ending station found for the address : %s\n", end);
-                    setPath(List.of());
-                    setLoading(false);
-                    return;
-                }
-
-                System.out.println("The nearest station found : " + endEntry.lname);
-            } catch (Exception e) {
-                System.err.printf("Error ending station : %s\n", end);
-                setPath(List.of());
-                setLoading(false);
-                return;
-            }
-        }
-
-        // Calculate the path :
-        List<StopEntry> calculatedPath = itinerary.dijkstraShortestPath(startEntry, endEntry);
-        if (calculatedPath == null || calculatedPath.isEmpty()) {
-            System.err.println("No path found between " + startEntry.lname + " and " + endEntry.lname);
+        if (startEntry == null || endEntry == null) {
             setPath(List.of());
             setLoading(false);
             return;
         }
 
-        int totalTravelTimeSeconds = itinerary.calculateTotalTravelTime(calculatedPath);
-        int minutes = totalTravelTimeSeconds / 60;
-        int seconds = totalTravelTimeSeconds % 60;
-        String travelTimeString = String.format("%d min et %d sec", minutes, seconds);
-        System.out.printf("Temps total de trajet : %s\n", travelTimeString);
+        // Appel à Dijkstra
+        List<PathState> candidates = itinerary.dijkstraShortestPath(startEntry, endEntry);
+        if (candidates == null || candidates.isEmpty()) {
+            support.firePropertyChange(Controller.PATH_PROPERTY, this.path, List.<List<PathState>>of());
+            setLoading(false);
+            return;
+        }
 
-        setTravelTime(travelTimeString);
+        List<List<PathState>> allFullPaths = new ArrayList<>();
+        for (PathState endState : candidates) {
+            allFullPaths.add(itinerary.finalStatetoFullPath(endState));
+        }
 
-        setPath(calculatedPath);
-        System.out.println("PATH FOUND : " + path);
+        support.firePropertyChange(Controller.PATH_PROPERTY, this.path, allFullPaths);
         setLoading(false);
+
+        // Suppression des stations temporaires
+        if (startEntry.lname.startsWith("Adresse")) {
+            itinerary.removeTemporaryStop(startEntry);
+        }
+        if (endEntry.lname.startsWith("Adresse")) {
+            itinerary.removeTemporaryStop(endEntry);
+        }
     }
 
     /**
-     * @return
+     * Résout un nom d’arrêt ou une adresse en une StopEntry valide.
+     * Si une adresse est fournie, une station temporaire est créée et reliée aux
+     * arrêts à proximité.
+     *
+     * @param input   le nom ou l’adresse
+     * @param isStart true si c’est pour le point de départ (log seulement)
+     * @return StopEntry correspondante ou null
+     */
+    private StopEntry resolveInputToStop(String input) {
+        List<StopEntry> candidates = itinerary.findStopsStartingWith(input);
+        StopEntry entry = candidates.isEmpty() ? null : candidates.get(0);
+        if (entry != null)
+            return entry;
+
+        try {
+            double[] coords = IDFAddressManager.getCoordsFromAddress(input);
+            System.out.printf("Coordonnées de %s : (%f)\n", coords[0],
+                    coords[1]);
+            StopEntry temporary = itinerary.addTemporaryStop(coords[0], coords[1],
+                    "Addresse : " + input);
+            return temporary;
+        } catch (Exception e) {
+            System.err.println("Erreur lors de la résolution de l'adresse : " + input);
+            return null;
+        }
+    }
+
+    /**
+     * Met à jour les suggestions pour le champ de départ.
+     * 
+     * @param startInput la saisie utilisateur
      */
     public void updateStartInput(String startInput) {
         setStartCompletions(getCompletions(startInput));
     }
 
+    /**
+     * Met à jour les suggestions pour le champ d’arrivée.
+     * 
+     * @param endInput la saisie utilisateur
+     */
     public void updateEndInput(String endInput) {
         setEndCompletions(getCompletions(endInput));
     }
 
     /**
-     * @param input the input string
-     * @return a list of suggestions
+     * Fournit les suggestions (stations ou adresses) à partir d’un texte.
+     * 
+     * @param input texte saisi
+     * @return suggestions de complétion
      */
     private List<Suggestion> getCompletions(String input) {
         input = input.trim().toLowerCase();
         List<StopEntry> stations = itinerary.getAllStops();
         var completions = new ArrayList<Suggestion>();
 
-        // Stations suggestions
         for (StopEntry station : stations) {
-            if (station.lname.toLowerCase().startsWith(input)) {
-                completions.add(new Suggestion(Suggestion.Type.STATION, station, station.lname));
-                if (completions.size() > 10)
-                    break; // Limit of 10 suggestions
-            }
-        }
+            if (!station.lname.toLowerCase().startsWith(input))
+                continue;
 
-        // Addresses suggestions
+            // Récupère map ligne,type pour une station
+            Map<String, String> lineTypes = itinerary.getLineAtStop(station);
+
+            if (lineTypes.isEmpty()) {
+                // pas de ligne pas de suggestion
+                continue;
+            }
+            // une suggestion par ligne
+            for (var entry : lineTypes.entrySet()) { // EntrySet idéal parcours d'une map pour accéder directement à la
+                                                     // clé et la valeur
+                String line = entry.getKey();
+                String typeTransport = entry.getValue();
+                completions.add(new Suggestion(Suggestion.Type.STATION, station, station.lname, line, typeTransport));
+            }
+
+            if (completions.size() >= 10)
+                break;
+        }
         try {
             var addressSuggestions = IDFAddressManager.getAddressSuggestions(input);
-            if (addressSuggestions == null)
-                return completions;
-            for (var address : addressSuggestions) {
-                completions.add(new Suggestion(Suggestion.Type.ADDRESS, null, address));
-                if (completions.size() >= 20)
-                    break; // Limit of 20 suggestions
+            if (addressSuggestions != null) {
+                for (var address : addressSuggestions) {
+                    completions.add(new Suggestion(Suggestion.Type.ADDRESS, null, address, null, null));
+                    if (completions.size() >= 20)
+                        break;
+                }
             }
         } catch (IOException e) {
-            System.err.println("Error suggestions address" + e.getMessage());
+            System.err.println("Erreur récupération suggestions d’adresses : " + e.getMessage());
         }
-
         return completions;
     }
 
+    /**
+     * @return Temps total de trajet formaté
+     */
     public String getTravelTime() {
         return travelTime;
     }
@@ -209,5 +225,4 @@ public final class Model {
         support.firePropertyChange(Controller.TRAVEL_TIME_PROPERTY, this.travelTime, travelTime);
         this.travelTime = travelTime;
     }
-
 }

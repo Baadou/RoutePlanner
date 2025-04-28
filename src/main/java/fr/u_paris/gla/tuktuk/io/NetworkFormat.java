@@ -17,7 +17,7 @@ import java.util.Locale;
  */
 public final class NetworkFormat {
 
-    public static final int NUMBER_COLUMNS = 10;
+    public static final int NUMBER_COLUMNS = 11;
     public static final int GPS_PRECISION = 18;
 
     // format of the network file
@@ -29,6 +29,7 @@ public final class NetworkFormat {
     public static final int TRACE_TYPE_INDEX = 7;
     public static final int DISTANCE_INDEX = 8;
     public static final int DEPARTTIME_INDEX = 9;
+    public static final int LINE_COLOR_INDEX = 10;
 
     private static final DateTimeFormatter DURATION_FORMATTER = DateTimeFormatter
             .ofPattern("HH:mm:ss");
@@ -75,9 +76,12 @@ public final class NetworkFormat {
 
         switch (transportType.toLowerCase()) {
             case "metro":
+                speed = 25.0;
+                stopTime = 0.3;
+                break;
             case "rer":
-                speed = 35.0;
-                stopTime = 0.5;
+                speed = 40.0;
+                stopTime = 0.6;
                 break;
             case "tram":
                 speed = 20.0;
@@ -89,13 +93,40 @@ public final class NetworkFormat {
                 stopTime = 0.0;
                 break;
             default: // bus ou inconnu
-                speed = 20.0;
-                stopTime = 0.6;
+                speed = 12.5;
+                stopTime = 0.5;
                 break;
         }
 
         double totalMinutes = (distance / speed * 60.0) + stopTime;
         return (long) (totalMinutes * 60); // convertit en secondes
+    }
+
+    public static int getTransferPenaltySeconds(String transportType) {
+        if (transportType == null) {
+            System.out.println("transportType est null");
+            return 240; // Valeur par défaut = 4min
+        }
+
+        switch (transportType.toLowerCase()) {
+            case "metro":
+                return 150; // 2min30
+            case "rer":
+            case "bus":
+            case "noctilien":
+                return 360; // 6min
+
+            case "tram":
+                return 240; // 4min
+
+            case "marche":
+            case "walk":
+                return 0;
+
+            default:
+                // System.out.println("transportType inconnu : " + transportType);
+                return 240; // par défaut : 4min
+        }
     }
 
 }
