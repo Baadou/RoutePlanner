@@ -10,8 +10,10 @@ public final class Controller {
     public static final String START_COMPLETIONS_PROPERTY = "startCompletions";
     public static final String END_COMPLETIONS_PROPERTY = "endCompletions";
     public static final String TRAVEL_TIME_PROPERTY = "travelTime";
+    private Model model;
 
     public Controller(View view, Model model) {
+    	this.model=model;
         model.addPropertyChangeListener(view);
 
         // to avoid freezing the UI while performing long
@@ -22,6 +24,9 @@ public final class Controller {
         view.onSubmit((start, end) -> threadPool.execute(() -> model.updatePath(start, end)));
         view.onEditStart(startInput -> threadPool.execute(() -> model.updateStartInput(startInput)));
         view.onEditEnd(endInput -> threadPool.execute(() -> model.updateEndInput(endInput)));
-        
+        view.onUpdateNetWork(()->threadPool.execute(()->model.updatestationMap()));
     }
+    
+    
+    
 }

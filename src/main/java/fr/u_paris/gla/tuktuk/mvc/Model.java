@@ -214,5 +214,9 @@ public final class Model {
         this.travelTime = travelTime;
     }
     
+    public void updatestationMap() {
+    	this.itinerary.parseFile("src/main/resources/fr/u_paris/gla/tuktuk/stations.txt", "");
+    }
+    
    
 }

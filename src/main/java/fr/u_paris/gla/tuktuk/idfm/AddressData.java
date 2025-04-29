@@ -72,13 +72,8 @@ public class AddressData {
         for(int i=0;i<line.length;i++) {
         	line[i]=line[i].toLowerCase();
         }
-        Rue rues;
-        if(adresses.containsKey(line[INDEX_VILLE])) {
-        	rues=adresses.get(line[INDEX_VILLE]);
-        }else {
-        	rues=new Rue();
-        	adresses.put(line[INDEX_VILLE], rues);
-        }
+        Rue rues=adresses.computeIfAbsent(line[INDEX_VILLE], k->new Rue());
+       
     	rues.addNewCoordinates(line[INDEX_RUE],line[INDEX_NUMERO],Double.parseDouble(line[INDEX_LATITUDE]),Double.parseDouble(line[INDEX_LONGITUDE]));
     }
     

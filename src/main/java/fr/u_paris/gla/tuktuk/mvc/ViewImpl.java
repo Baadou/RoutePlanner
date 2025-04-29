@@ -38,6 +38,9 @@ public final class ViewImpl implements View {
     private CompletableTextField startInput;
     private CompletableTextField endInput;
     private JButton submitButton;
+    private JButton load;
+    
+    
 
     private Container loadingPanel;
     private Container path;
@@ -187,31 +190,7 @@ public final class ViewImpl implements View {
         panelButton.add(submitButton);
         panelButton.add(clean);
         searchPanel.add(panelButton);
-        JButton load=new JButton("Mise à jour");
-        load.addActionListener(e -> {
-            JDialog dialog = new JDialog(frame, "Chargement", true); // true = modale
-            JLabel label = new JLabel("Chargement en cours...");
-            dialog.add(label);
-            dialog.setSize(200, 100);
-            dialog.setLocationRelativeTo(frame);
-
-            // Crée une tâche de fond
-            SwingWorker<Void, Void> worker = new SwingWorker<>() {
-                @Override
-                protected Void doInBackground() throws Exception {
-                    IDFMNetworkExtractor.extractIDFM("src/main/resources/fr/u_paris/gla/tuktuk/stations.txt");
-                    return null;
-                }
-
-                @Override
-                protected void done() {
-                    dialog.dispose();
-                }
-            };
-
-            worker.execute();      // lance la tâche
-            dialog.setVisible(true); // bloque la fenêtre principale pendant le chargement
-        });
+        load=new JButton("Mise à jour");
         
         // Ajout des composants dans la fenêtre
         frame.add(menuPanel, BorderLayout.WEST);
@@ -358,6 +337,41 @@ public final class ViewImpl implements View {
         mapViewer.setOverlayPainter(painter);
         mapViewer.repaint();
     }
+
+    public static  interface UpdateHandler {
+    	void handleUpdate();
+    	
+    }
+	@Override
+	public void onUpdateNetWork(UpdateHandler handler) {
+		load.addActionListener(
+				e->{
+					JDialog dialog = new JDialog(frame, "Chargement", true); // true = modale
+			        JLabel label = new JLabel("Chargement en cours...");
+			        dialog.add(label);
+			        dialog.setSize(200, 100);
+			        dialog.setLocationRelativeTo(frame);
+
+			        // Crée une tâche de fond
+			        SwingWorker<Void, Void> worker = new SwingWorker<>() {
+			            @Override
+			            protected Void doInBackground() throws Exception {
+			                IDFMNetworkExtractor.extractIDFM("src/main/resources/fr/u_paris/gla/tuktuk/stations.txt");
+			                handler.handleUpdate();
+			                return null;
+			            }
+
+			            @Override
+			            protected void done() {
+			                dialog.dispose();
+			            }
+			        };
+
+			        worker.execute();      // lance la tâche
+			        dialog.setVisible(true); // bloque la fenêtre principale pendant le chargement
+					
+				});
+	}
 
 	
     

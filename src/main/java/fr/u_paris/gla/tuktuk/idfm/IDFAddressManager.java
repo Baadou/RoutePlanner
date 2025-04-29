@@ -97,7 +97,7 @@ public class IDFAddressManager {
         
         
 
-        System.out.println("Looking for " + number + " " + street + " " + city);
+        //System.out.println("Looking for " + number + " " + street + " " + city);
         
         Optional<double[]> res=getCoordsFromHashMap(city,street,number);
         if(res.isPresent()) {
@@ -110,7 +110,7 @@ public class IDFAddressManager {
             CSVParser parser = new CSVParserBuilder().withSeparator(';').withIgnoreQuotations(true).build();
             CSVReader csvReader = new CSVReaderBuilder(reader).withCSVParser(parser).build();
             List<String[]> l = csvReader.readAll();
-            System.out.println("taille de tout fichier "+l.size());
+            //System.out.println("taille de tout fichier "+l.size());
             Iterator<String[]> it=l.iterator();
             it.next(); // pour sauter l'entete
             if (number.equals("")) {
