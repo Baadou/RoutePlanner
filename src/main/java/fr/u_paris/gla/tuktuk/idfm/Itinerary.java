@@ -2,6 +2,7 @@ package fr.u_paris.gla.tuktuk.idfm;
 
 import java.io.*;
 import java.util.*;
+import java.util.stream.Collectors;
 
 import fr.u_paris.gla.tuktuk.io.NetworkFormat;
 import fr.u_paris.gla.tuktuk.utils.GPS;
@@ -10,12 +11,12 @@ import fr.u_paris.gla.tuktuk.utils.SpatialCoordinateFinder;
 public class Itinerary {
 
     // Classe représentant une liaison entre deux stations
-    private static class Edge {
-        StopEntry destination; // station d'arrivée
+    public static class Edge {
+        public StopEntry destination; // station d'arrivée
         float weight; // distance
         int minute; // durée en minutes
         int second; // durée en secondes
-        TransportInfo info; // informations sur le transport(ligne, type de transport)
+        public TransportInfo info; // informations sur le transport(ligne, type de transport)
 
         /**
          * Constructeur de la classe Edge
@@ -30,16 +31,18 @@ public class Itinerary {
     }
 
     // Classe représentant les infos sur le transport
-    private static class TransportInfo {
-        String line; // Nom de la ligne
-        String type; // Type de transport (BUS, METRO, RER, etc.)
+    public static class TransportInfo {
+        public String line; // Nom de la ligne
+        public String type; // Type de transport (BUS, METRO, RER, etc.)
+        public String color; // Couleur de la ligne
 
         /**
          * Constructeur de la classe TransportInfo
          */
-        TransportInfo(String l, String t) {
+        TransportInfo(String l, String t, String c) {
             line = l;
             type = t;
+            color = c;
         }
     }
 
@@ -154,14 +157,40 @@ public class Itinerary {
                     if (dist <= maxDistanceKm) {
                         int timeSec = (int) ((dist / speedKmH) * 3600);
                         addingAdjencyList(from, to, (float) dist, timeSec / 60, timeSec % 60,
-                                new TransportInfo("WALK", "WALK"));
+                                new TransportInfo("", "MARCHE", ""));
                         addingAdjencyList(to, from, (float) dist, timeSec / 60, timeSec % 60,
-                                new TransportInfo("WALK", "WALK"));
+                                new TransportInfo("", "MARCHE", ""));
                         aPiedCounter++;
                     }
                 }
             }
         }
+    }
+
+    /**
+     * Fonction qui retourne la liste d'adjacence pour chaque station
+     * 
+     * @return La liste d'adjacence
+     */
+    public Map<StopEntry, List<Edge>> getAdjencyList() {
+        return adjencyList;
+    }
+
+    /**
+     * Renvoie map ligne,type pour une station donnée
+     */
+    public Map<String, String> getLineAtStop(StopEntry stop) {
+        List<Edge> edges = adjencyList.get(stop);
+        if (edges == null)
+            return Collections.emptyMap();
+
+        return edges.stream()
+                .filter(e -> !"MARCHE".equalsIgnoreCase(e.info.type))
+                .collect(Collectors.toMap(
+                        e -> e.info.line, // nom de la ligne
+                        e -> e.info.type, // type de transport (BUS, METRO…)
+                        (t1, t2) -> t1 // en cas de doublon de ligne, on garde le premier
+                ));
     }
 
     /**
@@ -171,8 +200,8 @@ public class Itinerary {
      * @param stationFilter Filtre pour les stations à inclure
      */
     public void parseFile(String file, String stationFilter) {
-    	System.out.println(file);
-    	System.out.println("parse file");
+        System.out.println(file);
+        System.out.println("parse file");
         Map<String, List<String>> linesByLine = new HashMap<>();
         try (BufferedReader br = new BufferedReader(new FileReader(file))) {
             String line;
@@ -221,6 +250,7 @@ public class Itinerary {
                 double latEnd = Double.parseDouble(coordEnd[1].trim());
                 double lonEnd = Double.parseDouble(coordEnd[0].trim());
                 String type = parts[7].trim().toLowerCase();
+                String color = parts[10].trim();
 
                 String[] duree = parts[6].trim().split(":");
                 int min = Integer.parseInt(duree[0]);
@@ -234,7 +264,7 @@ public class Itinerary {
 
                 if (stationFilter.isEmpty() || startStation.equalsIgnoreCase(stationFilter)
                         || endStation.equalsIgnoreCase(stationFilter)) {
-                    addingAdjencyList(from, to, dist, min, sec, new TransportInfo(lineNumber, type));
+                    addingAdjencyList(from, to, dist, min, sec, new TransportInfo(lineNumber, type, color));
                 }
             }
         } catch (Exception e) {
@@ -288,7 +318,7 @@ public class Itinerary {
         List<PathState> destinations = new ArrayList<>();
         int nbChemins = 0;
 
-        queue.add(new PathState(source, 0, 0, new TransportInfo("INIT", "WALK"),
+        queue.add(new PathState(source, 0, 0, new TransportInfo("", "MARCHE", ""),
                 null, null, 0, 0, 0f));
 
         while (!queue.isEmpty() && nbChemins < 5) {
@@ -354,9 +384,10 @@ public class Itinerary {
      */
     public StopEntry addTemporaryStop(double lat, double lon, String name) {
         StopEntry temporaryStop = new StopEntry(name, lat, lon);
+
         String key = SpatialCoordinateFinder.getSpatialKey(lat, lon);
         finder.computeIfAbsent(key, k -> new ArrayList<>()).add(temporaryStop);
-        stations.put("TEMPORARY_STOP@" + lat + "," + lon, temporaryStop);
+        stations.put(name + "@" + lat + "," + lon, temporaryStop);
 
         int radiusInCells = (int) Math.ceil(0.4 / MERGE_DISTANCE_KM); // 500m
         for (int dx = -radiusInCells; dx <= radiusInCells; dx++) {
@@ -371,9 +402,9 @@ public class Itinerary {
                         if (dist <= 0.4) {
                             int timeSec = (int) ((dist / 4.0) * 3600); // 4 km/h
                             addingAdjencyList(temporaryStop, to, (float) dist, timeSec / 60, timeSec % 60,
-                                    new TransportInfo("WALK", "WALK"));
+                                    new TransportInfo("", "MARCHE", ""));
                             addingAdjencyList(to, temporaryStop, (float) dist, timeSec / 60, timeSec % 60,
-                                    new TransportInfo("WALK", "WALK"));
+                                    new TransportInfo("", "MARCHE", ""));
                         }
                     }
                 }
@@ -454,7 +485,7 @@ public class Itinerary {
             totalTravelTime += p.minute * 60 + p.second;
         }
 
-        return totalTravelTime + shortestPath.getLast().totalPenalty;
+        return totalTravelTime + shortestPath.get(shortestPath.size() - 1).totalPenalty;
     }
 
     /**
@@ -467,7 +498,7 @@ public class Itinerary {
 
         float totalDistance = 0;
         int totalTime = 0;
-        String lastLine = "WALK";
+        String lastLine = "MARCHE";
         boolean first = true;
 
         for (PathState s : path) {

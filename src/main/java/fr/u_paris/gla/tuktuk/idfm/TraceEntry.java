@@ -11,17 +11,17 @@ import java.util.List;
 import java.util.logging.Logger;
 import java.util.logging.Logger;
 
-
 /**
  * Representation of a transport line
  * 
  * @author Emmanuel Bigeon
  */
 public final class TraceEntry {
-	
+
     public final String lname;
     private List<Path> paths = new ArrayList<>();
     public final TraceType type;
+    public final String color;
     private LocalTime lastAssignedTime;
 
     /**
@@ -29,24 +29,25 @@ public final class TraceEntry {
      * 
      * @param lname the name of the line
      */
-    public TraceEntry(String lname, String type) {
+    public TraceEntry(String lname, String type, String color) {
         super();
         this.lname = lname;
         this.type = convertoTraceType(type, lname);
-        this.lastAssignedTime=this.type.firstpassing;
+        this.color = color;
+        this.lastAssignedTime = this.type.firstpassing;
 
     }
-    
+
     /**
      * Enum représentant les différents types de trajets disponibles.
      * <p>
      * Chaque type de trajet a des propriétés associées :
      * <ul>
-     *   <li>fréquence des passages (en minutes)</li>
-     *   <li>heure de premier passage</li>
-     *   <li>heure de dernier passage</li>
-     *   <li>vitesse maximale (en km/h)</li>
-     *   <li>accélération moyenne (en m/s²)</li>
+     * <li>fréquence des passages (en minutes)</li>
+     * <li>heure de premier passage</li>
+     * <li>heure de dernier passage</li>
+     * <li>vitesse maximale (en km/h)</li>
+     * <li>accélération moyenne (en m/s²)</li>
      * </ul>
      * </p>
      */
@@ -63,8 +64,8 @@ public final class TraceEntry {
         public final int frequence;
         public final LocalTime firstpassing;
         public final LocalTime lastPassing;
-        public final int max_speed;  /* speed in km/h */
-        public final double acceleration; 
+        public final int max_speed; /* speed in km/h */
+        public final double acceleration;
 
         private TraceType(int frequence, LocalTime d, LocalTime e, int speed, double acc) {
             this.frequence = frequence;
@@ -95,8 +96,11 @@ public final class TraceEntry {
         }
 
     }
+
     /**
-     *  * Convertit une chaîne représentant un type de transport en un type de trajet {@link TraceType}.
+     * * Convertit une chaîne représentant un type de transport en un type de trajet
+     * {@link TraceType}.
+     * 
      * @param type
      * @param lname
      * @return TraceType
@@ -124,8 +128,8 @@ public final class TraceEntry {
     }
 
     public void cleanPaths() {
-        for (Path p:paths) {
-        	p.clean();
+        for (Path p : paths) {
+            p.clean();
         }
     }
 
@@ -138,20 +142,18 @@ public final class TraceEntry {
         paths.add(new Path(path));
     }
 
-    
-
     public void fillHoraire() {
-    	
+
         for (Path path : paths) {
-        	if(isNotValidTimeRange(lastAssignedTime,type.firstpassing,type.lastPassing)) {
-        		this.lastAssignedTime=type.firstpassing;
-        	}
-            path.setTime(lastAssignedTime,this.type);
-            this.lastAssignedTime=this.lastAssignedTime.plusMinutes(this.type.frequence);
-        	
+            if (isNotValidTimeRange(lastAssignedTime, type.firstpassing, type.lastPassing)) {
+                this.lastAssignedTime = type.firstpassing;
+            }
+            path.setTime(lastAssignedTime, this.type);
+            this.lastAssignedTime = this.lastAssignedTime.plusMinutes(this.type.frequence);
+
         }
     }
-    
+
     private boolean isNotValidTimeRange(LocalTime current, LocalTime firstPassing, LocalTime lastPassing) {
         if (firstPassing.isBefore(lastPassing)) {
             return current.isBefore(firstPassing) || current.isAfter(lastPassing);

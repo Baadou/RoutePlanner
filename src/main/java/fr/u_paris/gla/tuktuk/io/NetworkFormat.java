@@ -17,7 +17,7 @@ import java.util.Locale;
  */
 public final class NetworkFormat {
 
-    public static final int NUMBER_COLUMNS = 10;
+    public static final int NUMBER_COLUMNS = 11;
     public static final int GPS_PRECISION = 18;
 
     // format of the network file
@@ -29,6 +29,7 @@ public final class NetworkFormat {
     public static final int TRACE_TYPE_INDEX = 7;
     public static final int DISTANCE_INDEX = 8;
     public static final int DEPARTTIME_INDEX = 9;
+    public static final int LINE_COLOR_INDEX = 10;
 
     private static final DateTimeFormatter DURATION_FORMATTER = DateTimeFormatter
             .ofPattern("HH:mm:ss");
@@ -118,6 +119,7 @@ public final class NetworkFormat {
             case "tram":
                 return 240; // 4min
 
+            case "marche":
             case "walk":
                 return 0;
 
