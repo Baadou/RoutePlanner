@@ -247,6 +247,7 @@ public final class ViewImpl implements View {
         panelButton.add(clean);
         searchPanel.add(panelButton);
         load=new JButton("Mise à jour");
+        frame.add(load,BorderLayout.SOUTH);
         
 
         // Ajout des composants dans la fenêtre
@@ -469,9 +470,9 @@ public final class ViewImpl implements View {
         // Ajout des waypoints de départ et de destination
         StopEntry start = path.get(0).stop;
         StopEntry end = path.get(path.size() - 1).stop;
-        GeoPosition startpos = new GeoPosition(start.latitude,start.longitude); 
-        GeoPosition endpos=new GeoPosition(end.latitude,end.longitude);
-        mapViewer.zoomToBestFit(new HashSet(List.of(startpos,endpos)), 0.7);
+       // GeoPosition startpos = new GeoPosition(start.latitude,start.longitude); 
+       // GeoPosition endpos=new GeoPosition(end.latitude,end.longitude);
+        //mapViewer.zoomToBestFit(new HashSet(List.of(startpos,endpos)), 0.7);
         
         waypoints.add(new DefaultWaypoint(new GeoPosition(start.latitude, start.longitude)));
         waypoints.add(new DefaultWaypoint(new GeoPosition(end.latitude, end.longitude)));
