@@ -9,6 +9,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 import javax.swing.*;
 
+import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.FocusEvent;
 import java.awt.event.FocusListener;
@@ -28,6 +29,7 @@ import org.jxmapviewer.viewer.GeoPosition;
 import javax.swing.event.MouseInputListener;
 
 import fr.u_paris.gla.tuktuk.idfm.StopEntry;
+import fr.u_paris.gla.tuktuk.idfm.IDFMNetworkExtractor;
 import fr.u_paris.gla.tuktuk.idfm.Itinerary.PathState;
 
 public final class ViewImpl implements View {
@@ -114,7 +116,7 @@ public final class ViewImpl implements View {
 
         searchPanel.add(startInput);
         searchPanel.add(endInput);
-        searchPanel.add(submitButton);
+        //searchPanel.add(submitButton);
         frame.add(menuPanel, BorderLayout.WEST);
 
         path = new JPanel();
@@ -169,10 +171,52 @@ public final class ViewImpl implements View {
         mapViewer.addMouseListener(mia);
         mapViewer.addMouseMotionListener(mia);
         mapViewer.addMouseWheelListener(new ZoomMouseWheelListenerCursor(mapViewer));
+        
+        
+        JButton clean=new JButton("clean");
+        clean.addActionListener(e->{
+        	startInput.setText("");
+        	endInput.setText("");
+        	resetMap();
+        	path.removeAll();
+        	path.repaint();
+        	travelTimeLabel.setText("");
+        });
+        
+        JPanel panelButton=new JPanel();
+        panelButton.add(submitButton);
+        panelButton.add(clean);
+        searchPanel.add(panelButton);
+        JButton load=new JButton("Mise à jour");
+        load.addActionListener(e -> {
+            JDialog dialog = new JDialog(frame, "Chargement", true); // true = modale
+            JLabel label = new JLabel("Chargement en cours...");
+            dialog.add(label);
+            dialog.setSize(200, 100);
+            dialog.setLocationRelativeTo(frame);
 
+            // Crée une tâche de fond
+            SwingWorker<Void, Void> worker = new SwingWorker<>() {
+                @Override
+                protected Void doInBackground() throws Exception {
+                    IDFMNetworkExtractor.extractIDFM("src/main/resources/fr/u_paris/gla/tuktuk/stations.txt");
+                    return null;
+                }
+
+                @Override
+                protected void done() {
+                    dialog.dispose();
+                }
+            };
+
+            worker.execute();      // lance la tâche
+            dialog.setVisible(true); // bloque la fenêtre principale pendant le chargement
+        });
+        
         // Ajout des composants dans la fenêtre
         frame.add(menuPanel, BorderLayout.WEST);
         frame.add(mapViewer, BorderLayout.CENTER);
+        frame.add(load,BorderLayout.SOUTH);
         frame.setVisible(true);
         frame.requestFocusInWindow();
     }
@@ -281,6 +325,10 @@ public final class ViewImpl implements View {
         // Ajout des waypoints de départ et de destination
         StopEntry start = path.get(0).stop;
         StopEntry end = path.get(path.size() - 1).stop;
+        GeoPosition startpos = new GeoPosition(start.latitude,start.longitude); 
+        GeoPosition endpos=new GeoPosition(end.latitude,end.longitude);
+        mapViewer.zoomToBestFit(new HashSet(List.of(startpos,endpos)), 0.7);
+        
         waypoints.add(new DefaultWaypoint(new GeoPosition(start.latitude, start.longitude)));
         waypoints.add(new DefaultWaypoint(new GeoPosition(end.latitude, end.longitude)));
 
@@ -298,5 +346,21 @@ public final class ViewImpl implements View {
 
         mapViewer.repaint();
     }
+    
+    public void resetMap() {
+        GeoPosition defaultPosition = new GeoPosition(48.8566, 2.3522); // Paris
+        mapViewer.setZoom(4);
+        mapViewer.setAddressLocation(defaultPosition);
+        
+        // Supprimer les marqueurs
+        WaypointPainter<Waypoint> painter = new WaypointPainter<>();
+        painter.setWaypoints(new HashSet<>());
+        mapViewer.setOverlayPainter(painter);
+        mapViewer.repaint();
+    }
+
+	
+    
+   
 
 }

@@ -68,6 +68,7 @@ public class IDFMNetworkExtractor {
      * @param destination The CSV's path
      */
     public static void extractIDFM(String destination) {
+    	System.out.println("extract");
         try {
             CSVTools.readCSVFromURL(TRACE_FILE_URL, line -> addLine(line, traces));
         } catch (IOException | URISyntaxException e) {

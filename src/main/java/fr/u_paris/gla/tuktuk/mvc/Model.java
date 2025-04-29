@@ -213,4 +213,6 @@ public final class Model {
         support.firePropertyChange(Controller.TRAVEL_TIME_PROPERTY, this.travelTime, travelTime);
         this.travelTime = travelTime;
     }
+    
+   
 }
