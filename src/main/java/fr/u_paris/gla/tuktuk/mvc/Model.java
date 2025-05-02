@@ -96,7 +96,7 @@ public final class Model {
         }
 
         // Appel à Dijkstra
-        List<PathState> candidates = itinerary.dijkstraShortestPath(startEntry, endEntry);
+        List<PathState> candidates = itinerary.findTopKDistinctPaths(startEntry, endEntry, 5);
         if (candidates == null || candidates.isEmpty()) {
             support.firePropertyChange(Controller.PATH_PROPERTY, this.path, List.<List<PathState>>of());
             setLoading(false);

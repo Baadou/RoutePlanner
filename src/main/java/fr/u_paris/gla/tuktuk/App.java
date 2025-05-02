@@ -131,11 +131,12 @@ public class App {
             }
 
             try {
-                double[] startCoords =IDFAddressManager.getCoordsFromAddress(startAddress);
-                //System.out.println(startCoords);
-                //double [] startCoords2 =IDFAddressManager.getCoordsFromAddress2(startAddress);
-                
-                //System.out.println(startCoords  + " et 2 :"+startCoords2);
+                double[] startCoords = IDFAddressManager.getCoordsFromAddress(startAddress);
+                // System.out.println(startCoords);
+                // double [] startCoords2
+                // =IDFAddressManager.getCoordsFromAddress2(startAddress);
+
+                // System.out.println(startCoords + " et 2 :"+startCoords2);
                 double[] endCoords = IDFAddressManager.getCoordsFromAddress(destinationAddress);
 
                 System.out.println("Coordonnées de départ : " + startCoords[0] + ", " + startCoords[1]);
@@ -185,7 +186,7 @@ public class App {
                 }
 
                 System.out.println("\nCalcul de l'itinéraire avec les transports...");
-                List<Itinerary.PathState> path = itinerary.dijkstraShortestPath(startStop, endStop);
+                List<Itinerary.PathState> path = itinerary.findTopKDistinctPaths(startStop, endStop, 5);
                 itinerary.printAllItineraries(path);
 
             } catch (Exception e) {

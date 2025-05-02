@@ -435,6 +435,118 @@ public class Itinerary {
     }
 
     /**
+     * Calcule le ratio de similarité entre deux chemins en comparant les segments,
+     * en ignorant les segments à pied.
+     * 
+     * @param path1 Premier chemin
+     * @param path2 Deuxième chemin
+     * @return Un ratio entre 0.0 (aucun segment en commun) et 1.0 (identiques hors
+     *         MARCHE)
+     */
+    public static double computeSimilarityRatio(PathState path1, PathState path2) {
+        Set<String> segments1 = extractSegments(path1);
+        Set<String> segments2 = extractSegments(path2);
+
+        if (segments1.isEmpty() || segments2.isEmpty())
+            return 0.0;
+
+        Set<String> intersection = new HashSet<>(segments1);
+        intersection.retainAll(segments2);
+
+        int common = intersection.size();
+        int total = Math.max(segments1.size(), segments2.size());
+
+        return (double) common / total;
+    }
+
+    /**
+     * Extrait les segments (from→to@line) d'un chemin sous forme de chaînes,
+     * en excluant les segments de type "MARCHE" ou "WALK".
+     */
+    private static Set<String> extractSegments(PathState path) {
+        Set<String> segments = new HashSet<>();
+        PathState current = path;
+
+        while (current != null && current.previousState != null) {
+            String type = current.transport.type.toLowerCase();
+            if (!type.equals("marche") && !type.equals("walk")) {
+                String segment = current.previousState.stop.lname + "→" + current.stop.lname + "@"
+                        + current.transport.line;
+                segments.add(segment);
+            }
+            current = current.previousState;
+        }
+
+        return segments;
+    }
+
+    public List<PathState> findTopKDistinctPaths(StopEntry source, StopEntry destination, int maxPaths) {
+        PriorityQueue<PathState> queue = new PriorityQueue<>(
+                Comparator.comparingInt(p -> p.totalTime + p.totalPenalty));
+
+        Map<StopEntry, Integer> visitCount = new HashMap<>();
+        List<PathState> finalPaths = new ArrayList<>();
+
+        queue.add(new PathState(source, 0, 0, new TransportInfo("", "MARCHE", ""),
+                null, null, 0, 0, 0f));
+
+        while (!queue.isEmpty() && finalPaths.size() < maxPaths) {
+            PathState current = queue.poll();
+
+            int visits = visitCount.getOrDefault(current.stop, 0);
+            if (visits >= 50)
+                continue; // au-delà de 100 passages, on rejete
+            visitCount.put(current.stop, visits + 1);
+
+            if (current.stop.equals(destination)) {
+                // Vérifie la diversité avant d'ajouter
+                boolean isDiverse = true;
+                for (PathState previous : finalPaths) {
+                    double similarity = computeSimilarityRatio(current, previous);
+                    if (similarity > 0.60) { // trop similaire
+                        isDiverse = false;
+                        break;
+                    }
+                }
+
+                if (isDiverse) {
+                    finalPaths.add(current);
+                }
+                continue;
+            }
+
+            List<Edge> edges = adjencyList.get(current.stop);
+            if (edges != null) {
+                for (Edge edge : edges) {
+                    int travelTime = edge.minute * 60 + edge.second;
+                    int penalty = 0;
+                    boolean changedLine = !current.transport.line.equals(edge.info.line);
+
+                    if (changedLine) {
+                        penalty = NetworkFormat.getTransferPenaltySeconds(edge.info.type);
+                    }
+
+                    PathState next = new PathState(
+                            edge.destination,
+                            current.totalTime + travelTime,
+                            current.totalPenalty + penalty,
+                            edge.info,
+                            current,
+                            current.stop,
+                            edge.minute,
+                            edge.second,
+                            edge.weight);
+
+                    queue.add(next);
+                }
+            }
+        }
+
+        finalPaths.sort(Comparator.comparingInt(p -> p.totalTime + p.totalPenalty));
+        return finalPaths;
+    }
+
+    /**
      * Fonction qui ajoute une station dans le graphe pour le début ou la fin du
      * trajet à calculer
      * Doit appelé removeTemporaryStop pour supprimer la station temporaire après
@@ -513,6 +625,116 @@ public class Itinerary {
         }
 
         return results;
+    }
+
+    /**
+     * Fonction qui renvoie la liste des stations dont le nom commence par
+     * le préfixe donné et qui sont desservies par la ligne spécifiée.
+     *
+     * @param prefix Préfixe du nom de station (insensible à la casse)
+     * @param line   Numéro de ligne (ex : "4", "D", "T1")
+     * @return Liste des stations correspondantes
+     */
+    public List<StopEntry> findStopsStartingWithOnLine(String prefix, String line) {
+        List<StopEntry> results = new ArrayList<>();
+        String lowerPrefix = prefix.toLowerCase();
+        String normalizedLine = line.trim().toLowerCase();
+
+        for (StopEntry stop : stations.values()) {
+            if (stop.lname.toLowerCase().startsWith(lowerPrefix)) {
+                Map<String, String> lines = getLineAtStop(stop);
+                for (String l : lines.keySet()) {
+                    if (l.toLowerCase().equals(normalizedLine)) {
+                        results.add(stop);
+                        break;
+                    }
+                }
+            }
+        }
+
+        return results;
+    }
+
+    /**
+     * Trouve l'unique station connectée à `from` par la ligne donnée, différente de
+     * `exclude`.
+     * Retourne null s’il y a 0 ou plus d’un choix (≠ unique).
+     */
+    private StopEntry findSingleConnectedStop(StopEntry from, String line, String type, StopEntry exclude) {
+        List<Edge> edges = adjencyList.getOrDefault(from, List.of());
+        StopEntry result = null;
+        int count = 0;
+
+        for (Edge edge : edges) {
+            if (edge.info.line.equalsIgnoreCase(line) && edge.info.type.equalsIgnoreCase(type)) {
+                if (exclude != null && edge.destination.equals(exclude))
+                    continue;
+                result = edge.destination;
+                count++;
+            }
+        }
+
+        return count == 1 ? result : null;
+    }
+
+    /**
+     * Reconstitue le chemin complet d'une ligne (par ex. ligne 14, type metro).
+     * L'algorithme :
+     * 1. Trouve une station appartenant à la ligne.
+     * 2. Remonte vers le terminus "amont" en arrière (jusqu'à ce qu'il n'y ait plus
+     * qu'une seule connexion sur cette ligne).
+     * 3. Puis parcourt dans l'autre sens jusqu’au second terminus, en collectant
+     * les stations visitées.
+     *
+     * @param lineName Nom de la ligne (ex: "14")
+     * @param type     Type de transport (ex: "metro", "rer", "bus")
+     * @return Liste ordonnée des stations de la ligne du terminus amont au terminus
+     *         aval.
+     */
+    public List<StopEntry> getLinePath(String lineName, String type) {
+        // Étape 1 : trouver un point de départ
+        StopEntry anyStart = null;
+
+        for (Map.Entry<StopEntry, List<Edge>> entry : adjencyList.entrySet()) {
+            for (Edge edge : entry.getValue()) {
+                if (edge.info.line.equalsIgnoreCase(lineName) && edge.info.type.equalsIgnoreCase(type)) {
+                    anyStart = entry.getKey();
+                    break;
+                }
+            }
+            if (anyStart != null)
+                break;
+        }
+
+        if (anyStart == null)
+            return List.of(); // ligne inconnue
+
+        // Étape 2 : remonter vers le premier terminus
+        StopEntry current = anyStart;
+        StopEntry previous = null;
+        while (true) {
+            StopEntry predecessor = findSingleConnectedStop(current, lineName, type, previous);
+            if (predecessor == null)
+                break;
+            previous = current;
+            current = predecessor;
+        }
+        StopEntry terminus1 = current;
+
+        // Étape 3 : avancer vers l’autre terminus en enregistrant le chemin
+        List<StopEntry> linePath = new ArrayList<>();
+        Set<StopEntry> visited = new HashSet<>();
+        current = terminus1;
+        previous = null;
+
+        while (current != null && !visited.contains(current)) {
+            linePath.add(current);
+            visited.add(current);
+            current = findSingleConnectedStop(current, lineName, type, previous);
+            previous = linePath.get(linePath.size() - 1);
+        }
+
+        return linePath;
     }
 
     /**
