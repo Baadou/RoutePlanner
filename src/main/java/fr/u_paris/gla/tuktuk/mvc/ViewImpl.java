@@ -169,7 +169,7 @@ public final class ViewImpl implements View {
         mapViewer.setTileFactory(tileFactory);
 
         // Position de départ (zoom)
-        mapViewer.setZoom(4);
+        mapViewer.setZoom(7);
         mapViewer.setAddressLocation(start);
 
    
@@ -233,7 +233,7 @@ public final class ViewImpl implements View {
         });
 
         recenterButton.addActionListener(e -> {
-            mapViewer.setZoom(4);
+            mapViewer.setZoom(7);
             if (pathFinded) {
                 if (target.size() >= 2) {
                     mapViewer.zoomToBestFit(target, 0.7);
