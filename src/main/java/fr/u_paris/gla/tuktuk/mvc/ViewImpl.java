@@ -2,7 +2,6 @@ package fr.u_paris.gla.tuktuk.mvc;
 
 import java.awt.*;
 import java.beans.PropertyChangeEvent;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -10,6 +9,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 import javax.swing.*;
 
+import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.FocusEvent;
 import java.awt.event.FocusListener;
@@ -30,20 +30,14 @@ import org.jxmapviewer.viewer.GeoPosition;
 import javax.swing.event.MouseInputListener;
 
 import fr.u_paris.gla.tuktuk.idfm.StopEntry;
-
-import fr.u_paris.gla.tuktuk.utils.DebouncedConsumer;
 import fr.u_paris.gla.tuktuk.idfm.IDFMNetworkExtractor;
 import fr.u_paris.gla.tuktuk.idfm.Itinerary.PathState;
 
 public final class ViewImpl implements View {
-    static Duration debounceTime = Duration.ofMillis(250);
-
     private JFrame frame;
     private JPanel menuPanel;
     private CompletableTextField startInput;
-    private LocationInput startLocation;
     private CompletableTextField endInput;
-    private LocationInput endLocation;
     private JButton submitButton;
     private JButton load;
     
@@ -286,7 +280,7 @@ public final class ViewImpl implements View {
     @SuppressWarnings("unchecked")
     @Override
     public void propertyChange(PropertyChangeEvent evt) {
-        if (evt.getPropertyName().equals(Controller.PATHS_PROPERTY)) {
+        if (evt.getPropertyName().equals(Controller.PATH_PROPERTY)) {
             if (evt.getNewValue() instanceof List<?> l) {
                 List<List<PathState>> path = (List<List<PathState>>) l;
                 displayAllPaths(path);
@@ -318,9 +312,7 @@ public final class ViewImpl implements View {
 
     @Override
     public void onSubmit(SubmitHandler handler) {
-        ActionListener al = e -> {
-            handler.handleSubmit(startInput.getLocationInput(), endInput.getLocationInput());
-        };
+        ActionListener al = e -> handler.handleSubmit(startInput.getText(), endInput.getText());
 
         submitButton.addActionListener(al);
         startInput.addActionListener(al);
@@ -328,11 +320,11 @@ public final class ViewImpl implements View {
     }
 
     public void onEditStart(Consumer<String> handler) {
-        startInput.onModified(new DebouncedConsumer<>(debounceTime, handler));
+        startInput.onModified(handler);
     }
 
     public void onEditEnd(Consumer<String> handler) {
-        endInput.onModified(new DebouncedConsumer<>(debounceTime, handler));
+        endInput.onModified(handler);
     }
 
     private void setPath(List<PathState> path) {
@@ -478,7 +470,9 @@ public final class ViewImpl implements View {
         // Ajout des waypoints de départ et de destination
         StopEntry start = path.get(0).stop;
         StopEntry end = path.get(path.size() - 1).stop;
-       
+       // GeoPosition startpos = new GeoPosition(start.latitude,start.longitude); 
+       // GeoPosition endpos=new GeoPosition(end.latitude,end.longitude);
+        //mapViewer.zoomToBestFit(new HashSet(List.of(startpos,endpos)), 0.7);
         
         waypoints.add(new DefaultWaypoint(new GeoPosition(start.latitude, start.longitude)));
         waypoints.add(new DefaultWaypoint(new GeoPosition(end.latitude, end.longitude)));

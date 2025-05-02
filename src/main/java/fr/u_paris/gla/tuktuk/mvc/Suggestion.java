@@ -1,22 +1,21 @@
 package fr.u_paris.gla.tuktuk.mvc;
 
-import fr.u_paris.gla.tuktuk.idfm.IDFAddressManager;
 import fr.u_paris.gla.tuktuk.idfm.StopEntry;
 
-public sealed interface Suggestion {
-    public String name();
+public class Suggestion {
+    public enum Type { STATION, ADDRESS }
 
-    public record Station(StopEntry entry, String nameLine, String transportType) implements Suggestion {
-        @Override
-        public String name() {
-            return entry.lname;
-        }
-    }
+    public final Type type;
+    public final StopEntry stop;
+    public final String label;
+    public final String nameLine;
+    public final String  transportType;
 
-    public record Address(IDFAddressManager.Address address) implements Suggestion {
-        @Override
-        public String name() {
-            return address.name();
-        }
+    public Suggestion(Type type, StopEntry stop, String label, String nameLine, String transportType) {
+        this.type = type;
+        this.stop = stop;
+        this.label = label;
+        this.nameLine = nameLine;
+        this.transportType = transportType;
     }
 }

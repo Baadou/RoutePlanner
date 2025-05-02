@@ -4,15 +4,14 @@ import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Consumer;
 
 import fr.u_paris.gla.tuktuk.idfm.IDFAddressManager;
 import fr.u_paris.gla.tuktuk.idfm.Itinerary;
 import fr.u_paris.gla.tuktuk.idfm.StopEntry;
 import fr.u_paris.gla.tuktuk.idfm.Itinerary.PathState;
-import fr.u_paris.gla.tuktuk.utils.SingleThread;
 
 /**
  * Modèle de l'application selon le patron MVC.
@@ -20,13 +19,15 @@ import fr.u_paris.gla.tuktuk.utils.SingleThread;
  * de changement d'état.
  */
 public final class Model {
+    private List<PathState> path;
+    private boolean loading;
+    private List<Suggestion> startCompletions;
+    private List<Suggestion> endCompletions;
+
     private PropertyChangeSupport support;
     private static Itinerary itinerary;
 
     private String travelTime;
-
-    private SingleThread pathThread = new SingleThread();
-    private SingleThread completionThread = new SingleThread();
 
     public Model() {
         support = new PropertyChangeSupport(this);
@@ -56,22 +57,25 @@ public final class Model {
         support.removePropertyChangeListener(listener);
     }
 
-    private void setPaths(List<List<Itinerary.PathState>> path) {
-        support.firePropertyChange(Controller.PATHS_PROPERTY, null, path);
+    private void setPath(List<Itinerary.PathState> path) {
+        support.firePropertyChange(Controller.PATH_PROPERTY, this.path, path);
+        this.path = path;
     }
 
     private void setLoading(boolean loading) {
-        support.firePropertyChange(Controller.LOADING_PROPERTY, !loading, loading);
+        support.firePropertyChange(Controller.LOADING_PROPERTY, this.loading, loading);
+        this.loading = loading;
     }
 
     private void setStartCompletions(List<Suggestion> startCompletions) {
-        support.firePropertyChange(Controller.START_COMPLETIONS_PROPERTY, null, startCompletions);
+        support.firePropertyChange(Controller.START_COMPLETIONS_PROPERTY, this.startCompletions, startCompletions);
+        this.startCompletions = startCompletions;
     }
 
     private void setEndCompletions(List<Suggestion> endCompletions) {
-        support.firePropertyChange(Controller.END_COMPLETIONS_PROPERTY, null, endCompletions);
+        support.firePropertyChange(Controller.END_COMPLETIONS_PROPERTY, this.endCompletions, endCompletions);
+        this.endCompletions = endCompletions;
     }
-
 
     /**
      * Met à jour l'itinéraire entre deux points (nom de station ou adresse).
@@ -80,45 +84,40 @@ public final class Model {
      * @param start nom ou adresse de départ
      * @param end   nom ou adresse d’arrivée
      */
-    public void updatePath(LocationInput start, LocationInput end) {
-        pathThread.setTask(() -> {
-            setLoading(true);
-            StopEntry startEntry = resolveInputToStop(start, true);
-            StopEntry endEntry = resolveInputToStop(end, false);
+    public void updatePath(String start, String end) {
+        setLoading(true);
+        StopEntry startEntry = resolveInputToStop(start);
+        StopEntry endEntry = resolveInputToStop(end);
 
-            if (startEntry == null || endEntry == null) {
-                setPaths(List.of());
-                setLoading(false);
-                return;
-            }
-
-            // Appel à Dijkstra
-            List<PathState> candidates = itinerary.dijkstraShortestPath(startEntry, endEntry);
-            if (Thread.interrupted()) return;
-
-            if (candidates == null || candidates.isEmpty()) {
-                setPaths(List.of());
-                setLoading(false);
-                return;
-            }
-
-            List<List<PathState>> allFullPaths = new ArrayList<>();
-            for (PathState endState : candidates) {
-                allFullPaths.add(itinerary.finalStatetoFullPath(endState));
-            }
-
-            if (Thread.interrupted()) return;
-            setPaths(allFullPaths);
+        if (startEntry == null || endEntry == null) {
+            setPath(List.of());
             setLoading(false);
+            return;
+        }
 
-            // Suppression des stations temporaires
-            if (startEntry.lname.startsWith("TEMPORARY")) {
-                itinerary.removeTemporaryStop(startEntry);
-            }
-            if (endEntry.lname.startsWith("TEMPORARY")) {
-                itinerary.removeTemporaryStop(endEntry);
-            }
-        });
+        // Appel à Dijkstra
+        List<PathState> candidates = itinerary.dijkstraShortestPath(startEntry, endEntry);
+        if (candidates == null || candidates.isEmpty()) {
+            support.firePropertyChange(Controller.PATH_PROPERTY, this.path, List.<List<PathState>>of());
+            setLoading(false);
+            return;
+        }
+
+        List<List<PathState>> allFullPaths = new ArrayList<>();
+        for (PathState endState : candidates) {
+            allFullPaths.add(itinerary.finalStatetoFullPath(endState));
+        }
+
+        support.firePropertyChange(Controller.PATH_PROPERTY, this.path, allFullPaths);
+        setLoading(false);
+
+        // Suppression des stations temporaires
+        if (startEntry.lname.startsWith("Adresse")) {
+            itinerary.removeTemporaryStop(startEntry);
+        }
+        if (endEntry.lname.startsWith("Adresse")) {
+            itinerary.removeTemporaryStop(endEntry);
+        }
     }
 
     /**
@@ -130,36 +129,22 @@ public final class Model {
      * @param isStart true si c’est pour le point de départ (log seulement)
      * @return StopEntry correspondante ou null
      */
-    private StopEntry resolveInputToStop(LocationInput input, boolean isStart) {
-        if (input instanceof LocationInput.SuggestionInput suggestion) {
-            if (suggestion.suggestion() instanceof Suggestion.Station station) {
-                return station.entry();
-            } else if (suggestion.suggestion() instanceof Suggestion.Address address) {
-                return itinerary.addTemporaryStop(address.address().latitude(),
-                                                  address.address().longitude(),
-                                                  "TEMPORARY_" + (isStart ? "START" : "END"));
-            } else {
-                throw new RuntimeException("Model::resolveInputToStop: unknown suggestion " + suggestion);
-            }
-        } else if (input instanceof LocationInput.UserInput userInput) {
-            List<StopEntry> candidates = itinerary.findStopsStartingWith(userInput.value());
-            StopEntry entry = candidates.isEmpty() ? null : candidates.get(0);
-            if (entry != null)
-                return entry;
+    private StopEntry resolveInputToStop(String input) {
+        List<StopEntry> candidates = itinerary.findStopsStartingWith(input);
+        StopEntry entry = candidates.isEmpty() ? null : candidates.get(0);
+        if (entry != null)
+            return entry;
 
-            try {
-                double[] coords = IDFAddressManager.getCoordsFromAddress(userInput.value());
-                System.out.printf("Coordonnées de %s : (%f, %f)\n", isStart ? "départ" : "destination", coords[0],
-                                  coords[1]);
-                StopEntry temporary = itinerary.addTemporaryStop(coords[0], coords[1],
-                                                                 "TEMPORARY_" + (isStart ? "START" : "END"));
-                return temporary;
-            } catch (Exception e) {
-                System.err.println("Erreur lors de la résolution de l'adresse : " + input);
-                return null;
-            }
-        } else {
-            throw new RuntimeException("Model::resolveInputToStop: unknown locationInput " + input);
+        try {
+            double[] coords = IDFAddressManager.getCoordsFromAddress(input);
+            System.out.printf("Coordonnées de %s : (%f)\n", coords[0],
+                    coords[1]);
+            StopEntry temporary = itinerary.addTemporaryStop(coords[0], coords[1],
+                    "Addresse : " + input);
+            return temporary;
+        } catch (Exception e) {
+            System.err.println("Erreur lors de la résolution de l'adresse : " + input);
+            return null;
         }
     }
 
@@ -169,8 +154,8 @@ public final class Model {
      * @param startInput la saisie utilisateur
      */
     public void updateStartInput(String startInput) {
-
-        completionThread.setTask(() -> getCompletions(startInput, this::setStartCompletions));
+    	
+        setStartCompletions(getCompletions(startInput));
     }
 
     /**
@@ -179,29 +164,22 @@ public final class Model {
      * @param endInput la saisie utilisateur
      */
     public void updateEndInput(String endInput) {
-        completionThread.setTask(() -> getCompletions(endInput, this::setEndCompletions));
+        setEndCompletions(getCompletions(endInput));
     }
 
     /**
      * Fournit les suggestions (stations ou adresses) à partir d’un texte.
      * 
      * @param input texte saisi
-     * @param setCompletions callabck pour mettre à jour les suggestions
+     * @return suggestions de complétion
      */
-    private void getCompletions(String input, Consumer<List<Suggestion>> setCompletions) {
-        if (input.isBlank()) {
-            setCompletions.accept(List.of());
-            return;
-        }
-
+    private List<Suggestion> getCompletions(String input) {
         input = input.trim().toLowerCase();
         List<StopEntry> stations = itinerary.getAllStops();
         var completions = new ArrayList<Suggestion>();
 
-        setCompletions.accept(completions);
-
-        outer: for (StopEntry station : stations) {
-            if (!station.lname.toLowerCase().startsWith(input)) 
+        for (StopEntry station : stations) {
+            if (!station.lname.toLowerCase().startsWith(input))
                 continue;
 
             // Récupère map ligne,type pour une station
@@ -212,29 +190,29 @@ public final class Model {
                 continue;
             }
             // une suggestion par ligne
-            for (var entry : lineTypes.entrySet()) { //EntrySet idéal parcours d'une map pour accéder directement à la clé et la valeur
-                    String line = entry.getKey();
-                    String typeTransport = entry.getValue();
-                    completions.add(new Suggestion.Station(station, line, typeTransport));
-                    if (completions.size() >= 10) break outer;
+            for (var entry : lineTypes.entrySet()) { // EntrySet idéal parcours d'une map pour accéder directement à la
+                                                     // clé et la valeur
+                String line = entry.getKey();
+                String typeTransport = entry.getValue();
+                completions.add(new Suggestion(Suggestion.Type.STATION, station, station.lname, line, typeTransport));
             }
 
-            if (Thread.interrupted()) return;
-            setCompletions.accept(completions);
+            if (completions.size() >= 10)
+                break;
         }
         try {
-            var addressSuggestions = IDFAddressManager.getAddressSuggestions(input, 20 - completions.size());
+            var addressSuggestions = IDFAddressManager.getAddressSuggestions(input);
             if (addressSuggestions != null) {
                 for (var address : addressSuggestions) {
-                    completions.add(new Suggestion.Address(address));
+                    completions.add(new Suggestion(Suggestion.Type.ADDRESS, null, address, null, null));
+                    if (completions.size() >= 20)
+                        break;
                 }
             }
-
-            if (Thread.interrupted()) return;
-            setCompletions.accept(completions);
         } catch (IOException e) {
             System.err.println("Erreur récupération suggestions d’adresses : " + e.getMessage());
         }
+        return completions;
     }
 
     /**
