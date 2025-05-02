@@ -67,8 +67,6 @@ public class AddressData {
     }
     
     public void addAddress(String[] line) {
-    	
-        
         for(int i=0;i<line.length;i++) {
         	line[i]=line[i].toLowerCase();
         }
