@@ -262,8 +262,6 @@ public class IDFAddressManager {
         System.out.println("Done");
     }
 
-    public record Address(String name, double longitude, double latitude) {}
-
     /**
      * Returns a list of address suggestions based on the prefix provided by the
      * input
@@ -272,8 +270,8 @@ public class IDFAddressManager {
      * @return list of address suggestions
      * @throws IOException if error occurs while reading the CSV file
      */
-    public static List<Address> getAddressSuggestions(String prefix, int count) throws IOException {
-        List<Address> suggestions = new ArrayList<>();
+    public static List<String> getAddressSuggestions(String prefix) throws IOException {
+        List<String> suggestions = new ArrayList<>();
 
         // Formatte 
         String formattedPrefix = AddressFormatter.formatAddress(prefix).toLowerCase();
@@ -285,9 +283,7 @@ public class IDFAddressManager {
             // Read the CSV file line by line :
             String[] row;
             while ((row = csvReader.readNext()) != null) {
-                if (Thread.interrupted()) return List.of();
-
-                if(row.length<5) continue;
+                if(row.length<3) continue;
                 String number = row[0].trim().toLowerCase();
                 String street = row[1].trim().toLowerCase();
                 String city = row[2].trim().toLowerCase();
@@ -297,11 +293,10 @@ public class IDFAddressManager {
 
                 // Verify if the address starts with the prefix
                 if (formattedAddress.startsWith(formattedPrefix)) {
-                    double latitude = Double.parseDouble(row[3].trim());
-                    double longitude = Double.parseDouble(row[4].trim());
-
-                    suggestions.add(new Address(formattedAddress, longitude, latitude));
-                    if (suggestions.size() >= count) return suggestions;
+                    suggestions.add(formattedAddress);
+                    if (suggestions.size() >= 20) {
+                        break;
+                    }
                 }
             }
         } catch (IOException e) {
