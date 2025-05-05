@@ -21,10 +21,8 @@ public class StopEntry implements Comparable<StopEntry> {
     public final double longitude;
     public final double latitude;
 
-    private LocalTime departTime1 = null;
 
 
-    private TraceEntry trace;
 
     /**
      * Create the stop
@@ -91,16 +89,7 @@ public class StopEntry implements Comparable<StopEntry> {
                         .doubleToLongBits(other.longitude);
     }
 
-    public void setTime1(LocalTime t) {
-        departTime1 = t;
-    }
-  
-    public LocalTime getTime1() {
-    	if(departTime1==null) return LocalTime.of(0, 0);
-    	return departTime1;
-    }
     
-    public void setTrace(TraceEntry trace) {
-        this.trace = trace;
-    }
+    
+  
 }

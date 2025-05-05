@@ -68,4 +68,8 @@ public class StopTools {
 
         
     }
+
+    public static double distanceToTime(double distance , int speed){
+        return distance/speed;
+    } 
 }

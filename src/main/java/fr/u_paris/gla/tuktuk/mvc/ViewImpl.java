@@ -515,7 +515,7 @@ public final class ViewImpl implements View {
     }
 
     public static  interface UpdateHandler {
-    	void handleUpdate();
+    	public void handleUpdate();
     	
     }
 	@Override

@@ -5,12 +5,12 @@ package fr.u_paris.gla.tuktuk.idfm;
 
 import java.text.MessageFormat;
 import java.text.NumberFormat;
+import java.time.LocalTime;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -34,12 +34,14 @@ public final class CSVStreamProvider {
 
     private Iterator<TraceEntry> currentTrace;
     private Iterator<Path> currentPath = Collections.emptyIterator();
+    private Iterator<LocalTime> timeTable= Collections.emptyIterator();
     private Iterator<StopEntry> currentSegmentStart = Collections.emptyIterator();
     private Iterator<StopEntry> currentSegmentEnd = Collections.emptyIterator();
     Map<StopEntry, Set<StopEntry>> lineSegments = new HashMap<>();
 
     private StopEntry start = null;
     private StopEntry end = null;
+    private LocalTime departedtime=null;
 
     private boolean hasNext = false;
     private boolean onNext = false;
@@ -109,6 +111,8 @@ public final class CSVStreamProvider {
                 this.lineSegments.clear();
             }
             Path path = this.currentPath.next();
+            this.timeTable=path.getTimeTable().iterator();
+            this.timeTable.next();
             this.currentSegmentEnd = path.iterator();
             if (this.currentSegmentEnd.hasNext()) {
                 this.currentSegmentEnd.next();
@@ -131,7 +135,7 @@ public final class CSVStreamProvider {
 
         this.line[NetworkFormat.DISTANCE_INDEX] = NumberFormat.getInstance(Locale.ENGLISH)
                 .format(distance);
-        double durationHours=StopTools.distanceToTime(distance,trace.getType().max_speed,trace.getType().acceleration);
+        double durationHours=StopTools.distanceToTime(distance, trace.getType().max_speed);
         long durationSeconds = (long)(durationHours*3600);
         this.line[NetworkFormat.DURATION_INDEX] = formatTime(durationSeconds);
 
@@ -139,7 +143,7 @@ public final class CSVStreamProvider {
                 this.lineSegments.get(this.start).size() - 1);
 
         this.line[NetworkFormat.TRACE_TYPE_INDEX] = trace.getType().toString();
-        this.line[NetworkFormat.DEPARTTIME_INDEX] = this.end.getTime1().toString();
+        this.line[NetworkFormat.DEPARTTIME_INDEX] = this.timeTable.next().toString();
 
         return Arrays.copyOf(this.line, this.line.length);
     }
@@ -169,7 +173,6 @@ public final class CSVStreamProvider {
     }
 
 
-   
 
 
 }

@@ -22,9 +22,7 @@ import org.json.JSONObject;
 import fr.u_paris.gla.tuktuk.utils.CSVTools;
 import fr.u_paris.gla.tuktuk.utils.GPS;
 import fr.u_paris.gla.tuktuk.utils.SpatialCoordinateFinder;
-import javassist.bytecode.stackmap.TypeData.UninitThis;
 
-import java.util.AbstractMap;
 public class IDFMNetworkExtractor {
 
     private static final Logger LOGGER = Logger.getLogger(IDFMNetworkExtractor.class.getName());
@@ -69,7 +67,6 @@ public class IDFMNetworkExtractor {
      * @param destination The CSV's path
      */
     public static void extractIDFM(String destination) {
-    	System.out.println("extract");
         try {
             CSVTools.readCSVFromURL(TRACE_FILE_URL, line -> addLine(line, traces));
         } catch (IOException | URISyntaxException e) {

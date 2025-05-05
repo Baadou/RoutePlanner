@@ -1,4 +1,4 @@
-package fr.u_paris.gla.tuktuk.idfm;
+package fr.u_paris.gla.tuktuk.io;
 
 public class AddressFormatter {
 

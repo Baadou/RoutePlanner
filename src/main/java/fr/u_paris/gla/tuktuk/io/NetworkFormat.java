@@ -98,7 +98,7 @@ public final class NetworkFormat {
                 break;
         }
 
-        double totalMinutes = (distance / speed * 60.0) + stopTime;
+        double totalMinutes = (distance / speed*60 ) + stopTime;
         return (long) (totalMinutes * 60); // convertit en secondes
     }
 

@@ -7,16 +7,12 @@ import java.awt.Rectangle;
 import java.awt.geom.Point2D;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 import org.jxmapviewer.JXMapViewer;
 import org.jxmapviewer.painter.Painter;
 import org.jxmapviewer.viewer.GeoPosition;
 
-import fr.u_paris.gla.tuktuk.idfm.StopEntry;
-import fr.u_paris.gla.tuktuk.io.NetworkFormat;
 import fr.u_paris.gla.tuktuk.idfm.Itinerary;
-import fr.u_paris.gla.tuktuk.idfm.Itinerary.Edge;
 import fr.u_paris.gla.tuktuk.idfm.Itinerary.PathState;
 
 public class PathDrawing implements Painter<JXMapViewer> {

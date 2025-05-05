@@ -3,13 +3,9 @@
  */
 package fr.u_paris.gla.tuktuk.idfm;
 
-import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.logging.Logger;
-import java.util.logging.Logger;
 
 /**
  * Representation of a transport line
@@ -53,26 +49,24 @@ public final class TraceEntry {
      */
     public enum TraceType {
 
-        BUS(10, LocalTime.of(5, 45), LocalTime.of(00, 45), 45, 1.5),
-        METRO(5,LocalTime.of(5, 30),LocalTime.of(1, 15), 50, 2.0),
-        TRAM(10,LocalTime.of(5, 00), LocalTime.of(1, 0), 30, 1.0),
-        RAIL(15, LocalTime.of(4, 30),LocalTime.of(1, 15), 60, 1.5),
-        FUNICULAR(20,  LocalTime.of(8, 00), LocalTime.of(22, 00), 30, 1.0),
-        NOCTILIEN(15, LocalTime.of(00, 30), LocalTime.of(05, 30), 40, 1.5);
+        BUS(10, LocalTime.of(5, 45), LocalTime.of(00, 45), 15),
+        METRO(5,LocalTime.of(5, 30),LocalTime.of(1, 15), 25),
+        TRAM(10,LocalTime.of(5, 00), LocalTime.of(1, 0), 10),
+        RAIL(15, LocalTime.of(4, 30),LocalTime.of(1, 15), 30),
+        FUNICULAR(20,  LocalTime.of(8, 00), LocalTime.of(22, 00), 10),
+        NOCTILIEN(15, LocalTime.of(00, 30), LocalTime.of(05, 30), 15);
         
 
         public final int frequence;
         public final LocalTime firstpassing;
         public final LocalTime lastPassing;
         public final int max_speed; /* speed in km/h */
-        public final double acceleration;
 
-        private TraceType(int frequence, LocalTime d, LocalTime e, int speed, double acc) {
+        private TraceType(int frequence, LocalTime d, LocalTime e, int speed) {
             this.frequence = frequence;
             this.firstpassing = d;
             this.lastPassing = e;
             max_speed = speed;
-            acceleration = acc;
 
         }
 

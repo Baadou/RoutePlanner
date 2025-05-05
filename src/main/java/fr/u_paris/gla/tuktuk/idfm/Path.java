@@ -8,11 +8,9 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
-import java.util.function.DoubleToLongFunction;
 import java.util.logging.Logger;
 
 import fr.u_paris.gla.tuktuk.idfm.TraceEntry.TraceType;
-import fr.u_paris.gla.tuktuk.io.NetworkFormat;
 import fr.u_paris.gla.tuktuk.utils.GPS;
 import fr.u_paris.gla.tuktuk.utils.StopTools;
 
@@ -21,8 +19,9 @@ public class Path implements Iterable<StopEntry> {
     private static final Logger logger =Logger.getLogger(TraceEntry.class.getName());
 
 	private List<StopEntry> stops=new ArrayList<> ();
-    private   Duration totalTravelTime=null;
+    private  Duration totalTravelTime=null;
     private List<Duration> travelDurations=null;
+    private List<LocalTime> timeTable=new ArrayList<>();
 
 	
 	public Path(List<StopEntry> l) {
@@ -91,10 +90,7 @@ public class Path implements Iterable<StopEntry> {
             double latitude2, double longitude2,TraceType type) {
 
         double distance = GPS.distance(latitude1, longitude1, latitude2, longitude2);
-        //double timeInHour= NetworkFormat.estimateTravelSeconds(distance, type.toString());
-        double timeInHour= NetworkFormat.estimateTravelSeconds(distance, type.toString());
-
-       
+        double timeInHour= StopTools.distanceToTime(distance, type.max_speed);
         return timeInHour;
         
 
@@ -103,22 +99,25 @@ public class Path implements Iterable<StopEntry> {
 	public void setTime(LocalTime firstPassing,TraceType type) {
 		if(travelDurations==null) {
 			travelDurations=new ArrayList<>();
-			
+			this.timeTable.add(LocalTime.of(0, 0));
 			for(int i=1;i<stops.size();i++) {
+				this.timeTable.add(LocalTime.of(0, 0));
 				StopEntry prec=stops.get(i-1);	
 				StopEntry current=stops.get(i);
 				long travelDurationSeconds=Math.round(calculArrivedTime(prec.latitude,prec.longitude,current.latitude,current.longitude,type)* 3600 );
 				travelDurations.add(Duration.ofSeconds(travelDurationSeconds));
 			}
+			
 		}
-		stops.get(0).setTime1(firstPassing);
+		this.timeTable.set(0, firstPassing);
+		
+		
 		for(int i=1;i<stops.size();i++) {
 			StopEntry prec=stops.get(i-1);	
 			StopEntry current=stops.get(i);
 			Duration travelDuration=this.travelDurations.get(i-1);
-			current.setTime1(prec.getTime1().plusSeconds(travelDuration.getSeconds()));
+			this.timeTable.set(i, this.timeTable.get(i-1).plusSeconds(travelDuration.getSeconds()));
 		}
-
 	}
 	
 	public Duration getTotalTraveledTime() {
@@ -130,8 +129,11 @@ public class Path implements Iterable<StopEntry> {
 		}
 		return totalTravelTime;
 	}
-	 
 	
+	public List<LocalTime> getTimeTable(){
+		return new ArrayList<>(this.timeTable);
+	}
+	 	
 	
 }
 

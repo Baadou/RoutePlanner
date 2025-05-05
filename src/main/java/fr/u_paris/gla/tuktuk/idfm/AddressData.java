@@ -1,6 +1,5 @@
 package fr.u_paris.gla.tuktuk.idfm;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Optional;
 
@@ -67,8 +66,6 @@ public class AddressData {
     }
     
     public void addAddress(String[] line) {
-    	
-        
         for(int i=0;i<line.length;i++) {
         	line[i]=line[i].toLowerCase();
         }

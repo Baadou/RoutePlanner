@@ -24,6 +24,7 @@ import com.opencsv.CSVReaderBuilder;
 import com.opencsv.exceptions.CsvValidationException;
 
 import fr.u_paris.gla.tuktuk.idfm.AddressData.Coordinate;
+import fr.u_paris.gla.tuktuk.io.AddressFormatter;
 import fr.u_paris.gla.tuktuk.utils.CSVTools;
 
 public class IDFAddressManager {
@@ -209,43 +210,7 @@ public class IDFAddressManager {
                 LOGGER.log(Level.SEVERE, "Error while reading the line paths", e);
             }
 
-            /*
-             * try { //test avec uniquement Paris
-             * System.out.println("Fetching "+PARIS_URL+"...");
-             * CSVTools.readCSVFromURL(PARIS_URL,
-             * (String[] line) -> addAdresse(line,adresses));
-             * 
-             * } catch (IOException e) {
-             * LOGGER.log(Level.SEVERE, "Error while reading the line paths", e);
-             * }
-             */
-
-            /*
-             * try {
-             * System.out.println("Sorting..."); // trié par nom de rue, puis numéro dans la
-             * rue, puis par ville
-             * Collections.sort(adresses,
-             * new Comparator<String[]>() {
-             * public int compare(String[] strings, String[] otherStrings) {
-             * return strings[2].compareTo(otherStrings[2]);
-             * }
-             * });
-             * Collections.sort(adresses,
-             * new Comparator<String[]>() {
-             * public int compare(String[] strings, String[] otherStrings) {
-             * return strings[0].compareTo(otherStrings[0]);
-             * }
-             * });
-             * Collections.sort(adresses,
-             * new Comparator<String[]>() {
-             * public int compare(String[] strings, String[] otherStrings) {
-             * return strings[1].compareTo(otherStrings[1]);
-             * }
-             * });
-             * } catch (Exception e) {
-             * System.out.println("exception lors du sort");
-             * }
-             */
+            
 
             Iterator<String[]> it = adresses.iterator();
 

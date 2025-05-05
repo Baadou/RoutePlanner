@@ -8,12 +8,10 @@ import java.util.Properties;
 import java.util.Scanner;
 
 import javax.swing.SwingUtilities;
-import javax.swing.plaf.synth.SynthOptionPaneUI;
 
 import fr.u_paris.gla.tuktuk.idfm.IDFAddressManager;
 import fr.u_paris.gla.tuktuk.idfm.IDFMNetworkExtractor;
 import fr.u_paris.gla.tuktuk.idfm.Itinerary;
-import fr.u_paris.gla.tuktuk.idfm.OpenRouteService;
 import fr.u_paris.gla.tuktuk.idfm.StopEntry;
 import fr.u_paris.gla.tuktuk.mvc.Controller;
 import fr.u_paris.gla.tuktuk.mvc.Model;
@@ -132,26 +130,11 @@ public class App {
 
             try {
                 double[] startCoords =IDFAddressManager.getCoordsFromAddress(startAddress);
-                //System.out.println(startCoords);
-                //double [] startCoords2 =IDFAddressManager.getCoordsFromAddress2(startAddress);
-                
-                //System.out.println(startCoords  + " et 2 :"+startCoords2);
                 double[] endCoords = IDFAddressManager.getCoordsFromAddress(destinationAddress);
 
                 System.out.println("Coordonnées de départ : " + startCoords[0] + ", " + startCoords[1]);
                 System.out.println("Coordonnées d'arrivée : " + endCoords[0] + ", " + endCoords[1]);
 
-                // StopEntry startStop = OpenRouteService.findNearestStop(stops, startCoords[0],
-                // startCoords[1]);
-                // StopEntry endStop = OpenRouteService.findNearestStop(stops, endCoords[0],
-                // endCoords[1]);
-
-                // System.out.println("Arrêt proche du départ : " + startStop.lname + " (" +
-                // startStop.latitude + ", "
-                // + startStop.longitude + ")");
-                // System.out.println("Arrêt proche de l'arrivée : " + endStop.lname + " (" +
-                // endStop.latitude + ", "
-                // + endStop.longitude + ")");
 
                 StopEntry startStop = itinerary.addTemporaryStop(startCoords[0], startCoords[1], startAddress);
                 StopEntry endStop = itinerary.addTemporaryStop(endCoords[0], endCoords[1], destinationAddress);
