@@ -17,6 +17,7 @@ import java.util.Set;
 
 import fr.u_paris.gla.tuktuk.io.NetworkFormat;
 import fr.u_paris.gla.tuktuk.utils.GPS;
+import fr.u_paris.gla.tuktuk.utils.StopTools;
 
 public final class CSVStreamProvider {
     private static final NumberFormat GPS_FORMATTER = NetworkFormat
@@ -167,9 +168,5 @@ public final class CSVStreamProvider {
                 MINUTES_SECOND_FORMATTER.format(time / SECONDS_IN_MINUTES),
                 MINUTES_SECOND_FORMATTER.format(time % SECONDS_IN_MINUTES));
     }
-
-
-   
-
 
 }

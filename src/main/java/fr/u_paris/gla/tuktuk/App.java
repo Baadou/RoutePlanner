@@ -107,11 +107,6 @@ public class App {
 
         boolean continuer = true;
 
-        List<StopEntry> test = itinerary.findStopsStartingWith("Châtelet");
-        for (StopEntry stop : test) {
-            System.out.println("Arrêt trouvé : " + stop.lname + " (" + stop.latitude + ", " + stop.longitude + ")");
-        }
-
         while (continuer) {
             System.out.println("\nEntrez vos adresses ou tapez \"exit\" pour quitter.");
 

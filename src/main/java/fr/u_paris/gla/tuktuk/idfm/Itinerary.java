@@ -366,75 +366,6 @@ public class Itinerary {
     }
 
     /**
-     * Fonction qui calcule et retourne la liste des 5 chemins les plus courts
-     * entre les deux stations données
-     * 
-     * @param source      Station de départ
-     * @param destination Station d'arrivée
-     * @return Liste des chemins possibles
-     */
-    public List<PathState> dijkstraShortestPath(StopEntry source, StopEntry destination) {
-        PriorityQueue<PathState> queue = new PriorityQueue<>(Comparator
-                .comparingDouble(s -> s.getTotalTime()));
-
-        Map<String, Integer> visited = new HashMap<>();
-        List<PathState> destinations = new ArrayList<>();
-        int nbChemins = 0;
-
-        queue.add(new PathState(source, 0, 0, new TransportInfo("", "MARCHE", ""),
-                null, null, 0, 0, 0f));
-
-        while (!queue.isEmpty() && nbChemins < 5) {
-            PathState current = queue.poll();
-
-            if (current.stop.equals(destination)) {
-                destinations.add(current);
-                nbChemins++;
-                continue;
-            }
-
-            List<Edge> edges = adjencyList.get(current.stop);
-            if (edges != null) {
-                for (Edge edge : edges) {
-                    int travelTime = edge.minute * 60 + edge.second;
-                    int penalty = 0;
-                    boolean changedLine = !current.transport.line.equals(edge.info.line);
-
-                    if (changedLine) {
-                        penalty = NetworkFormat.getTransferPenaltySeconds(edge.info.type);
-                    }
-
-                    int newTotalTime = current.totalTime + travelTime;
-                    int newTotalPenalty = current.totalPenalty + penalty;
-                    int totalCost = newTotalTime + newTotalPenalty;
-
-                    String transitionKey = makeTransitionKey(current.stop, edge.destination,
-                            edge.info.line);
-                    if (visited.containsKey(transitionKey) && visited.get(transitionKey) <= totalCost) {
-                        continue;
-                    }
-                    visited.put(transitionKey, totalCost);
-
-                    PathState next = new PathState(
-                            edge.destination,
-                            newTotalTime,
-                            newTotalPenalty,
-                            edge.info,
-                            current,
-                            current.stop,
-                            edge.minute,
-                            edge.second,
-                            edge.weight);
-
-                    queue.add(next);
-                }
-            }
-        }
-
-        return destinations;
-    }
-
-    /**
      * Calcule le ratio de similarité entre deux chemins en comparant les segments,
      * en ignorant les segments à pied.
      * 
@@ -470,7 +401,7 @@ public class Itinerary {
         while (current != null && current.previousState != null) {
             String type = current.transport.type.toLowerCase();
             if (!type.equals("marche") && !type.equals("walk")) {
-                String segment = current.previousState.stop.lname + "→" + current.stop.lname + "@"
+                String segment = current.previousState.stop.lname + "->" + current.stop.lname + "@"
                         + current.transport.line;
                 segments.add(segment);
             }
@@ -480,30 +411,114 @@ public class Itinerary {
         return segments;
     }
 
+    /**
+     * Fonction qui calcule la distance entre deux stations en utilisant une clé
+     * spatiale
+     * 
+     * @param from Station de départ
+     * @param to   Station d'arrivée
+     * @return La distance entre les deux stations
+     */
+    public int approximateDistanceKeyScore(StopEntry from, StopEntry to) {
+        String key1 = getSpatialKey(from.latitude, from.longitude);
+        String key2 = getSpatialKey(to.latitude, to.longitude);
+
+        String[] parts1 = key1.split(",");
+        String[] parts2 = key2.split(",");
+
+        int dx = Integer.parseInt(parts1[0]) - Integer.parseInt(parts2[0]);
+        int dy = Integer.parseInt(parts1[1]) - Integer.parseInt(parts2[1]);
+
+        // Distance en "cases" (équivalent grossier à 200m/case)
+        return dx * dx + dy * dy;
+    }
+
+    private boolean hasBacktrackingLoop(PathState path) {
+        PathState current = path;
+        Set<String> visitedTransitions = new HashSet<>();
+
+        while (current != null && current.previousState != null) {
+            String forward = current.previousState.stop.lname + "->" + current.stop.lname + "@"
+                    + current.transport.line;
+            String backward = current.stop.lname + "->" + current.previousState.stop.lname + "@"
+                    + current.transport.line;
+
+            if (visitedTransitions.contains(backward)) {
+                return true; // Aller-retour détecté sur la même ligne
+            }
+
+            visitedTransitions.add(forward);
+            current = current.previousState;
+        }
+
+        return false;
+    }
+
+    /**
+     * Fonction qui trouve les K chemins distincts entre deux stations
+     * 
+     * @param source      Station de départ
+     * @param destination Station d'arrivée
+     * @param maxPaths    Nombre maximum de chemins à trouver
+     * @return Liste des chemins trouvés
+     */
     public List<PathState> findTopKDistinctPaths(StopEntry source, StopEntry destination, int maxPaths) {
         PriorityQueue<PathState> queue = new PriorityQueue<>(
-                Comparator.comparingInt(p -> p.totalTime + p.totalPenalty));
+                Comparator.comparingInt(p -> p.totalTime + p.totalPenalty
+                        + (int) (0.6 * approximateDistanceKeyScore(p.stop, destination))));
 
         Map<StopEntry, Integer> visitCount = new HashMap<>();
         List<PathState> finalPaths = new ArrayList<>();
+        int shortestDuration = Integer.MAX_VALUE;
+        int idleCounter = 0;
 
         queue.add(new PathState(source, 0, 0, new TransportInfo("", "MARCHE", ""),
                 null, null, 0, 0, 0f));
 
         while (!queue.isEmpty() && finalPaths.size() < maxPaths) {
+            if (idleCounter > 200000 && !finalPaths.isEmpty()) {
+                System.out.println("Trop d'itérations sans résultat, abandon");
+                break;
+            }
+            // System.out.println("Taille de la queue: " + queue.size() + " idleC:" +
+            // idleCounter);
             PathState current = queue.poll();
 
             int visits = visitCount.getOrDefault(current.stop, 0);
-            if (visits >= 50)
-                continue; // au-delà de 100 passages, on rejete
+            if (visits >= 100) {
+                idleCounter++;
+                continue;
+            }
+
             visitCount.put(current.stop, visits + 1);
 
             if (current.stop.equals(destination)) {
-                // Vérifie la diversité avant d'ajouter
+                int currentDuration = current.totalTime + current.totalPenalty;
+
+                if (shortestDuration == Integer.MAX_VALUE) {
+                    shortestDuration = currentDuration;
+                }
+
+                // Vérification de durée : +30% max
+                if (currentDuration > shortestDuration * 1.30) {
+                    idleCounter++;
+                    System.out.println("Durée trop longue, chemin rejeté" + currentDuration + " s id: " + idleCounter);
+                    continue;
+                }
+
+                // Rejet des allers-retours simples
+                if (hasBacktrackingLoop(current)) {
+                    idleCounter++;
+                    System.out.println("Aller-retour détecté, chemin rejeté id :" + idleCounter);
+                    continue;
+                }
+
+                // Vérification de diversité
                 boolean isDiverse = true;
                 for (PathState previous : finalPaths) {
                     double similarity = computeSimilarityRatio(current, previous);
-                    if (similarity > 0.60) { // trop similaire
+                    if (similarity > 0.60) {
+                        idleCounter++;
                         isDiverse = false;
                         break;
                     }
@@ -511,7 +526,19 @@ public class Itinerary {
 
                 if (isDiverse) {
                     finalPaths.add(current);
+                    idleCounter = 0; // reset compteur d'inactivité
+                    System.out.println("Chemin ajouté (" + finalPaths.size() + "/" + maxPaths + ") avec durée totale : "
+                            + currentDuration + " s");
+                } else {
+                    idleCounter++;
+                    if (idleCounter == 100) {
+                        System.out.println("Idle 100 atteints");
+                    }
+                    if (idleCounter == 500) {
+                        System.out.println("Idle 500 atteints");
+                    }
                 }
+
                 continue;
             }
 
@@ -522,7 +549,7 @@ public class Itinerary {
                     int penalty = 0;
                     boolean changedLine = !current.transport.line.equals(edge.info.line);
 
-                    if (changedLine) {
+                    if (changedLine && current.previousState != null) {
                         penalty = NetworkFormat.getTransferPenaltySeconds(edge.info.type);
                     }
 

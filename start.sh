@@ -17,7 +17,7 @@ git pull
 
 # Compilation
 echo "Compilation du projet avec Maven..."
-mvn clean package -DskipTests
+mvn package -DskipTests
 if [ $? -ne 0 ]; then
     echo "Échec de la compilation Maven."
     exit 1

@@ -38,6 +38,10 @@ public final class TraceEntry {
 
     }
 
+    public TraceType getType() {
+        return this.type;
+    }
+
     /**
      * Enum représentant les différents types de trajets disponibles.
      * <p>
@@ -53,12 +57,12 @@ public final class TraceEntry {
      */
     public enum TraceType {
 
-        BUS(10, LocalTime.of(5, 45), LocalTime.of(00, 45), 40, 0.8),
-        METRO(5, LocalTime.of(5, 30), LocalTime.of(1, 15), 70, 1.0),
-        TRAM(10, LocalTime.of(5, 00), LocalTime.of(1, 0), 50, 1.2),
-        RAIL(15, LocalTime.of(4, 30), LocalTime.of(1, 15), 120, 1.0),
-        FUNICULAR(20, LocalTime.of(8, 00), LocalTime.of(22, 00), 30, 0.5),
-        NOCTILIEN(15, LocalTime.of(00, 30), LocalTime.of(05, 30), 80, 1.2);
+        BUS(10, LocalTime.of(5, 45), LocalTime.of(00, 45), 13, 0.8),
+        METRO(5, LocalTime.of(5, 30), LocalTime.of(1, 15), 35, 1.0),
+        TRAM(10, LocalTime.of(5, 00), LocalTime.of(1, 0), 25, 1.2),
+        RAIL(15, LocalTime.of(4, 30), LocalTime.of(1, 15), 40, 1.0),
+        FUNICULAR(20, LocalTime.of(8, 00), LocalTime.of(22, 00), 10, 0.5),
+        NOCTILIEN(15, LocalTime.of(00, 30), LocalTime.of(05, 30), 13, 1.2);
 
         public final int frequence;
         public final LocalTime firstpassing;
