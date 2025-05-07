@@ -96,7 +96,7 @@ public final class Model {
         }
 
         // Appel à Dijkstra
-        List<PathState> candidates = itinerary.dijkstraShortestPath(startEntry, endEntry);
+        List<PathState> candidates = itinerary.findTopKDistinctPaths(startEntry, endEntry, 5);
         if (candidates == null || candidates.isEmpty()) {
             support.firePropertyChange(Controller.PATH_PROPERTY, this.path, List.<List<PathState>>of());
             setLoading(false);
@@ -130,20 +130,32 @@ public final class Model {
      * @return StopEntry correspondante ou null
      */
     private StopEntry resolveInputToStop(String input) {
-        List<StopEntry> candidates = itinerary.findStopsStartingWith(input);
-        StopEntry entry = candidates.isEmpty() ? null : candidates.get(0);
-        if (entry != null)
-            return entry;
+        // Si l'utilisateur a sélectionné une suggestion d'adresse avec coordonnées
+        if (input.matches(".+_\\(.+,.+\\)$")) {
+            try {
+                // format : "Numero Rue_Ville_(lat,lon)"
+                int idxCoordsStart = input.lastIndexOf('(');
+                int idxCoordsEnd = input.lastIndexOf(')');
 
-        try {
-            double[] coords = IDFAddressManager.getCoordsFromAddress(input);
-            System.out.printf("Coordonnées de %s : (%f)\n", coords[0],
-                    coords[1]);
-            StopEntry temporary = itinerary.addTemporaryStop(coords[0], coords[1],
-                    "Addresse : " + input);
-            return temporary;
-        } catch (Exception e) {
-            System.err.println("Erreur lors de la résolution de l'adresse : " + input);
+                String coordPart = input.substring(idxCoordsStart + 1, idxCoordsEnd);
+                String[] parts = coordPart.split(",");
+                double lat = Double.parseDouble(parts[0].trim());
+                double lon = Double.parseDouble(parts[1].trim());
+
+                String name = input.substring(0, idxCoordsStart - 1).replace('_', ' ').trim();
+
+                return itinerary.addTemporaryStop(lat, lon, "Adresse : " + name);
+            } catch (Exception e) {
+                System.err.println("Erreur lors de l'extraction des coordonnées : " + e.getMessage());
+                return null;
+            }
+        }
+
+        // Sinon : nom de station ?
+        List<StopEntry> candidates = itinerary.findStopsStartingWith(input);
+        if (!candidates.isEmpty()) {
+            return candidates.get(0);
+        } else {
             return null;
         }
     }
@@ -154,7 +166,7 @@ public final class Model {
      * @param startInput la saisie utilisateur
      */
     public void updateStartInput(String startInput) {
-    	
+
         setStartCompletions(getCompletions(startInput));
     }
 
@@ -226,10 +238,9 @@ public final class Model {
         support.firePropertyChange(Controller.TRAVEL_TIME_PROPERTY, this.travelTime, travelTime);
         this.travelTime = travelTime;
     }
-    
+
     public void updatestationMap() {
-    	this.itinerary.parseFile("src/main/resources/fr/u_paris/gla/tuktuk/stations.txt", "");
+        this.itinerary.parseFile("src/main/resources/fr/u_paris/gla/tuktuk/stations.txt", "");
     }
-    
-   
+
 }

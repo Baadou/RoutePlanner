@@ -1,10 +1,10 @@
 # Projet de GLA
 
-Version 2024
+Version 2024/2025
 
 ## Description
 
-Ceci est l'archetype de projet de Génie Logiciel Avancé (GLA).
+Ceci est le projet de Génie Logiciel Avancé (GLA).
 
 Il s'agit d'un projet Java. Ce dépôt définit un système de build et une application simple. Il est nécéssaire de consulter le fichier [CONTRIBUTING.md](CONTRIBUTING.md) pour utiliser ce dépôt.
 
@@ -12,32 +12,17 @@ Il s'agit d'un projet Java. Ce dépôt définit un système de build et une appl
 
 Ce projet utilise [maven](https://maven.apache.org/) de Apache pour la gestion de construction.
 
-Afin de compiler et lancer les tests, éxecutez simplement
+Il existe un fichier start.sh qui permet de lancer le projet. Vous pouvez l'exécuter en suivant l'une des façons suivantes :
 
+- `./start.sh` ou `./start.sh --gui` : Lancer le projet avec l'interface graphique sans run les tests
+- `./start.sh --term` : Lancer le projet dans un terminal sans run les tests
+- `./start.sh --test` : Lancer les tests unitaires
+
+Alternativement, vous pouvez exécuter les commandes suivantes :
+
+```bash
+mvn clean verify
+java -jar "$target/project-2024.1.0.0-SNAPSHOT.jar" --option
 ```
-mvn verify
-```
 
-Dans sa version initiale, le programme fournit est un simple code qui se lance en terminal ou en application graphique.
-Une fois le programme compilé, vous trouverez un jar executable dans le dossier target. Au nom de jar près (version changeante), vous pourrez l'exécuter avec:
-
-```
-java -jar target/project-2024.1.0.0-SNAPSHOT.jar
-```
-
-L'option de lancement `info` causera l'affichage dans la console d'informations de l'application.
-
-L'option de lancement `gui` lancera l'affichage de l'interface graphique de l'application.
-
-L'option de lancement `term` lancera la simulation de l'application dans le terminal.
-
-## Autre façon de lancer le programme
-
-Executer une fois : chmod u+x start.sh
-Puis exécuter le script start.sh avec les options suivantes :
-
-```
-./start.sh info
-./start.sh gui
-./start.sh term
-```
+Avec les option --gui ou --term

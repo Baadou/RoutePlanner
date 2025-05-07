@@ -83,6 +83,7 @@ public class Itinerary {
             return totalTime + totalPenalty;
         }
     }
+
     private static final double MERGE_DISTANCE_KM = 0.2;
     // Constantes pour la fusion des stations et la distance de marche
     private static final double PEDESTRIAN_RANGE_KM = 0.4;
@@ -91,12 +92,10 @@ public class Itinerary {
     // Attributs de la classe Itinerary
     private Map<StopEntry, List<Edge>> adjencyList = new HashMap<>();
     private Map<String, StopEntry> stations = new HashMap<>();
-    private SpatialCoordinateFinder finder=new SpatialCoordinateFinder();
+    private SpatialCoordinateFinder finder = new SpatialCoordinateFinder();
 
     // Compteurs pour le nombre de merges et de connections piétonnes
     private int aPiedCounter = 0;
-
-    
 
     /**
      * Fonction qui donne la clé de transition pour indexer les transitions entre
@@ -110,10 +109,6 @@ public class Itinerary {
     private String makeTransitionKey(StopEntry from, StopEntry to, String line) {
         return from.lname + "->" + to.lname + "@" + line;
     }
-
-    
-
-    
 
     /**
      * Ajoute une liaison entre deux stations dans la liste d'adjacence
@@ -258,9 +253,9 @@ public class Itinerary {
 
                 float dist = Float.parseFloat(parts[8].trim());
 
-                StopEntry from = finder.getOrCreateStopEntry(startStation, latStart, lonStart,stations);
-                
-                StopEntry to = finder.getOrCreateStopEntry(endStation, latEnd, lonEnd,stations);
+                StopEntry from = finder.getOrCreateStopEntry(startStation, latStart, lonStart, stations);
+
+                StopEntry to = finder.getOrCreateStopEntry(endStation, latEnd, lonEnd, stations);
 
                 if (stationFilter.isEmpty() || startStation.equalsIgnoreCase(stationFilter)
                         || endStation.equalsIgnoreCase(stationFilter)) {
@@ -303,30 +298,175 @@ public class Itinerary {
     }
 
     /**
-     * Fonction qui calcule et retourne la liste des 5 chemins les plus courts
-     * entre les deux stations données
+     * Calcule le ratio de similarité entre deux chemins en comparant les segments,
+     * en ignorant les segments à pied.
+     * 
+     * @param path1 Premier chemin
+     * @param path2 Deuxième chemin
+     * @return Un ratio entre 0.0 (aucun segment en commun) et 1.0 (identiques hors
+     *         MARCHE)
+     */
+    public static double computeSimilarityRatio(PathState path1, PathState path2) {
+        Set<String> segments1 = extractSegments(path1);
+        Set<String> segments2 = extractSegments(path2);
+
+        if (segments1.isEmpty() || segments2.isEmpty())
+            return 0.0;
+
+        Set<String> intersection = new HashSet<>(segments1);
+        intersection.retainAll(segments2);
+
+        int common = intersection.size();
+        int total = Math.max(segments1.size(), segments2.size());
+
+        return (double) common / total;
+    }
+
+    /**
+     * Extrait les segments (from→to@line) d'un chemin sous forme de chaînes,
+     * en excluant les segments de type "MARCHE" ou "WALK".
+     */
+    private static Set<String> extractSegments(PathState path) {
+        Set<String> segments = new HashSet<>();
+        PathState current = path;
+
+        while (current != null && current.previousState != null) {
+            String type = current.transport.type.toLowerCase();
+            if (!type.equals("marche") && !type.equals("walk")) {
+                String segment = current.previousState.stop.lname + "->" + current.stop.lname;
+                segments.add(segment);
+            }
+            current = current.previousState;
+        }
+
+        return segments;
+    }
+
+    /**
+     * Fonction qui calcule la distance entre deux stations en utilisant une clé
+     * spatiale
+     * 
+     * @param from Station de départ
+     * @param to   Station d'arrivée
+     * @return La distance entre les deux stations
+     */
+    public int approximateDistanceKeyScore(StopEntry from, StopEntry to) {
+        String key1 = SpatialCoordinateFinder.getSpatialKey(from.latitude, from.longitude);
+        String key2 = SpatialCoordinateFinder.getSpatialKey(to.latitude, to.longitude);
+
+        String[] parts1 = key1.split(",");
+        String[] parts2 = key2.split(",");
+
+        int dx = Integer.parseInt(parts1[0]) - Integer.parseInt(parts2[0]);
+        int dy = Integer.parseInt(parts1[1]) - Integer.parseInt(parts2[1]);
+
+        // Distance en "cases" (équivalent grossier à 200m/case)
+        return dx * dx + dy * dy;
+    }
+
+    private boolean hasBacktrackingLoop(PathState path) {
+        PathState current = path;
+        Set<String> visitedTransitions = new HashSet<>();
+
+        while (current != null && current.previousState != null) {
+            String forward = current.previousState.stop.lname + "->" + current.stop.lname + "@"
+                    + current.transport.line;
+            String backward = current.stop.lname + "->" + current.previousState.stop.lname + "@"
+                    + current.transport.line;
+
+            if (visitedTransitions.contains(backward)) {
+                return true; // Aller-retour détecté sur la même ligne
+            }
+
+            visitedTransitions.add(forward);
+            current = current.previousState;
+        }
+
+        return false;
+    }
+
+    /**
+     * Fonction qui trouve les K chemins distincts entre deux stations
      * 
      * @param source      Station de départ
      * @param destination Station d'arrivée
-     * @return Liste des chemins possibles
+     * @param maxPaths    Nombre maximum de chemins à trouver
+     * @return Liste des chemins trouvés
      */
-    public List<PathState> dijkstraShortestPath(StopEntry source, StopEntry destination) {
-        PriorityQueue<PathState> queue = new PriorityQueue<>(Comparator
-                .comparingDouble(s -> s.getTotalTime()));
+    public List<PathState> findTopKDistinctPaths(StopEntry source, StopEntry destination, int maxPaths) {
+        PriorityQueue<PathState> queue = new PriorityQueue<>(
+                Comparator.comparingInt(p -> p.totalTime + p.totalPenalty
+                        + (int) (0.5 * approximateDistanceKeyScore(p.stop, destination))));
 
-        Map<String, Integer> visited = new HashMap<>();
-        List<PathState> destinations = new ArrayList<>();
-        int nbChemins = 0;
+        Map<StopEntry, Integer> visitCount = new HashMap<>();
+        List<PathState> finalPaths = new ArrayList<>();
+        int shortestDuration = Integer.MAX_VALUE;
+        int idleCounter = 0;
 
         queue.add(new PathState(source, 0, 0, new TransportInfo("", "MARCHE", ""),
                 null, null, 0, 0, 0f));
 
-        while (!queue.isEmpty() && nbChemins < 5) {
+        while (!queue.isEmpty() && finalPaths.size() < maxPaths) {
+            if (idleCounter > 200000 && !finalPaths.isEmpty()) {
+                System.out.println("Trop d'itérations sans résultat, on retourne ce qu'on a trouvé");
+                break;
+            }
+            // System.out.println("Taille de la queue: " + queue.size() + " idleC:" +
+            // idleCounter);
             PathState current = queue.poll();
 
+            int visits = visitCount.getOrDefault(current.stop, 0);
+            if (visits >= 100) {
+                idleCounter++;
+                continue;
+            }
+
+            visitCount.put(current.stop, visits + 1);
+
             if (current.stop.equals(destination)) {
-                destinations.add(current);
-                nbChemins++;
+                int currentDuration = current.totalTime + current.totalPenalty;
+
+                if (shortestDuration == Integer.MAX_VALUE) {
+                    shortestDuration = currentDuration;
+                }
+
+                // Vérification de durée : +30% max
+                if (currentDuration > shortestDuration * 1.30) {
+                    idleCounter++;
+                    // System.out.println("Durée trop longue, chemin rejeté" + currentDuration + " s
+                    // id: " + idleCounter);
+                    continue;
+                }
+
+                // Rejet des allers-retours simples
+                if (hasBacktrackingLoop(current)) {
+                    idleCounter++;
+                    // System.out.println("Aller-retour détecté, chemin rejeté id :" + idleCounter);
+                    continue;
+                }
+
+                // Vérification de diversité
+                boolean isDiverse = true;
+                for (PathState previous : finalPaths) {
+                    double similarity = computeSimilarityRatio(current, previous);
+                    if (similarity > 0.7) {
+                        // System.out.println("Chemin similaire détecté, chemin rejeté id :" +
+                        // idleCounter);
+                        idleCounter++;
+                        isDiverse = false;
+                        break;
+                    }
+                }
+
+                if (isDiverse) {
+                    finalPaths.add(current);
+                    idleCounter = 0; // reset compteur d'inactivité
+                    System.out.println("Chemin ajouté (" + finalPaths.size() + "/" + maxPaths + ") avec durée totale : "
+                            + currentDuration + " s");
+                } else {
+                    idleCounter++;
+                }
+
                 continue;
             }
 
@@ -337,25 +477,14 @@ public class Itinerary {
                     int penalty = 0;
                     boolean changedLine = !current.transport.line.equals(edge.info.line);
 
-                    if (changedLine) {
+                    if (changedLine && current.previousState != null) {
                         penalty = NetworkFormat.getTransferPenaltySeconds(edge.info.type);
                     }
 
-                    int newTotalTime = current.totalTime + travelTime;
-                    int newTotalPenalty = current.totalPenalty + penalty;
-                    int totalCost = newTotalTime + newTotalPenalty;
-
-                    String transitionKey = makeTransitionKey(current.stop, edge.destination,
-                            edge.info.line);
-                    if (visited.containsKey(transitionKey) && visited.get(transitionKey) <= totalCost) {
-                        continue;
-                    }
-                    visited.put(transitionKey, totalCost);
-
                     PathState next = new PathState(
                             edge.destination,
-                            newTotalTime,
-                            newTotalPenalty,
+                            current.totalTime + travelTime,
+                            current.totalPenalty + penalty,
                             edge.info,
                             current,
                             current.stop,
@@ -368,7 +497,8 @@ public class Itinerary {
             }
         }
 
-        return destinations;
+        finalPaths.sort(Comparator.comparingInt(p -> p.totalTime + p.totalPenalty));
+        return finalPaths;
     }
 
     /**
@@ -451,6 +581,116 @@ public class Itinerary {
         }
 
         return results;
+    }
+
+    /**
+     * Fonction qui renvoie la liste des stations dont le nom commence par
+     * le préfixe donné et qui sont desservies par la ligne spécifiée.
+     *
+     * @param prefix Préfixe du nom de station (insensible à la casse)
+     * @param line   Numéro de ligne (ex : "4", "D", "T1")
+     * @return Liste des stations correspondantes
+     */
+    public List<StopEntry> findStopsStartingWithOnLine(String prefix, String line) {
+        List<StopEntry> results = new ArrayList<>();
+        String lowerPrefix = prefix.toLowerCase();
+        String normalizedLine = line.trim().toLowerCase();
+
+        for (StopEntry stop : stations.values()) {
+            if (stop.lname.toLowerCase().startsWith(lowerPrefix)) {
+                Map<String, String> lines = getLineAtStop(stop);
+                for (String l : lines.keySet()) {
+                    if (l.toLowerCase().equals(normalizedLine)) {
+                        results.add(stop);
+                        break;
+                    }
+                }
+            }
+        }
+
+        return results;
+    }
+
+    /**
+     * Trouve l'unique station connectée à `from` par la ligne donnée, différente de
+     * `exclude`.
+     * Retourne null s’il y a 0 ou plus d’un choix (≠ unique).
+     */
+    private StopEntry findSingleConnectedStop(StopEntry from, String line, String type, StopEntry exclude) {
+        List<Edge> edges = adjencyList.getOrDefault(from, List.of());
+        StopEntry result = null;
+        int count = 0;
+
+        for (Edge edge : edges) {
+            if (edge.info.line.equalsIgnoreCase(line) && edge.info.type.equalsIgnoreCase(type)) {
+                if (exclude != null && edge.destination.equals(exclude))
+                    continue;
+                result = edge.destination;
+                count++;
+            }
+        }
+
+        return count == 1 ? result : null;
+    }
+
+    /**
+     * Reconstitue le chemin complet d'une ligne (par ex. ligne 14, type metro).
+     * L'algorithme :
+     * 1. Trouve une station appartenant à la ligne.
+     * 2. Remonte vers le terminus "amont" en arrière (jusqu'à ce qu'il n'y ait plus
+     * qu'une seule connexion sur cette ligne).
+     * 3. Puis parcourt dans l'autre sens jusqu’au second terminus, en collectant
+     * les stations visitées.
+     *
+     * @param lineName Nom de la ligne (ex: "14")
+     * @param type     Type de transport (ex: "metro", "rer", "bus")
+     * @return Liste ordonnée des stations de la ligne du terminus amont au terminus
+     *         aval.
+     */
+    public List<StopEntry> getLinePath(String lineName, String type) {
+        // Étape 1 : trouver un point de départ
+        StopEntry anyStart = null;
+
+        for (Map.Entry<StopEntry, List<Edge>> entry : adjencyList.entrySet()) {
+            for (Edge edge : entry.getValue()) {
+                if (edge.info.line.equalsIgnoreCase(lineName) && edge.info.type.equalsIgnoreCase(type)) {
+                    anyStart = entry.getKey();
+                    break;
+                }
+            }
+            if (anyStart != null)
+                break;
+        }
+
+        if (anyStart == null)
+            return List.of(); // ligne inconnue
+
+        // Étape 2 : remonter vers le premier terminus
+        StopEntry current = anyStart;
+        StopEntry previous = null;
+        while (true) {
+            StopEntry predecessor = findSingleConnectedStop(current, lineName, type, previous);
+            if (predecessor == null)
+                break;
+            previous = current;
+            current = predecessor;
+        }
+        StopEntry terminus1 = current;
+
+        // Étape 3 : avancer vers l’autre terminus en enregistrant le chemin
+        List<StopEntry> linePath = new ArrayList<>();
+        Set<StopEntry> visited = new HashSet<>();
+        current = terminus1;
+        previous = null;
+
+        while (current != null && !visited.contains(current)) {
+            linePath.add(current);
+            visited.add(current);
+            current = findSingleConnectedStop(current, lineName, type, previous);
+            previous = linePath.get(linePath.size() - 1);
+        }
+
+        return linePath;
     }
 
     /**
@@ -545,6 +785,5 @@ public class Itinerary {
             printPathFrom(finalState);
         }
     }
-    
- 
+
 }

@@ -29,7 +29,7 @@ public class ItineraryTest {
         StopEntry b = itinerary.findStopsStartingWith("Station B").getFirst();
         assertNotNull(a);
         assertNotNull(b);
-        List<Itinerary.PathState> paths = itinerary.dijkstraShortestPath(a, b);
+        List<Itinerary.PathState> paths = itinerary.findTopKDistinctPaths(a, b, 5);
         assertNotNull(paths);
         assertFalse(paths.isEmpty());
     }
@@ -38,7 +38,7 @@ public class ItineraryTest {
     public void testShortestPathFound() {
         StopEntry from = itinerary.findStopsStartingWith("Station A").getFirst();
         StopEntry to = itinerary.findStopsStartingWith("Station B").getFirst();
-        List<Itinerary.PathState> results = itinerary.dijkstraShortestPath(from, to);
+        List<Itinerary.PathState> results = itinerary.findTopKDistinctPaths(from, to, 5);
         assertNotNull(results);
         assertFalse(results.isEmpty());
         List<Itinerary.PathState> path = itinerary.finalStatetoFullPath(results.get(0));
@@ -52,7 +52,7 @@ public class ItineraryTest {
         StopEntry isolated = new StopEntry("Station X", 2.40, 48.90);
         StopEntry destination = itinerary.findStopsStartingWith("Station B").getFirst();
 
-        List<Itinerary.PathState> result = itinerary.dijkstraShortestPath(isolated, destination);
+        List<Itinerary.PathState> result = itinerary.findTopKDistinctPaths(isolated, destination, 5);
         assertTrue(result.isEmpty());
     }
 

@@ -34,14 +34,14 @@ public final class CSVStreamProvider {
 
     private Iterator<TraceEntry> currentTrace;
     private Iterator<Path> currentPath = Collections.emptyIterator();
-    private Iterator<LocalTime> timeTable= Collections.emptyIterator();
+    private Iterator<LocalTime> timeTable = Collections.emptyIterator();
     private Iterator<StopEntry> currentSegmentStart = Collections.emptyIterator();
     private Iterator<StopEntry> currentSegmentEnd = Collections.emptyIterator();
     Map<StopEntry, Set<StopEntry>> lineSegments = new HashMap<>();
 
     private StopEntry start = null;
     private StopEntry end = null;
-    private LocalTime departedtime=null;
+    private LocalTime departedtime = null;
 
     private boolean hasNext = false;
     private boolean onNext = false;
@@ -111,7 +111,7 @@ public final class CSVStreamProvider {
                 this.lineSegments.clear();
             }
             Path path = this.currentPath.next();
-            this.timeTable=path.getTimeTable().iterator();
+            this.timeTable = path.getTimeTable().iterator();
             this.timeTable.next();
             this.currentSegmentEnd = path.iterator();
             if (this.currentSegmentEnd.hasNext()) {
@@ -135,8 +135,10 @@ public final class CSVStreamProvider {
 
         this.line[NetworkFormat.DISTANCE_INDEX] = NumberFormat.getInstance(Locale.ENGLISH)
                 .format(distance);
-        double durationHours=StopTools.distanceToTime(distance, trace.getType().max_speed);
-        long durationSeconds = (long)(durationHours*3600);
+        // double durationHours = StopTools.distanceToTime(distance,
+        // trace.getType().max_speed);
+        long durationSeconds = NetworkFormat.estimateTravelSeconds(distance,
+                trace.getType().toString());
         this.line[NetworkFormat.DURATION_INDEX] = formatTime(durationSeconds);
 
         this.line[NetworkFormat.VARIANT_INDEX] = Integer.toString(
@@ -171,8 +173,5 @@ public final class CSVStreamProvider {
                 MINUTES_SECOND_FORMATTER.format(time / SECONDS_IN_MINUTES),
                 MINUTES_SECOND_FORMATTER.format(time % SECONDS_IN_MINUTES));
     }
-
-
-
 
 }

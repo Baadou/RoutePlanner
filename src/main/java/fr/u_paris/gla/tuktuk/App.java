@@ -105,11 +105,6 @@ public class App {
 
         boolean continuer = true;
 
-        List<StopEntry> test = itinerary.findStopsStartingWith("Châtelet");
-        for (StopEntry stop : test) {
-            System.out.println("Arrêt trouvé : " + stop.lname + " (" + stop.latitude + ", " + stop.longitude + ")");
-        }
-
         while (continuer) {
             System.out.println("\nEntrez vos adresses ou tapez \"exit\" pour quitter.");
 
@@ -129,12 +124,11 @@ public class App {
             }
 
             try {
-                double[] startCoords =IDFAddressManager.getCoordsFromAddress(startAddress);
+                double[] startCoords = IDFAddressManager.getCoordsFromAddress(startAddress);
                 double[] endCoords = IDFAddressManager.getCoordsFromAddress(destinationAddress);
 
                 System.out.println("Coordonnées de départ : " + startCoords[0] + ", " + startCoords[1]);
                 System.out.println("Coordonnées d'arrivée : " + endCoords[0] + ", " + endCoords[1]);
-
 
                 StopEntry startStop = itinerary.addTemporaryStop(startCoords[0], startCoords[1], startAddress);
                 StopEntry endStop = itinerary.addTemporaryStop(endCoords[0], endCoords[1], destinationAddress);
@@ -168,7 +162,7 @@ public class App {
                 }
 
                 System.out.println("\nCalcul de l'itinéraire avec les transports...");
-                List<Itinerary.PathState> path = itinerary.dijkstraShortestPath(startStop, endStop);
+                List<Itinerary.PathState> path = itinerary.findTopKDistinctPaths(startStop, endStop, 5);
                 itinerary.printAllItineraries(path);
 
             } catch (Exception e) {
