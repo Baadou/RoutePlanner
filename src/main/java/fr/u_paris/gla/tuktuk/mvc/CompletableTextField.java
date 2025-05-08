@@ -99,7 +99,11 @@ final class CompletableTextField extends JTextField {
             panel.addMouseListener(new MouseAdapter() {
                 @Override
                 public void mouseClicked(MouseEvent e) {
-                    textfield.setText(completion.label + "|" + completion.nameLine);
+                    if (completion.nameLine != null) {
+                        textfield.setText(completion.label + "|" + completion.nameLine);
+                    } else {
+                        textfield.setText(completion.label);
+                    }
                     popup.setVisible(false);
                 }
     
