@@ -11,8 +11,8 @@ import java.util.Set;
 import java.util.logging.Logger;
 
 import fr.u_paris.gla.tuktuk.idfm.TraceEntry.TraceType;
+import fr.u_paris.gla.tuktuk.io.NetworkFormat;
 import fr.u_paris.gla.tuktuk.utils.GPS;
-import fr.u_paris.gla.tuktuk.utils.StopTools;
 
 	
 public class Path implements Iterable<StopEntry> {
@@ -21,16 +21,29 @@ public class Path implements Iterable<StopEntry> {
 	private List<StopEntry> stops=new ArrayList<> ();
     private  Duration totalTravelTime=null;
     private List<Duration> travelDurations=null;
-    private List<LocalTime> timeTable=new ArrayList<>();
+    private List<LocalTime> timeTable=null;
 
 	
 	public Path(List<StopEntry> l) {
 		this.stops=Objects.requireNonNull(l, "La liste de stops ne peut pas être nulle");
 	}
+	/**
+	 * getter d'une station à la position index
+	 * @param index
+	 * @return StopEntry
+	 * 
+	 */
 	public StopEntry getStop(int index) {
 		if(index<stops.size()) return stops.get(index);
 		return null;
 	}
+
+	/**
+	 * settter d'une station à la position index
+	 * @param index
+	 * @return StopEntry
+	 * 
+	 */
 	public void setStop(int index ,StopEntry s) {
 		if(index<stops.size() && s!=null) {
 			stops.set(index, s);
@@ -38,6 +51,16 @@ public class Path implements Iterable<StopEntry> {
 			logger.warning("Impossible de définir l'arrêt : index invalide ou StopEntry null");
 		}
 	}
+
+
+	/**
+	 * fonction permet de supprmier les doublons consecutifs
+	 * @param  void
+	 * @return  void
+	 * 
+	 */
+
+
 	public void clean() {
 		StopEntry last = null;
 		List<StopEntry> cleanned=new ArrayList<>();
@@ -54,6 +77,14 @@ public class Path implements Iterable<StopEntry> {
         
 	}
 
+
+	/**
+	 * fonction pour tester s'il existe une loop dans le chemin 
+	 * @param  void
+	 * @return  true si il y a une boucle ,false sinon
+	 * 
+	 */
+
 	public boolean hasLoop() {
 		Set<StopEntry> vus = new HashSet<>();
 		for(StopEntry d :this.stops) {
@@ -64,14 +95,35 @@ public class Path implements Iterable<StopEntry> {
 		}
 		return false;
 	}
+
+
+	/**
+	 * fonction retourne une iterator du chemin
+	 * @param  void
+	 * @return  Iterator<StopEntry>
+	 * 
+	 */
 	@Override
 	public Iterator<StopEntry> iterator(){
 		return stops.iterator();
 	}
+
+	/**
+	 * return la longueur du chemin
+	 * @return int
+	 */
 	
 	public int getSize() {
 		return stops.size();
 	}
+
+	
+
+
+	/**
+	 * donner une representation textuelle du chemin
+	 * @return String
+	 */
 	
 	public String toString() {
 		String p="";
@@ -86,42 +138,49 @@ public class Path implements Iterable<StopEntry> {
 		return p;
 	}
 	
-	private static double calculArrivedTime(double latitude1, double longitude1,
-            double latitude2, double longitude2,TraceType type) {
 
-        double distance = GPS.distance(latitude1, longitude1, latitude2, longitude2);
-        double timeInHour= StopTools.distanceToTime(distance, type.max_speed);
-        return timeInHour;
-        
 
-    }
+	/**
+	 * fonction va remplir un timetable du chemin 
+	 * @param firstPassing
+	 * @param type
+	 */
 	
-	public void setTime(LocalTime firstPassing,TraceType type) {
-		if(travelDurations==null) {
-			travelDurations=new ArrayList<>();
-			this.timeTable.add(LocalTime.of(0, 0));
-			for(int i=1;i<stops.size();i++) {
-				this.timeTable.add(LocalTime.of(0, 0));
-				StopEntry prec=stops.get(i-1);	
-				StopEntry current=stops.get(i);
-				long travelDurationSeconds=Math.round(calculArrivedTime(prec.latitude,prec.longitude,current.latitude,current.longitude,type)* 3600 );
-				travelDurations.add(Duration.ofSeconds(travelDurationSeconds));
+	public void setTime(LocalTime firstPassing) {
+		if(timeTable==null){
+			timeTable=new ArrayList<>();
+			for(int i=0;i<stops.size();i++){
+				timeTable.add(LocalTime.of(0, 0, 0));
 			}
-			
 		}
 		this.timeTable.set(0, firstPassing);
-		
-		
 		for(int i=1;i<stops.size();i++) {
-			StopEntry prec=stops.get(i-1);	
-			StopEntry current=stops.get(i);
 			Duration travelDuration=this.travelDurations.get(i-1);
 			this.timeTable.set(i, this.timeTable.get(i-1).plusSeconds(travelDuration.getSeconds()));
 		}
 	}
+
+	/**
+	 * fonction qui retourne la durée total du chemin
+	 * @param type
+	 * @return
+	 */
 	
-	public Duration getTotalTraveledTime() {
+	public Duration getTotalTraveledTime(TraceType type) {
+
+		
 		if(totalTravelTime==null) {
+			if(travelDurations==null) {
+				travelDurations=new ArrayList<>();
+				for(int i=1;i<stops.size();i++) {
+					StopEntry prec=stops.get(i-1);	
+					StopEntry current=stops.get(i);
+					double distance = GPS.distance(prec.latitude, prec.longitude, current.latitude, current.longitude);
+					long travelDurationSeconds=NetworkFormat.estimateTravelSeconds(distance,
+					type.toString());
+					travelDurations.add(Duration.ofSeconds(travelDurationSeconds));
+				}
+			}
 			totalTravelTime=Duration.ofSeconds(0);
 			for(Duration d: travelDurations) {
 				totalTravelTime=totalTravelTime.plus(d);
@@ -129,11 +188,18 @@ public class Path implements Iterable<StopEntry> {
 		}
 		return totalTravelTime;
 	}
+
+	/**
+	 * 
+	 * fonction retourne la liste des horaire de depart de tous les chemins
+	 * @param void
+	 * @return List<LocalTime>
+	 * 
+	 */
 	
 	public List<LocalTime> getTimeTable(){
 		return new ArrayList<>(this.timeTable);
 	}
-	 	
 	
 }
 

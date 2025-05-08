@@ -92,6 +92,15 @@ public class SpatialCoordinateFinder {
         spatialIndex.computeIfAbsent(key, k -> new ArrayList<>()).add(newStop);
         return newStop;
     }
+
+    /**
+     * Fonction qui vérifie s'il existe une station identifiée ayant les mêmes coordonnées 
+     * que la station non identifiée. 
+     * Si c'est le cas, on retourne la station ; sinon, on retourne un Optional vide.
+     *
+     * @param unidentified La station non identifiée
+     * @return Optional<StopEntry> La station identifiée correspondante, ou un Optional vide si aucune correspondance n'est trouvée
+     */
     
     public Optional<StopEntry> getStopEntryAndAdd(StopEntry unidentified) {
         String key = getSpatialKey(unidentified.latitude, unidentified.longitude);
@@ -109,6 +118,7 @@ public class SpatialCoordinateFinder {
         return Optional.empty();
     }
     
+
     
     public Collection<List<StopEntry>> values(){
     	return spatialIndex.values();

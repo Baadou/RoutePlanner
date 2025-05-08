@@ -3,6 +3,7 @@
  */
 package fr.u_paris.gla.tuktuk.idfm;
 
+import java.time.Duration;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -120,32 +121,62 @@ public final class TraceEntry {
 
     }
 
+    /**
+     * fonction qui permet de supprimer sur tous les chemin les doublons consecutif
+     * @param void
+     * @return void
+     */
     public void cleanPaths() {
         for (Path p : paths) {
             p.clean();
         }
     }
 
+    /**
+     * getter pour tous les chemin 
+     * @return
+     */
+
     public List<Path> getPaths() {
         return new ArrayList<>(paths);
 
     }
 
+    /**
+     * acheter un chemin 
+     * @param path
+     * void
+     */
+
     public void addPath(List<StopEntry> path) {
         paths.add(new Path(path));
     }
 
+    /**
+     * attribuer un horaire de depart à  chaque station 
+     *  void
+     * void
+     */
+
     public void fillHoraire() {
 
         for (Path path : paths) {
-            if (isNotValidTimeRange(lastAssignedTime, type.firstpassing, type.lastPassing)) {
+            if (isNotValidTimeRange(lastAssignedTime.plusSeconds(path.getTotalTraveledTime(type).getSeconds()), type.firstpassing, type.lastPassing)) {
                 this.lastAssignedTime = type.firstpassing;
             }
-            path.setTime(lastAssignedTime, this.type);
+            path.setTime(lastAssignedTime);
             this.lastAssignedTime = this.lastAssignedTime.plusMinutes(this.type.frequence);
 
         }
     }
+
+    /**
+     * verifie si le temps current est dans l'intervalle de first et last
+     * @param current
+     * @param firstPassing
+     * @param lastPassing
+     * @return
+     */
 
     private boolean isNotValidTimeRange(LocalTime current, LocalTime firstPassing, LocalTime lastPassing) {
         if (firstPassing.isBefore(lastPassing)) {
@@ -155,8 +186,23 @@ public final class TraceEntry {
         }
     }
 
+    /**
+     * get le type de la ligne
+     * @return
+     */
+
     public TraceType getType() {
         return this.type;
     }
 
+
+
+public static void main(String []arg){
+    Duration d = Duration.ofMinutes(5);  // Durée de 5 minutes
+    long seconds = d.getSeconds();       // Retourne 300
+    System.out.println("Durée en secondes : " + seconds);
+
 }
+
+}
+

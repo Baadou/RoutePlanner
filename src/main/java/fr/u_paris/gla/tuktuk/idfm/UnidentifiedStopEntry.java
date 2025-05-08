@@ -86,7 +86,12 @@ public final class UnidentifiedStopEntry extends StopEntry {
     	this.candidates.addAll(list);
     	
     }
-    
+    /**
+     * fonction permet de creer une instance de UindentifiedStopEntry s'il n'existe pas , sinon on utilise l'ancienne
+     * @param latitude
+     * @param longitude
+     * @return
+     */
     public static UnidentifiedStopEntry  createuidentified(double latitude, double longitude) {
     	
     	
