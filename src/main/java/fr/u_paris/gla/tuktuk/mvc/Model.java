@@ -88,6 +88,8 @@ public final class Model {
     public void updatePath(String start, String end) {
         setLoading(true);
 
+        System.out.println("Début de la recherche d'itinéraire entre " + start + " et " + end);
+        
         // Vérification si l'entrée est une station ou une adresse
         boolean isStartStation = start.contains("|");
         boolean isEndStation = end.contains("|");
@@ -96,7 +98,7 @@ public final class Model {
         StopEntry endEntry;
 
         if (isStartStation) {
-            String[] startParts = start.split("|");
+            String[] startParts = start.split("\\|");
             if (startParts.length < 2) {
                 System.err.println("Format invalide pour la station de départ : " + start);
                 setPath(List.of());
@@ -111,7 +113,7 @@ public final class Model {
         }
 
         if (isEndStation) {
-            String[] endParts = end.split("|");
+            String[] endParts = end.split("\\|");
             if (endParts.length < 2) {
                 System.err.println("Format invalide pour la station d'arrivée : " + end);
                 setPath(List.of());
