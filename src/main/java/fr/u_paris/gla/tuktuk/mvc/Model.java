@@ -89,14 +89,14 @@ public final class Model {
         setLoading(true);
 
         // Vérification si l'entrée est une station ou une adresse
-        boolean isStartStation = start.contains("-");
-        boolean isEndStation = end.contains("-");
+        boolean isStartStation = start.contains("|");
+        boolean isEndStation = end.contains("|");
 
         StopEntry startEntry;
         StopEntry endEntry;
 
         if (isStartStation) {
-            String[] startParts = start.split("-");
+            String[] startParts = start.split("|");
             if (startParts.length < 2) {
                 System.err.println("Format invalide pour la station de départ : " + start);
                 setPath(List.of());
@@ -105,14 +105,13 @@ public final class Model {
             }
             String startStationName = startParts[0].trim();
             String startLine = startParts[1].trim();
-            List<StopEntry> startCandidates = itinerary.findStopsStartingWithOnLine(startStationName, startLine);
-            startEntry = startCandidates.isEmpty() ? null : startCandidates.get(0);
+            startEntry = itinerary.findStopWithNameAndLine(startStationName, startLine);
         } else {
             startEntry = resolveInputToStop(start);
         }
 
         if (isEndStation) {
-            String[] endParts = end.split("-");
+            String[] endParts = end.split("|");
             if (endParts.length < 2) {
                 System.err.println("Format invalide pour la station d'arrivée : " + end);
                 setPath(List.of());
@@ -121,8 +120,7 @@ public final class Model {
             }
             String endStationName = endParts[0].trim();
             String endLine = endParts[1].trim();
-            List<StopEntry> endCandidates = itinerary.findStopsStartingWithOnLine(endStationName, endLine);
-            endEntry = endCandidates.isEmpty() ? null : endCandidates.get(0);
+            endEntry = itinerary.findStopWithNameAndLine(endStationName, endLine);
         } else {
             // Cas adresse
             endEntry = resolveInputToStop(end);
