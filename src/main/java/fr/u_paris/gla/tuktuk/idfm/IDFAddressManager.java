@@ -241,6 +241,8 @@ public class IDFAddressManager {
                     continue;
 
                 String number = row[0].trim();
+                if (number.equals("numéro"))
+                    continue; // Skip header row
                 String street = row[1].trim();
                 String city = row[2].trim();
                 String lat = row[3].trim();
