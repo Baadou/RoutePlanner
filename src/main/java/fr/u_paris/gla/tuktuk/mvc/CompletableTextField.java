@@ -100,7 +100,7 @@ final class CompletableTextField extends JTextField {
                 @Override
                 public void mouseClicked(MouseEvent e) {
                     if (completion.nameLine != null) {
-                        textfield.setText(completion.label + "|" + completion.nameLine);
+                        textfield.setText(completion.label + " | " + completion.nameLine);
                     } else {
                         textfield.setText(completion.label);
                     }

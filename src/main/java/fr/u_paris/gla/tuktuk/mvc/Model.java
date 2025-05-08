@@ -98,7 +98,7 @@ public final class Model {
         StopEntry endEntry;
 
         if (isStartStation) {
-            String[] startParts = start.split("\\|");
+            String[] startParts = start.split(" \\| ");
             if (startParts.length < 2) {
                 System.err.println("Format invalide pour la station de départ : " + start);
                 setPath(List.of());
@@ -108,8 +108,10 @@ public final class Model {
             String startStationName = startParts[0].trim();
             String startLine = startParts[1].trim();
             startEntry = itinerary.findStopWithNameAndLine(startStationName, startLine);
+            System.out.println("Station de départ : " + startEntry);
         } else {
             startEntry = resolveInputToStop(start);
+            System.out.println("Adresse de départ : " + startEntry);
         }
 
         if (isEndStation) {
@@ -123,9 +125,11 @@ public final class Model {
             String endStationName = endParts[0].trim();
             String endLine = endParts[1].trim();
             endEntry = itinerary.findStopWithNameAndLine(endStationName, endLine);
+            System.out.println("Station d'arrivée : " + endEntry);
         } else {
             // Cas adresse
             endEntry = resolveInputToStop(end);
+            System.out.println("Adresse d'arrivée : " + endEntry);
         }
 
         if (startEntry == null || endEntry == null) {

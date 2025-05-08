@@ -49,10 +49,6 @@ public class App {
                     runTerminal();
                     return;
                 }
-                if ("--term".equals(string)) {
-                    runTerminal();
-                    return;
-                }
             }
         }
     }
