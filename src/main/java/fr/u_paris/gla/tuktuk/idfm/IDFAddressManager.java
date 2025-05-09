@@ -43,7 +43,7 @@ public class IDFAddressManager {
     private static final String[] LIENS = { VAL_DOISE_URL, YVELINES_URL, PARIS_URL, SEINE_ET_MARNE_URL, ESSONNE_URL,
             VAL_DE_MARNE_URL, HAUTS_DE_SEINE_URL, SEINE_SAINT_DENIS_URL };
 
-    private static final String CSV_PATH = "src/main/resources/fr/u_paris/gla/tuktuk/AddressIDF.csv";
+    public static final String CSV_PATH = "src/main/resources/fr/u_paris/gla/tuktuk/AddressIDF.csv";
 
     private static AddressData addresses = new AddressData();
 
@@ -227,11 +227,12 @@ public class IDFAddressManager {
      * @return list of address suggestions
      * @throws IOException if error occurs while reading the CSV file
      */
-    public static List<String> getAddressSuggestions(String prefix) throws IOException {
+    public static List<String> getAddressSuggestions(String prefix, String csvPath) throws IOException {
+        System.out.println(prefix);
         List<String> suggestions = new ArrayList<>();
         String formattedPrefix = AddressFormatter.formatAddress(prefix).toLowerCase();
 
-        try (Reader reader = Files.newBufferedReader(Paths.get(CSV_PATH))) {
+        try (Reader reader = Files.newBufferedReader(Paths.get(csvPath))) {
             CSVParser parser = new CSVParserBuilder().withSeparator(';').withIgnoreQuotations(true).build();
             CSVReader csvReader = new CSVReaderBuilder(reader).withCSVParser(parser).build();
 
@@ -267,20 +268,4 @@ public class IDFAddressManager {
 
         return suggestions;
     }
-
-    public static void main(String[] args) throws IOException, URISyntaxException {
-        extractAddresses(CSV_PATH);
-        try {
-            double[] coords = getCoordsFromAddress("5a,église Saint-Léger,Morainvilliers");
-            // "5a";"église Saint-Léger";"Morainvilliers";"48.935137";"1.943736"
-            System.out.println(coords[0] + ";" + coords[1]);
-
-            double[] coords2 = getCoordsFromAddress("6,avenue louis luc,choisy-le-roi");
-            // "6";"Avenue Louis Luc";"Choisy-le-Roi";"48.760416";"2.414764"
-            System.out.println(coords2[0] + ";" + coords2[1]);
-        } catch (Exception e) {
-            System.err.println("The address doesn't exist");
-        }
-    }
-
 }

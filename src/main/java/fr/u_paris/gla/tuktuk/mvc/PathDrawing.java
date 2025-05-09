@@ -11,8 +11,6 @@ import java.util.List;
 import org.jxmapviewer.JXMapViewer;
 import org.jxmapviewer.painter.Painter;
 import org.jxmapviewer.viewer.GeoPosition;
-
-import fr.u_paris.gla.tuktuk.idfm.Itinerary;
 import fr.u_paris.gla.tuktuk.idfm.Itinerary.PathState;
 
 public class PathDrawing implements Painter<JXMapViewer> {
@@ -20,7 +18,6 @@ public class PathDrawing implements Painter<JXMapViewer> {
     private List<PathState> stopsList;
     private String start;
     private String end;
-    private Itinerary itinerary;
     // private Map<String, TraceEntry> traces = IDFMNetworkExtractor.getTraces();
 
     public PathDrawing(List<GeoPosition> position, List<PathState> stopsList, String start, String end) {
@@ -28,7 +25,6 @@ public class PathDrawing implements Painter<JXMapViewer> {
         this.stopsList = new ArrayList<PathState>(stopsList);
         this.start = start;
         this.end = end;
-        this.itinerary = Model.getItinerary();
     }
 
     @Override

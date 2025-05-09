@@ -7,7 +7,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Map.Entry;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
@@ -17,10 +16,8 @@ import fr.u_paris.gla.tuktuk.idfm.StopEntry;
 public class SpatialCoordinateFinder {
     private Map<String, List<StopEntry>> spatialIndex = new HashMap<>();
     private static final double MERGE_DISTANCE_KM = 0.2;
-    public  int mergecount=0;
+    public int mergecount = 0;
 
-    
-    
     /**
      * Fonction qui retourne les stations proches d'une station donnée
      * 
@@ -44,8 +41,7 @@ public class SpatialCoordinateFinder {
 
         return new ArrayList<>(result);
     }
-    
-    
+
     /**
      * Fonction qui donne la clé spatiale pour indexer les stations
      * Sert à regrouper les stations proches en utilisant une matrice factice en
@@ -61,9 +57,7 @@ public class SpatialCoordinateFinder {
         int lonKey = (int) (longitude / (MERGE_DISTANCE_KM / 85.0));
         return latKey + "," + lonKey;
     }
-    
-    
-    
+
     /**
      * Fonction qui retourne une station existante si les coordonnées données sont
      * trop proche ou en crée une nouvelle si besoin
@@ -74,7 +68,8 @@ public class SpatialCoordinateFinder {
      * @param longitude Longitude de la station
      * @return La station existante ou nouvellement créée
      */
-    public StopEntry getOrCreateStopEntry(String name, double latitude, double longitude,Map<String,StopEntry> stations) {
+    public StopEntry getOrCreateStopEntry(String name, double latitude, double longitude,
+            Map<String, StopEntry> stations) {
         String key = getSpatialKey(latitude, longitude);
 
         List<StopEntry> candidates = getNearbyStops(latitude, longitude, MERGE_DISTANCE_KM);
@@ -94,43 +89,45 @@ public class SpatialCoordinateFinder {
     }
 
     /**
-     * Fonction qui vérifie s'il existe une station identifiée ayant les mêmes coordonnées 
-     * que la station non identifiée. 
-     * Si c'est le cas, on retourne la station ; sinon, on retourne un Optional vide.
+     * Fonction qui vérifie s'il existe une station identifiée ayant les mêmes
+     * coordonnées
+     * que la station non identifiée.
+     * Si c'est le cas, on retourne la station ; sinon, on retourne un Optional
+     * vide.
      *
      * @param unidentified La station non identifiée
-     * @return Optional<StopEntry> La station identifiée correspondante, ou un Optional vide si aucune correspondance n'est trouvée
+     * @return Optional<StopEntry> La station identifiée correspondante, ou un
+     *         Optional vide si aucune correspondance n'est trouvée
      */
-    
+
     public Optional<StopEntry> getStopEntryAndAdd(StopEntry unidentified) {
         String key = getSpatialKey(unidentified.latitude, unidentified.longitude);
 
         List<StopEntry> candidates = getNearbyStops(unidentified.latitude, unidentified.longitude, MERGE_DISTANCE_KM);
 
         for (StopEntry existing : candidates) {
-            if (GPS.distance(unidentified.latitude, unidentified.longitude, existing.latitude, existing.longitude) ==0) {
+            if (GPS.distance(unidentified.latitude, unidentified.longitude, existing.latitude,
+                    existing.longitude) == 0) {
                 return Optional.of(existing);
             }
 
         }
-        spatialIndex.computeIfAbsent(key, k->new ArrayList()).add(unidentified);
+        spatialIndex.computeIfAbsent(key, k -> new ArrayList<StopEntry>()).add(unidentified);
 
         return Optional.empty();
     }
-    
 
-    
-    public Collection<List<StopEntry>> values(){
-    	return spatialIndex.values();
-    }
-    public List<StopEntry> computeIfAbsent(String key,Function<? super String,? extends List<StopEntry>> mappingFunction){
-    	return spatialIndex.computeIfAbsent(key, mappingFunction);
-    }
-    
-    public List<StopEntry> getOrDefault(String key,List<StopEntry> defaut){
-    	return spatialIndex.getOrDefault(key, defaut);
+    public Collection<List<StopEntry>> values() {
+        return spatialIndex.values();
     }
 
-	
+    public List<StopEntry> computeIfAbsent(String key,
+            Function<? super String, ? extends List<StopEntry>> mappingFunction) {
+        return spatialIndex.computeIfAbsent(key, mappingFunction);
+    }
+
+    public List<StopEntry> getOrDefault(String key, List<StopEntry> defaut) {
+        return spatialIndex.getOrDefault(key, defaut);
+    }
 
 }

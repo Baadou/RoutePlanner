@@ -4,7 +4,6 @@ import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -77,10 +76,10 @@ public final class Model {
         this.endCompletions = endCompletions;
     }
 
-    
     /**
      * Met à jour l'itinéraire entre deux points (nom de station ou adresse).
-     * Gère les cas où l'entrée est une station (avec tirets) ou une adresse (sans tirets).
+     * Gère les cas où l'entrée est une station (avec tirets) ou une adresse (sans
+     * tirets).
      * 
      * @param start nom ou adresse de départ
      * @param end   nom ou adresse d’arrivée
@@ -89,7 +88,7 @@ public final class Model {
         setLoading(true);
 
         System.out.println("Début de la recherche d'itinéraire entre " + start + " et " + end);
-        
+
         // Vérification si l'entrée est une station ou une adresse
         boolean isStartStation = start.contains("|");
         boolean isEndStation = end.contains("|");
@@ -163,6 +162,7 @@ public final class Model {
             itinerary.removeTemporaryStop(endEntry);
         }
     }
+
     /**
      * Résout un nom d’arrêt ou une adresse en une StopEntry valide.
      * Si une adresse est fournie, une station temporaire est créée et reliée aux
@@ -256,7 +256,7 @@ public final class Model {
                 break;
         }
         try {
-            var addressSuggestions = IDFAddressManager.getAddressSuggestions(input);
+            var addressSuggestions = IDFAddressManager.getAddressSuggestions(input, IDFAddressManager.CSV_PATH);
             if (addressSuggestions != null) {
                 for (var address : addressSuggestions) {
                     completions.add(new Suggestion(Suggestion.Type.ADDRESS, null, address, null, null));
@@ -277,13 +277,8 @@ public final class Model {
         return travelTime;
     }
 
-    private void setTravelTime(String travelTime) {
-        support.firePropertyChange(Controller.TRAVEL_TIME_PROPERTY, this.travelTime, travelTime);
-        this.travelTime = travelTime;
-    }
-
     public void updatestationMap() {
-        this.itinerary.parseFile("src/main/resources/fr/u_paris/gla/tuktuk/stations.txt", "");
+        Model.itinerary.parseFile("src/main/resources/fr/u_paris/gla/tuktuk/stations.txt", "");
     }
 
 }

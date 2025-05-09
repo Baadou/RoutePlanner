@@ -6,7 +6,6 @@ package fr.u_paris.gla.tuktuk.idfm;
 import java.time.Duration;
 import java.time.LocalTime;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map.Entry;
@@ -38,11 +37,7 @@ public final class TraceEntry {
         this.color = color;
         this.lastAssignedTime = this.type.firstpassing;
 
-        
-
     }
-
-    
 
     /**
      * Enum représentant les différents types de trajets disponibles.
@@ -161,13 +156,14 @@ public final class TraceEntry {
      */
 
     public void addPath(List<StopEntry> path) {
-        Path path_=new Path(new ArrayList<>(path));
+        Path path_ = new Path(new ArrayList<>(path));
         paths.add(path_);
         ajouteTerminus(path.get(0));
     }
 
     /**
      * aouter le path dans le hashMap qui identifie les ligne par leur terminus
+     * 
      * @param terminus
      * @param path
      */
@@ -180,9 +176,8 @@ public final class TraceEntry {
         ajouteTerminus(path.getStop(0));
     }
 
-
-    public void setAllBifucation(){
-        for(Path p : paths){
+    public void setAllBifucation() {
+        for (Path p : paths) {
             p.setBiffucation(this);
         }
     }
@@ -225,7 +220,7 @@ public final class TraceEntry {
      *         {@code false} sinon.
      */
 
-    public static  boolean isNotValidTimeRange(LocalTime current, LocalTime firstPassing, LocalTime lastPassing) {
+    public static boolean isNotValidTimeRange(LocalTime current, LocalTime firstPassing, LocalTime lastPassing) {
         if (firstPassing.isBefore(lastPassing)) {
             return current.isBefore(firstPassing) || current.isAfter(lastPassing);
         } else {
@@ -243,32 +238,22 @@ public final class TraceEntry {
         return this.type;
     }
 
+    public Path getPathWithBifurcationIndices(List<Integer> l, StopEntry terminus) {
+        Entry<StopEntry, Path> resul = null;
+        for (Integer indice : l) {
+            if (resul == null) {
+                resul = terminus.getPathEntry(indice, this);
+                System.out.println(resul.getKey());
 
-    public Path getPathWithBifurcationIndices(List<Integer>l,StopEntry terminus){
-        Entry <StopEntry,Path> resul=null;
-        for(Integer indice :l){
-            if(resul==null){
-                resul=terminus.getPathEntry(indice, this);
+            } else {
+                resul = resul.getKey().getPathEntry(indice, this);
                 System.out.println(resul.getKey());
-                
-            }else{
-                resul=resul.getKey().getPathEntry(indice, this);
-                System.out.println(resul.getKey());
-            }
-            if(resul==null){
-                return null;
             }
         }
-        
+
         return resul.getValue();
-        
 
     }
-    
-    
-
-
-
 
     public static void main(String[] arg) {
         Duration d = Duration.ofMinutes(5); // Durée de 5 minutes

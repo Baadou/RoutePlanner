@@ -9,7 +9,6 @@ import java.util.Set;
 import java.util.function.Consumer;
 import javax.swing.*;
 
-import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.FocusEvent;
 import java.awt.event.FocusListener;
@@ -40,8 +39,6 @@ public final class ViewImpl implements View {
     private CompletableTextField endInput;
     private JButton submitButton;
     private JButton load;
-    
-    
 
     private Container loadingPanel;
     private Container path;
@@ -172,8 +169,6 @@ public final class ViewImpl implements View {
         mapViewer.setZoom(7);
         mapViewer.setAddressLocation(start);
 
-   
-
         MouseInputListener mouse = new PanMouseInputListener(mapViewer);
         mapViewer.addMouseListener(mouse);
         mapViewer.addMouseListener(new MouseAdapter() {
@@ -184,7 +179,7 @@ public final class ViewImpl implements View {
                     Point mousePoint = e.getPoint();
                     GeoPosition positionNow = mapViewer.convertPointToGeoPosition(mousePoint);
                     int targetZoom;
-        
+
                     if (SwingUtilities.isLeftMouseButton(e)) {
                         targetZoom = Math.max(0, currentZoom - 1);
                     } else if (SwingUtilities.isRightMouseButton(e)) {
@@ -237,11 +232,11 @@ public final class ViewImpl implements View {
             if (pathFinded) {
                 if (target.size() >= 2) {
                     mapViewer.zoomToBestFit(target, 0.7);
-                } else if (target.size() == 1){
+                } else if (target.size() == 1) {
                     mapViewer.setAddressLocation(target.iterator().next());
                 } else {
                     mapViewer.setAddressLocation(start);
-                    mapViewer.setCenterPosition(start); 
+                    mapViewer.setCenterPosition(start);
                 }
             } else {
                 mapViewer.setAddressLocation(start);
@@ -258,23 +253,22 @@ public final class ViewImpl implements View {
         mapViewer.setLayout(new BorderLayout());
         mapViewer.add(zoomPanel, BorderLayout.EAST); // top right corner
 
-        JButton clean=new JButton("clean");
-        clean.addActionListener(e->{
-        	startInput.setText("");
-        	endInput.setText("");
-        	resetMap();
-        	path.removeAll();
-        	path.repaint();
-        	travelTimeLabel.setText("");
+        JButton clean = new JButton("clean");
+        clean.addActionListener(e -> {
+            startInput.setText("");
+            endInput.setText("");
+            resetMap();
+            path.removeAll();
+            path.repaint();
+            travelTimeLabel.setText("");
         });
-        
-        JPanel panelButton=new JPanel();
+
+        JPanel panelButton = new JPanel();
         panelButton.add(submitButton);
         panelButton.add(clean);
         searchPanel.add(panelButton);
-        load=new JButton("Mise à jour");
-        frame.add(load,BorderLayout.SOUTH);
-        
+        load = new JButton("Mise à jour");
+        frame.add(load, BorderLayout.SOUTH);
 
         // Ajout des composants dans la fenêtre
 
@@ -351,24 +345,6 @@ public final class ViewImpl implements View {
 
     public void onEditEnd(Consumer<String> handler) {
         endInput.onModified(handler);
-    }
-
-    private void setPath(List<PathState> path) {
-        this.path.removeAll();
-
-        var container = Box.createVerticalBox();
-        this.path.add(container);
-
-        if (path == null) {
-            return;
-        }
-
-        for (PathState stopState : path) {
-            StopEntry stop = stopState.stop;
-            var label = new JLabel(stop.toString());
-            label.setAlignmentX(JComponent.CENTER_ALIGNMENT);
-            container.add(label);
-        }
     }
 
     private void highlightSelectedOption(JPanel selected) {
@@ -496,10 +472,10 @@ public final class ViewImpl implements View {
         // Ajout des waypoints de départ et de destination
         StopEntry start = path.get(0).stop;
         StopEntry end = path.get(path.size() - 1).stop;
-       // GeoPosition startpos = new GeoPosition(start.latitude,start.longitude); 
-       // GeoPosition endpos=new GeoPosition(end.latitude,end.longitude);
-        //mapViewer.zoomToBestFit(new HashSet(List.of(startpos,endpos)), 0.7);
-        
+        // GeoPosition startpos = new GeoPosition(start.latitude,start.longitude);
+        // GeoPosition endpos=new GeoPosition(end.latitude,end.longitude);
+        // mapViewer.zoomToBestFit(new HashSet(List.of(startpos,endpos)), 0.7);
+
         waypoints.add(new DefaultWaypoint(new GeoPosition(start.latitude, start.longitude)));
         waypoints.add(new DefaultWaypoint(new GeoPosition(end.latitude, end.longitude)));
 
@@ -527,12 +503,12 @@ public final class ViewImpl implements View {
         // pour mettre à jour la carte
         mapViewer.repaint();
     }
-    
+
     public void resetMap() {
         GeoPosition defaultPosition = new GeoPosition(48.8566, 2.3522); // Paris
         mapViewer.setZoom(4);
         mapViewer.setAddressLocation(defaultPosition);
-        
+
         // Supprimer les marqueurs
         WaypointPainter<Waypoint> painter = new WaypointPainter<>();
         painter.setWaypoints(new HashSet<>());
@@ -540,44 +516,41 @@ public final class ViewImpl implements View {
         mapViewer.repaint();
     }
 
-    public static  interface UpdateHandler {
-    	public void handleUpdate();
-    	
+    public static interface UpdateHandler {
+        public void handleUpdate();
+
     }
-	@Override
-	public void onUpdateNetWork(UpdateHandler handler) {
-		load.addActionListener(
-				e->{
-					JDialog dialog = new JDialog(frame, "Chargement", true); // true = modale
-			        JLabel label = new JLabel("Chargement en cours...");
-			        dialog.add(label);
-			        dialog.setSize(200, 100);
-			        dialog.setLocationRelativeTo(frame);
 
-			        // Crée une tâche de fond
-			        SwingWorker<Void, Void> worker = new SwingWorker<>() {
-			            @Override
-			            protected Void doInBackground() throws Exception {
-			                IDFMNetworkExtractor.extractIDFM("src/main/resources/fr/u_paris/gla/tuktuk/stations.txt");
-			                handler.handleUpdate();
-			                return null;
-			            }
+    @Override
+    public void onUpdateNetWork(UpdateHandler handler) {
+        load.addActionListener(
+                e -> {
+                    JDialog dialog = new JDialog(frame, "Chargement", true); // true = modale
+                    JLabel label = new JLabel("Chargement en cours...");
+                    dialog.add(label);
+                    dialog.setSize(200, 100);
+                    dialog.setLocationRelativeTo(frame);
 
-			            @Override
-			            protected void done() {
-			                dialog.dispose();
-			            }
-			        };
+                    // Crée une tâche de fond
+                    SwingWorker<Void, Void> worker = new SwingWorker<>() {
+                        @Override
+                        protected Void doInBackground() throws Exception {
+                            IDFMNetworkExtractor.extractIDFM("src/main/resources/fr/u_paris/gla/tuktuk/stations.txt");
+                            handler.handleUpdate();
+                            return null;
+                        }
 
-			        worker.execute();      // lance la tâche
-			        dialog.setVisible(true); // bloque la fenêtre principale pendant le chargement
-					
-				});
-	}
+                        @Override
+                        protected void done() {
+                            dialog.dispose();
+                        }
+                    };
 
-	
-    
-   
+                    worker.execute(); // lance la tâche
+                    dialog.setVisible(true); // bloque la fenêtre principale pendant le chargement
+
+                });
+    }
 
     private void slowZoom(int targetZoom, Point mousePoint, GeoPosition positionNow) {
         int currentZoom = mapViewer.getZoom();

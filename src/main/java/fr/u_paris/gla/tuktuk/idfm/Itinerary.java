@@ -21,7 +21,7 @@ public class Itinerary {
         /**
          * Constructeur de la classe Edge
          */
-        Edge(StopEntry destination, float weight, int minute, int second, TransportInfo info) {
+        public Edge(StopEntry destination, float weight, int minute, int second, TransportInfo info) {
             this.destination = destination;
             this.weight = weight;
             this.minute = minute;
@@ -39,7 +39,7 @@ public class Itinerary {
         /**
          * Constructeur de la classe TransportInfo
          */
-        TransportInfo(String l, String t, String c) {
+        public TransportInfo(String l, String t, String c) {
             line = l;
             type = t;
             color = c;
@@ -63,7 +63,7 @@ public class Itinerary {
         /**
          * Constructeur de la classe PathState
          */
-        PathState(StopEntry stop, int totalTime, int totalPenalty, TransportInfo transport,
+        public PathState(StopEntry stop, int totalTime, int totalPenalty, TransportInfo transport,
                 PathState previous, StopEntry from, int minute, int second, float weight) {
             this.stop = stop;
             this.totalTime = totalTime;
@@ -98,19 +98,6 @@ public class Itinerary {
     private int aPiedCounter = 0;
 
     /**
-     * Fonction qui donne la clé de transition pour indexer les transitions entre
-     * stations
-     * 
-     * @param from Station de départ
-     * @param to   Station d'arrivée
-     * @param line Ligne de transport
-     * @return La clé de transition sous forme de chaîne de caractères
-     */
-    private String makeTransitionKey(StopEntry from, StopEntry to, String line) {
-        return from.lname + "->" + to.lname + "@" + line;
-    }
-
-    /**
      * Ajoute une liaison entre deux stations dans la liste d'adjacence
      * 
      * @param station        Station de départ
@@ -120,7 +107,7 @@ public class Itinerary {
      * @param second         Durée en secondes
      * @param info           Infos sur le transport
      */
-    public void addingAdjencyList(StopEntry station, StopEntry adjencyStation, float weight, int minute, int second,
+    private void addingAdjencyList(StopEntry station, StopEntry adjencyStation, float weight, int minute, int second,
             TransportInfo info) {
         if (!adjencyList.containsKey(station)) {
             adjencyList.put(station, new ArrayList<>());
@@ -139,7 +126,7 @@ public class Itinerary {
      * @param maxDistanceKm Distance maximale pour ajouter une connexion piétonne
      * @param speedKmH      Vitesse de marche en km/h
      */
-    public void addPedestrianConnections(double maxDistanceKm, int speedKmH) {
+    private void addPedestrianConnections(double maxDistanceKm, int speedKmH) {
         System.out.println("Ajout de connections piétonnes entre stations à moins de " + maxDistanceKm
                 + " km avec une vitesse de " + speedKmH + " km/h");
 
@@ -160,15 +147,6 @@ public class Itinerary {
                 }
             }
         }
-    }
-
-    /**
-     * Fonction qui retourne la liste d'adjacence pour chaque station
-     * 
-     * @return La liste d'adjacence
-     */
-    public Map<StopEntry, List<Edge>> getAdjencyList() {
-        return adjencyList;
     }
 
     /**
@@ -230,7 +208,7 @@ public class Itinerary {
      * @param line          Ligne à parser
      * @param stationFilter Filtre pour les stations
      */
-    public void parseLine(String line, String stationFilter) {
+    private void parseLine(String line, String stationFilter) {
         try {
             line = line.replace("\"", "").trim();
             String[] parts = line.split(";");
@@ -277,27 +255,6 @@ public class Itinerary {
     }
 
     /**
-     * Fonction qui affiche la liste d'adjacence d'une station
-     */
-    public void printAdjacencyList() {
-        System.out.println("Liste d'adjacence: ");
-        for (Map.Entry<StopEntry, List<Edge>> list : adjencyList.entrySet()) {
-            // System.out.print("Station: " + list.getKey().lname + " [" +
-            // list.getKey().longitude + ", " + list.getKey().latitude + "]");
-            System.out.println("Station: " + list.getKey().lname);
-            for (Edge edge : list.getValue()) {
-                // System.out.println(" --> " + edge.destination.lname + " [" +
-                // edge.destination.longitude + ", "+ edge.destination.latitude +"]" + ", Poids:
-                // " + edge.weight + ", Temps: " + String.format("%d:%02d", edge.minute,
-                // edge.second));
-                System.out.println(" --> " + edge.destination.lname + ", Poids: " + edge.weight + ", Temps: "
-                        + String.format("%d:%02d", edge.minute, edge.second));
-            }
-            System.out.println("-------------------------------------------------------------");
-        }
-    }
-
-    /**
      * Calcule le ratio de similarité entre deux chemins en comparant les segments,
      * en ignorant les segments à pied.
      * 
@@ -306,7 +263,7 @@ public class Itinerary {
      * @return Un ratio entre 0.0 (aucun segment en commun) et 1.0 (identiques hors
      *         MARCHE)
      */
-    public static double computeSimilarityRatio(PathState path1, PathState path2) {
+    private static double computeSimilarityRatio(PathState path1, PathState path2) {
         Set<String> segments1 = extractSegments(path1);
         Set<String> segments2 = extractSegments(path2);
 
@@ -323,8 +280,11 @@ public class Itinerary {
     }
 
     /**
-     * Extrait les segments (from→to@line) d'un chemin sous forme de chaînes,
-     * en excluant les segments de type "MARCHE" ou "WALK".
+     * @brief Extrait les segments (from→to@line) d'un chemin sous forme de chaînes,
+     *        en excluant les segments de type "MARCHE" ou "WALK".
+     * 
+     * @param path Le chemin à analyser
+     * @return Un ensemble de segments sous forme de chaînes
      */
     private static Set<String> extractSegments(PathState path) {
         Set<String> segments = new HashSet<>();
@@ -350,7 +310,7 @@ public class Itinerary {
      * @param to   Station d'arrivée
      * @return La distance entre les deux stations
      */
-    public int approximateDistanceKeyScore(StopEntry from, StopEntry to) {
+    private int approximateDistanceKeyScore(StopEntry from, StopEntry to) {
         String key1 = SpatialCoordinateFinder.getSpatialKey(from.latitude, from.longitude);
         String key2 = SpatialCoordinateFinder.getSpatialKey(to.latitude, to.longitude);
 
@@ -588,7 +548,7 @@ public class Itinerary {
      * et à la ligne donnés.
      *
      * @param name Nom de la station (insensible à la casse)
-     * @param line   Numéro de ligne (ex : "4", "D", "T1")
+     * @param line Numéro de ligne (ex : "4", "D", "T1")
      * @return La station
      */
     public StopEntry findStopWithNameAndLine(String name, String line) {
@@ -612,88 +572,6 @@ public class Itinerary {
     }
 
     /**
-     * Trouve l'unique station connectée à `from` par la ligne donnée, différente de
-     * `exclude`.
-     * Retourne null s’il y a 0 ou plus d’un choix (≠ unique).
-     */
-    private StopEntry findSingleConnectedStop(StopEntry from, String line, String type, StopEntry exclude) {
-        List<Edge> edges = adjencyList.getOrDefault(from, List.of());
-        StopEntry result = null;
-        int count = 0;
-
-        for (Edge edge : edges) {
-            if (edge.info.line.equalsIgnoreCase(line) && edge.info.type.equalsIgnoreCase(type)) {
-                if (exclude != null && edge.destination.equals(exclude))
-                    continue;
-                result = edge.destination;
-                count++;
-            }
-        }
-
-        return count == 1 ? result : null;
-    }
-
-    /**
-     * Reconstitue le chemin complet d'une ligne (par ex. ligne 14, type metro).
-     * L'algorithme :
-     * 1. Trouve une station appartenant à la ligne.
-     * 2. Remonte vers le terminus "amont" en arrière (jusqu'à ce qu'il n'y ait plus
-     * qu'une seule connexion sur cette ligne).
-     * 3. Puis parcourt dans l'autre sens jusqu’au second terminus, en collectant
-     * les stations visitées.
-     *
-     * @param lineName Nom de la ligne (ex: "14")
-     * @param type     Type de transport (ex: "metro", "rer", "bus")
-     * @return Liste ordonnée des stations de la ligne du terminus amont au terminus
-     *         aval.
-     */
-    public List<StopEntry> getLinePath(String lineName, String type) {
-        // Étape 1 : trouver un point de départ
-        StopEntry anyStart = null;
-
-        for (Map.Entry<StopEntry, List<Edge>> entry : adjencyList.entrySet()) {
-            for (Edge edge : entry.getValue()) {
-                if (edge.info.line.equalsIgnoreCase(lineName) && edge.info.type.equalsIgnoreCase(type)) {
-                    anyStart = entry.getKey();
-                    break;
-                }
-            }
-            if (anyStart != null)
-                break;
-        }
-
-        if (anyStart == null)
-            return List.of(); // ligne inconnue
-
-        // Étape 2 : remonter vers le premier terminus
-        StopEntry current = anyStart;
-        StopEntry previous = null;
-        while (true) {
-            StopEntry predecessor = findSingleConnectedStop(current, lineName, type, previous);
-            if (predecessor == null)
-                break;
-            previous = current;
-            current = predecessor;
-        }
-        StopEntry terminus1 = current;
-
-        // Étape 3 : avancer vers l’autre terminus en enregistrant le chemin
-        List<StopEntry> linePath = new ArrayList<>();
-        Set<StopEntry> visited = new HashSet<>();
-        current = terminus1;
-        previous = null;
-
-        while (current != null && !visited.contains(current)) {
-            linePath.add(current);
-            visited.add(current);
-            current = findSingleConnectedStop(current, lineName, type, previous);
-            previous = linePath.get(linePath.size() - 1);
-        }
-
-        return linePath;
-    }
-
-    /**
      * Fonction qui renvoit le chemin entier calculer à partir de l'état final
      * 
      * @param finalState
@@ -709,23 +587,6 @@ public class Itinerary {
         }
 
         return path;
-    }
-
-    /**
-     * Fonction qui calcule le temps total de trajet à partir de la liste des
-     * PathState
-     * 
-     * @param shortestPath La liste des PathState
-     * @return Le temps total de trajet en secondes
-     */
-    public int calculateTotalTravelTime(List<PathState> shortestPath) {
-        int totalTravelTime = 0;
-
-        for (PathState p : shortestPath) {
-            totalTravelTime += p.minute * 60 + p.second;
-        }
-
-        return totalTravelTime + shortestPath.get(shortestPath.size() - 1).totalPenalty;
     }
 
     /**

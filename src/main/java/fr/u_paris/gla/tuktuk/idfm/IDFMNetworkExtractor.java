@@ -43,27 +43,31 @@ public class IDFMNetworkExtractor {
 
     private static final int GUESS_STOPS_BY_LINE = 5;
     private static final double QUARTER_KILOMETER = .25;
-    
-    private static final String []stopsinexistantname={"Calvaire","Grange de Veaux","Boissière","l'Epine RD","Les Ardoines RER","Rue de Seine","Le Parc",
-    		"Tennis","l'Epine","Saint Caprais","Lotissement","Petit Saint Vrain",
-    		"Eglise","Monttessuy","Baudelaire","Trie-Château","Lavilletertre",
-    		"Bouquin","Route d'Evry","Bois Minard"};
-    private static final double[][] coordinatesinexitantstops= {{48.965251375988444,3.200407935545476},{48.9915126146348,3.168616802401073},{48.985664825200665,3.164225755650225}
-    ,{48.535797251874804,2.340341621064356},{48.779027819774555,2.4080342169015547},{48.684819445146836,2.3830866543492726},{48.53888630762096,2.3393409409720665}
-    ,{48.98846831525526,3.165723933062196},{48.53647783176951,2.343028736114271},{48.54100673925779,2.337255035551343},
-    {48.54308733177421,2.3233286545167116},{48.53956241085522,2.3235908950017623},
-    {48.542030663436165,2.333746823287856},{48.68772360229202,2.3846011023355533},
-    {48.52479864358566,2.374269923419303},{49.2841040641117,1.822601619337316},{49.19650064460307,1.9300175926868197},{48.560280584178685,2.3189732340588067},
-    {48.559311110094654,2.3146356223328337},{48.56327245678696,2.3214687809983956}};
-    
-   
-    private static final List<StopEntry> stops=new ArrayList<>(GUESS_STOPS_BY_LINE);
-    private static final Map<String,TraceEntry>traces=new HashMap<>();
-    private static SpatialCoordinateFinder finder=new SpatialCoordinateFinder();
-   
+
+    private static final String[] stopsinexistantname = { "Calvaire", "Grange de Veaux", "Boissière", "l'Epine RD",
+            "Les Ardoines RER", "Rue de Seine", "Le Parc",
+            "Tennis", "l'Epine", "Saint Caprais", "Lotissement", "Petit Saint Vrain",
+            "Eglise", "Monttessuy", "Baudelaire", "Trie-Château", "Lavilletertre",
+            "Bouquin", "Route d'Evry", "Bois Minard" };
+    private static final double[][] coordinatesinexitantstops = { { 48.965251375988444, 3.200407935545476 },
+            { 48.9915126146348, 3.168616802401073 }, { 48.985664825200665, 3.164225755650225 },
+            { 48.535797251874804, 2.340341621064356 }, { 48.779027819774555, 2.4080342169015547 },
+            { 48.684819445146836, 2.3830866543492726 }, { 48.53888630762096, 2.3393409409720665 },
+            { 48.98846831525526, 3.165723933062196 }, { 48.53647783176951, 2.343028736114271 },
+            { 48.54100673925779, 2.337255035551343 },
+            { 48.54308733177421, 2.3233286545167116 }, { 48.53956241085522, 2.3235908950017623 },
+            { 48.542030663436165, 2.333746823287856 }, { 48.68772360229202, 2.3846011023355533 },
+            { 48.52479864358566, 2.374269923419303 }, { 49.2841040641117, 1.822601619337316 },
+            { 49.19650064460307, 1.9300175926868197 }, { 48.560280584178685, 2.3189732340588067 },
+            { 48.559311110094654, 2.3146356223328337 }, { 48.56327245678696, 2.3214687809983956 } };
+
+    private static final List<StopEntry> stops = new ArrayList<>(GUESS_STOPS_BY_LINE);
+    private static final Map<String, TraceEntry> traces = new HashMap<>();
+    private static SpatialCoordinateFinder finder = new SpatialCoordinateFinder();
 
     /**
      * Extract trace and stops in IDF from iledefrance-mobilites
+     * 
      * @param destination The CSV's path
      */
     public static void extractIDFM(String destination) {
@@ -79,14 +83,13 @@ public class IDFMNetworkExtractor {
             LOGGER.log(Level.SEVERE, "Erreur lecture des arrêts", e);
         }
 
-        cleanTraces(traces,stops);
+        cleanTraces(traces, stops);
 
         for (TraceEntry l : traces.values()) {
-        	l.cleanPaths();
+            l.cleanPaths();
             l.fillHoraire();
         }
-        
-        
+
         CSVStreamProvider provider = new CSVStreamProvider(traces.values().iterator());
         try {
             CSVTools.writeCSVToFile(destination,
@@ -95,145 +98,153 @@ public class IDFMNetworkExtractor {
             LOGGER.log(Level.SEVERE, e, () -> MessageFormat.format("Could not write in file {0}", destination));
         }
     }
-    
-    
-    
-    
-    
+
     /**
      * Nettoie les traces en tentant de résoudre les arrêts inconnus.
- 
      *
+     * 
      * @param traces     la map des trajets indexés par identifiant
      * @param knownstops la liste des arrêts connus enrichie au cours du traitement
      */
 
-    private static void cleanTraces(Map<String, TraceEntry> traces , List<StopEntry> knownstops) {
+    private static void cleanTraces(Map<String, TraceEntry> traces, List<StopEntry> knownstops) {
         Set<String> toRemove = new HashSet<>();
-        Map<String, TraceEntry> toReclean=new  HashMap<>();
-        
+        Map<String, TraceEntry> toReclean = new HashMap<>();
+
         add_notexistentStop(knownstops);
-        
-    	for (Entry<String, TraceEntry> traceEntry : traces.entrySet()) {
-			if (!cleanLine(traceEntry.getValue().getPaths())) {
-                toReclean.put(traceEntry.getKey(),traceEntry.getValue());
+
+        for (Entry<String, TraceEntry> traceEntry : traces.entrySet()) {
+            if (!cleanLine(traceEntry.getValue().getPaths())) {
+                toReclean.put(traceEntry.getKey(), traceEntry.getValue());
             }
-			
+
         }
-    	
-    	for (Entry<String, TraceEntry> traceEntry : toReclean.entrySet()) {
-			if (!cleanLine(traceEntry.getValue().getPaths())) {
-				LOGGER.severe(() -> MessageFormat.format("Missing stop for line {0}. Line will be removed",traceEntry.getValue().lname));
-		    	toRemove.add(traceEntry.getKey());
+
+        for (Entry<String, TraceEntry> traceEntry : toReclean.entrySet()) {
+            if (!cleanLine(traceEntry.getValue().getPaths())) {
+                LOGGER.severe(() -> MessageFormat.format("Missing stop for line {0}. Line will be removed",
+                        traceEntry.getValue().lname));
+                toRemove.add(traceEntry.getKey());
             }
-			
+
         }
-    	
-    	toRemove.forEach(traces::remove);
+
+        toRemove.forEach(traces::remove);
 
     }
-    
+
     /**
      * Ajoute des arrêts inexistants prédéfinis à une liste d'arrêts.
      *
      * @param stops la liste d'arrêts à compléter avec les arrêts inexistants
      */
-    
+
     public static void add_notexistentStop(List<StopEntry> stops) {
-    	if(stops==null) return; 
-    	for(int i=0;i<stopsinexistantname.length;i++) {
-    		double longitude=coordinatesinexitantstops[i][1];
-    		double latitude=coordinatesinexitantstops[i][0];
-    		StopEntry stop=new StopEntry(stopsinexistantname[i],latitude,longitude);
-    		stops.add(stop);
-    		String key=finder.getSpatialKey(latitude, longitude);
-    		finder.computeIfAbsent(key, k->new ArrayList<>()).add(stop);
-    	}
+        if (stops == null)
+            return;
+        for (int i = 0; i < stopsinexistantname.length; i++) {
+            double longitude = coordinatesinexitantstops[i][1];
+            double latitude = coordinatesinexitantstops[i][0];
+            StopEntry stop = new StopEntry(stopsinexistantname[i], latitude, longitude);
+            stops.add(stop);
+            String key = SpatialCoordinateFinder.getSpatialKey(latitude, longitude);
+            finder.computeIfAbsent(key, k -> new ArrayList<>()).add(stop);
+        }
 
     }
-    
+
     /**
-     * Tente de résoudre tous les arrêts inconnus présents dans une liste de chemins.
+     * Tente de résoudre tous les arrêts inconnus présents dans une liste de
+     * chemins.
      *
      * @param list la liste des chemins à nettoyer
-     * @return un {@link Optional} contenant les arrêts non résolus s'il y en a, sinon {@link Optional#empty()}
+     * @return un {@link Optional} contenant les arrêts non résolus s'il y en a,
+     *         sinon {@link Optional#empty()}
      */
 
     private static boolean cleanLine(List<Path> list) {
-    	boolean clean=true;
+        boolean clean = true;
         for (Path path : list) {
-            for (int i=0;i<path.getSize();i++) {
+            for (int i = 0; i < path.getSize(); i++) {
                 if (path.getStop(i) instanceof UnidentifiedStopEntry unidentified) {
                     StopEntry resolved = unidentified.resolve();
                     if (resolved == null) {
-                    	unidentified.addAllCandidates(finder.getNearbyStops(unidentified.latitude, unidentified.longitude, QUARTER_KILOMETER));
-                    	clean=false;
-                    }else {
-                    	path.setStop(i, resolved);
+                        unidentified.addAllCandidates(finder.getNearbyStops(unidentified.latitude,
+                                unidentified.longitude, QUARTER_KILOMETER));
+                        clean = false;
+                    } else {
+                        path.setStop(i, resolved);
                     }
-                    
+
                 }
             }
         }
         return clean;
     }
-    
+
     /**
-    * Crée un nouvel arrêt à partir des données d'une ligne de texte, tente de l'associer
-    * aux trajets existants, puis l'ajoute à la liste des arrêts connus.
-    * 
-    * @param line   tableau de chaînes représentant une ligne de données d'arrêt
-    * @param traces map des trajets existants indexés par leur identifiant
-    * @param stops  liste des arrêts connus à laquelle l'entrée sera ajoutée
-    */
+     * Crée un nouvel arrêt à partir des données d'une ligne de texte, tente de
+     * l'associer
+     * aux trajets existants, puis l'ajoute à la liste des arrêts connus.
+     * 
+     * @param line   tableau de chaînes représentant une ligne de données d'arrêt
+     * @param traces map des trajets existants indexés par leur identifiant
+     * @param stops  liste des arrêts connus à laquelle l'entrée sera ajoutée
+     */
     private static void addStop(String[] line, Map<String, TraceEntry> traces, List<StopEntry> stops) {
-    	double latitude=Double.parseDouble(line[IDFM_STOPS_LAT_INDEX]),longitude=Double.parseDouble(line[IDFM_STOPS_LON_INDEX]);
-    	String name=line[IDFM_STOPS_NAME_INDEX];
-        StopEntry entry = new StopEntry(name,latitude,longitude);
-        String key=SpatialCoordinateFinder.getSpatialKey(latitude,longitude);
-        finder.computeIfAbsent(key, k->new ArrayList<>()).add(entry);
+        double latitude = Double.parseDouble(line[IDFM_STOPS_LAT_INDEX]),
+                longitude = Double.parseDouble(line[IDFM_STOPS_LON_INDEX]);
+        String name = line[IDFM_STOPS_NAME_INDEX];
+        StopEntry entry = new StopEntry(name, latitude, longitude);
+        String key = SpatialCoordinateFinder.getSpatialKey(latitude, longitude);
+        finder.computeIfAbsent(key, k -> new ArrayList<>()).add(entry);
         String rid = line[IDFM_STOPS_RID_INDEX];
         traces.computeIfPresent(rid, (k, trace) -> addCandidate(trace, entry));
         stops.add(entry);
     }
-    
+
     /**
-     * Parcourt tous les arrêts inconnus d'un trajet et tente d'ajouter un arrêt connu comme candidat.
+     * Parcourt tous les arrêts inconnus d'un trajet et tente d'ajouter un arrêt
+     * connu comme candidat.
+     * 
      * @param trace le trajet contenant des arrêts potentiellement non identifiés
      * @param entry l'arrêt connu à tester comme candidat
      * @return le {@code trace} modifié après tentative d'ajout des candidats
      */
 
     private static TraceEntry addCandidate(TraceEntry trace, StopEntry entry) {
-    	trace.getPaths().forEach(path ->
-        		path.iterator().forEachRemaining(unknown ->addCandidate(unknown, entry)));
-       
+        trace.getPaths().forEach(path -> path.iterator().forEachRemaining(unknown -> addCandidate(unknown, entry)));
+
         return trace;
     }
+
     /**
-     * Ajoute un arrêt connu comme candidat à un arrêt inconnu s'ils sont géographiquement proches.
+     * Ajoute un arrêt connu comme candidat à un arrêt inconnu s'ils sont
+     * géographiquement proches.
      *
      * @param unknown l'arrêt potentiellement non identifié à enrichir de candidats
-     * @param entry l'arrêt connu à tester comme candidat
+     * @param entry   l'arrêt connu à tester comme candidat
      */
     private static void addCandidate(StopEntry unknown, StopEntry entry) {
-       
-    	if (unknown instanceof UnidentifiedStopEntry unidentified) {
-    		if ( GPS.distance(entry.latitude, entry.longitude, unidentified.latitude,
-    				unidentified.longitude)< QUARTER_KILOMETER) {
-    			unidentified.addCandidate(entry);    
+
+        if (unknown instanceof UnidentifiedStopEntry unidentified) {
+            if (GPS.distance(entry.latitude, entry.longitude, unidentified.latitude,
+                    unidentified.longitude) < QUARTER_KILOMETER) {
+                unidentified.addCandidate(entry);
             }
         }
-            
-   }
+
+    }
 
     /**
      * Adds lines to traces
-     * @param line The lines
+     * 
+     * @param line   The lines
      * @param traces The traces
      */
     private static void addLine(String[] line, Map<String, TraceEntry> traces) {
-        TraceEntry entry = new TraceEntry(line[IDFM_TRACE_SNAME_INDEX], line[IDFM_TRACE_TYPE], line[IDFM_TRACE_COLOR_INDEX]);
+        TraceEntry entry = new TraceEntry(line[IDFM_TRACE_SNAME_INDEX], line[IDFM_TRACE_TYPE],
+                line[IDFM_TRACE_COLOR_INDEX]);
         List<List<StopEntry>> paths = buildPaths(line[IDFM_TRACE_SHAPE_INDEX]);
         paths.forEach(entry::addPath);
         if (!paths.isEmpty())
@@ -242,6 +253,7 @@ public class IDFMNetworkExtractor {
 
     /**
      * Builds a path from a JSON
+     * 
      * @param pathsJSON The JSON in the String format
      * @return
      */
@@ -250,7 +262,7 @@ public class IDFMNetworkExtractor {
         try {
             JSONObject json = new JSONObject(pathsJSON);
             JSONArray paths = json.getJSONArray("coordinates");
-            
+
             for (int i = 0; i < paths.length(); i++) {
                 JSONArray path = paths.getJSONArray(i);
                 List<StopEntry> stopsPath = new ArrayList<>();
