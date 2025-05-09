@@ -82,7 +82,7 @@ final class CompletableTextField extends JTextField {
 
             String lineCompletion = completion.label;
             if (completion.type == Suggestion.Type.STATION && completion.nameLine != null && completion.transportType != null) {
-                lineCompletion += String.format(" — %s %s", completion.transportType.toUpperCase(), completion.nameLine);
+                lineCompletion += String.format(" | %s %s", completion.transportType.toUpperCase(), completion.nameLine);
             }
             var label = new JLabel(lineCompletion);
             panel.add(label, java.awt.BorderLayout.CENTER);
@@ -99,7 +99,11 @@ final class CompletableTextField extends JTextField {
             panel.addMouseListener(new MouseAdapter() {
                 @Override
                 public void mouseClicked(MouseEvent e) {
-                    textfield.setText(completion.label);
+                    if (completion.nameLine != null) {
+                        textfield.setText(completion.label + " | " + completion.nameLine);
+                    } else {
+                        textfield.setText(completion.label);
+                    }
                     popup.setVisible(false);
                 }
     

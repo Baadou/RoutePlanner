@@ -584,31 +584,31 @@ public class Itinerary {
     }
 
     /**
-     * Fonction qui renvoie la liste des stations dont le nom commence par
-     * le préfixe donné et qui sont desservies par la ligne spécifiée.
+     * Fonction qui renvoie la stations correspondant au nom
+     * et à la ligne donnés.
      *
-     * @param prefix Préfixe du nom de station (insensible à la casse)
+     * @param name Nom de la station (insensible à la casse)
      * @param line   Numéro de ligne (ex : "4", "D", "T1")
-     * @return Liste des stations correspondantes
+     * @return La station
      */
-    public List<StopEntry> findStopsStartingWithOnLine(String prefix, String line) {
-        List<StopEntry> results = new ArrayList<>();
-        String lowerPrefix = prefix.toLowerCase();
+    public StopEntry findStopWithNameAndLine(String name, String line) {
+        System.out.println("Recherche de la station " + name + " sur la ligne " + line);
+        String lowerName = name.toLowerCase();
         String normalizedLine = line.trim().toLowerCase();
 
         for (StopEntry stop : stations.values()) {
-            if (stop.lname.toLowerCase().startsWith(lowerPrefix)) {
+            if (stop.lname.toLowerCase().startsWith(lowerName)) {
                 Map<String, String> lines = getLineAtStop(stop);
                 for (String l : lines.keySet()) {
                     if (l.toLowerCase().equals(normalizedLine)) {
-                        results.add(stop);
-                        break;
+                        System.out.println("Station trouvée: " + stop.lname + " sur la ligne " + l);
+                        return stop;
                     }
                 }
             }
         }
 
-        return results;
+        return null;
     }
 
     /**

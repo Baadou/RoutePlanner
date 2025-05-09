@@ -77,19 +77,63 @@ public final class Model {
         this.endCompletions = endCompletions;
     }
 
+    
     /**
      * Met à jour l'itinéraire entre deux points (nom de station ou adresse).
-     * Utilise les coordonnées GPS si nécessaire.
+     * Gère les cas où l'entrée est une station (avec tirets) ou une adresse (sans tirets).
      * 
      * @param start nom ou adresse de départ
      * @param end   nom ou adresse d’arrivée
      */
     public void updatePath(String start, String end) {
         setLoading(true);
-        StopEntry startEntry = resolveInputToStop(start);
-        StopEntry endEntry = resolveInputToStop(end);
+
+        System.out.println("Début de la recherche d'itinéraire entre " + start + " et " + end);
+        
+        // Vérification si l'entrée est une station ou une adresse
+        boolean isStartStation = start.contains("|");
+        boolean isEndStation = end.contains("|");
+
+        StopEntry startEntry;
+        StopEntry endEntry;
+
+        if (isStartStation) {
+            String[] startParts = start.split(" \\| ");
+            if (startParts.length < 2) {
+                System.err.println("Format invalide pour la station de départ : " + start);
+                setPath(List.of());
+                setLoading(false);
+                return;
+            }
+            String startStationName = startParts[0].trim();
+            String startLine = startParts[1].trim();
+            startEntry = itinerary.findStopWithNameAndLine(startStationName, startLine);
+            System.out.println("Station de départ : " + startEntry);
+        } else {
+            startEntry = resolveInputToStop(start);
+            System.out.println("Adresse de départ : " + startEntry);
+        }
+
+        if (isEndStation) {
+            String[] endParts = end.split("\\|");
+            if (endParts.length < 2) {
+                System.err.println("Format invalide pour la station d'arrivée : " + end);
+                setPath(List.of());
+                setLoading(false);
+                return;
+            }
+            String endStationName = endParts[0].trim();
+            String endLine = endParts[1].trim();
+            endEntry = itinerary.findStopWithNameAndLine(endStationName, endLine);
+            System.out.println("Station d'arrivée : " + endEntry);
+        } else {
+            // Cas adresse
+            endEntry = resolveInputToStop(end);
+            System.out.println("Adresse d'arrivée : " + endEntry);
+        }
 
         if (startEntry == null || endEntry == null) {
+            System.err.println("Impossible de trouver les stations ou adresses correspondantes.");
             setPath(List.of());
             setLoading(false);
             return;
@@ -119,7 +163,6 @@ public final class Model {
             itinerary.removeTemporaryStop(endEntry);
         }
     }
-
     /**
      * Résout un nom d’arrêt ou une adresse en une StopEntry valide.
      * Si une adresse est fournie, une station temporaire est créée et reliée aux
