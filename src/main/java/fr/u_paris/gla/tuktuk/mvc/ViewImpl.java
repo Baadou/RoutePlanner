@@ -169,13 +169,33 @@ public final class ViewImpl implements View {
         mapViewer.setTileFactory(tileFactory);
 
         // Position de départ (zoom)
-        mapViewer.setZoom(4);
+        mapViewer.setZoom(7);
         mapViewer.setAddressLocation(start);
 
    
 
         MouseInputListener mouse = new PanMouseInputListener(mapViewer);
         mapViewer.addMouseListener(mouse);
+        mapViewer.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                if (e.getClickCount() == 2) {
+                    int currentZoom = mapViewer.getZoom();
+                    Point mousePoint = e.getPoint();
+                    GeoPosition positionNow = mapViewer.convertPointToGeoPosition(mousePoint);
+                    int targetZoom;
+        
+                    if (SwingUtilities.isLeftMouseButton(e)) {
+                        targetZoom = Math.max(0, currentZoom - 1);
+                    } else if (SwingUtilities.isRightMouseButton(e)) {
+                        targetZoom = Math.min(18, currentZoom + 1);
+                    } else {
+                        return;
+                    }
+                    slowZoom(targetZoom, mousePoint, positionNow);
+                }
+            }
+        });
         mapViewer.addMouseMotionListener(mouse);
         mapViewer.addMouseWheelListener(e -> {
             if (isZooming) {
@@ -213,13 +233,19 @@ public final class ViewImpl implements View {
         });
 
         recenterButton.addActionListener(e -> {
-            mapViewer.setZoom(4);
+            mapViewer.setZoom(7);
             if (pathFinded) {
                 if (target.size() >= 2) {
                     mapViewer.zoomToBestFit(target, 0.7);
-                } else {
+                } else if (target.size() == 1){
                     mapViewer.setAddressLocation(target.iterator().next());
+                } else {
+                    mapViewer.setAddressLocation(start);
+                    mapViewer.setCenterPosition(start); 
                 }
+            } else {
+                mapViewer.setAddressLocation(start);
+                mapViewer.setCenterPosition(start);
             }
         });
 
