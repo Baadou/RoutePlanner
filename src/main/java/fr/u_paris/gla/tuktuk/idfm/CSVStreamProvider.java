@@ -40,7 +40,6 @@ public final class CSVStreamProvider {
 
     private StopEntry start = null;
     private StopEntry end = null;
-    private LocalTime departedtime = null;
 
     private boolean hasNext = false;
     private boolean onNext = false;

@@ -2,12 +2,14 @@
 package fr.u_paris.gla.tuktuk.idfm;
 
 import java.text.MessageFormat;
+import java.util.AbstractMap;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Map.Entry;
 import java.util.Objects;
-import java.time.LocalDateTime;
-import java.time.LocalTime;
 
-import fr.u_paris.gla.tuktuk.io.NetworkFormat;
-import fr.u_paris.gla.tuktuk.utils.GPS;
 
 /**
  * A transport stop data.
@@ -18,9 +20,7 @@ public class StopEntry implements Comparable<StopEntry> {
     public final String lname;
     public final double longitude;
     public final double latitude;
-
-
-
+    private Map<TraceEntry, List<Entry<StopEntry, Path>>> nextstops = new HashMap<>();
 
     /**
      * Create the stop
@@ -87,7 +87,30 @@ public class StopEntry implements Comparable<StopEntry> {
                         .doubleToLongBits(other.longitude);
     }
 
-    
-    
-  
+    public void setNextStop(StopEntry s, Path p, TraceEntry t) {
+        this.nextstops.computeIfAbsent(t, key -> new ArrayList<>()).add(new AbstractMap.SimpleEntry<>(s, p));
+    }
+
+    public Entry<StopEntry,Path> getPathEntry(int indiceBuffurcation, TraceEntry t) {
+        List<Entry<StopEntry, Path>> entries = nextstops.get(t);
+        if (entries == null)
+            return null;
+
+        int index = indiceBuffurcation - 1; // si on veut un indice "humain" (1-based)
+        System.out.println("taille entry "+entries.size());
+        System.out.println("indicebuff "+indiceBuffurcation);
+        if(indiceBuffurcation>entries.size()){
+            if(entries.size()==1){
+                StopEntry nextStop=entries.get(0).getKey();
+                System.out.println("dans nextstop "+nextStop);
+
+                return nextStop.getPathEntry(indiceBuffurcation, t);
+            }else{
+                return null;
+            }
+        }
+        return entries.get(index);
+
+    }
+
 }

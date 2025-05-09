@@ -64,6 +64,19 @@ class UnidentifiedStopEntryTest {
         assertEquals(candidateB.lname, resolved.lname, "Resolved stop should be the closest one");
     }
 
+    @Test
+    void testSameCoodinates(){
+        UnidentifiedStopEntry unidentified = UnidentifiedStopEntry.createuidentified(47.8564, 2.3522);
+        UnidentifiedStopEntry unidentified2 = UnidentifiedStopEntry.createuidentified(47.8564, 2.3522);
+        UnidentifiedStopEntry unidentified3 = UnidentifiedStopEntry.createuidentified(47, 2.3522);
+
+
+        assertTrue(unidentified.equals(unidentified2));
+        assertFalse(unidentified.equals(unidentified3));
+
+
+    }
+
     
 
    

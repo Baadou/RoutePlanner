@@ -32,10 +32,9 @@ public final class ScheduleFormat {
     public static List<Integer> getTripSequence(String representation) {
         List<String> tmp = List.of(representation.split(","));
         return tmp.stream()
-                .map(e -> Integer.valueOf(e))
+                .map( e-> Integer.valueOf(e.trim()))
                 .toList();
 
-        // throw new RuntimeException("Not implemented yet");
     }
 
     public static DateTimeFormatter getTimeFormatter() {

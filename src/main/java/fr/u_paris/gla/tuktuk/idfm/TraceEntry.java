@@ -6,7 +6,10 @@ package fr.u_paris.gla.tuktuk.idfm;
 import java.time.Duration;
 import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map.Entry;
 
 /**
  * Representation of a transport line
@@ -17,6 +20,8 @@ public final class TraceEntry {
 
     public final String lname;
     private List<Path> paths = new ArrayList<>();
+    private HashSet<StopEntry> terminus = new HashSet<>();
+
     public final TraceType type;
     public final String color;
     private LocalTime lastAssignedTime;
@@ -33,7 +38,11 @@ public final class TraceEntry {
         this.color = color;
         this.lastAssignedTime = this.type.firstpassing;
 
+        
+
     }
+
+    
 
     /**
      * Enum représentant les différents types de trajets disponibles.
@@ -100,20 +109,20 @@ public final class TraceEntry {
      * @return TraceType
      */
     private TraceType convertoTraceType(String type, String lname) {
-        switch (type) {
-            case "Bus":
+        switch (type.toLowerCase()) {
+            case "bus":
                 if (lname.length() >= 2 &&
                         lname.toUpperCase().charAt(0) == 'N' &&
-                        Character.isDigit(lname.toUpperCase().charAt(1))) {
+                        Character.isDigit(lname.charAt(1))) {
                     return TraceType.NOCTILIEN;
                 }
                 return TraceType.BUS;
 
-            case "Tram":
+            case "tram":
                 return TraceType.TRAM;
-            case "Rail":
+            case "rail":
                 return TraceType.RAIL;
-            case "Funicular":
+            case "funicular":
                 return TraceType.FUNICULAR;
             default:
                 return TraceType.METRO;
@@ -152,11 +161,34 @@ public final class TraceEntry {
      */
 
     public void addPath(List<StopEntry> path) {
-        paths.add(new Path(new ArrayList<>(path)));
+        Path path_=new Path(new ArrayList<>(path));
+        paths.add(path_);
+        ajouteTerminus(path.get(0));
     }
 
     /**
-     * attribuer un horaire de depart à chaque station
+     * aouter le path dans le hashMap qui identifie les ligne par leur terminus
+     * @param terminus
+     * @param path
+     */
+    public void ajouteTerminus(StopEntry terminus) {
+        this.terminus.add(terminus);
+    }
+
+    public void addPath(Path path) {
+        paths.add(path);
+        ajouteTerminus(path.getStop(0));
+    }
+
+
+    public void setAllBifucation(){
+        for(Path p : paths){
+            p.setBiffucation(this);
+        }
+    }
+
+    /**
+     * attribuer une heure de depart à chaque station
      * void
      * void
      */
@@ -210,6 +242,33 @@ public final class TraceEntry {
     public TraceType getType() {
         return this.type;
     }
+
+
+    public Path getPathWithBifurcationIndices(List<Integer>l,StopEntry terminus){
+        Entry <StopEntry,Path> resul=null;
+        for(Integer indice :l){
+            if(resul==null){
+                resul=terminus.getPathEntry(indice, this);
+                System.out.println(resul.getKey());
+                
+            }else{
+                resul=resul.getKey().getPathEntry(indice, this);
+                System.out.println(resul.getKey());
+            }
+            if(resul==null){
+                return null;
+            }
+        }
+        
+        return resul.getValue();
+        
+
+    }
+    
+    
+
+
+
 
     public static void main(String[] arg) {
         Duration d = Duration.ofMinutes(5); // Durée de 5 minutes

@@ -1,5 +1,6 @@
 package fr.u_paris.gla.tuktuk.idfm;
 
+import java.sql.Time;
 import java.time.Duration;
 import java.time.LocalTime;
 import java.util.ArrayList;
@@ -21,7 +22,8 @@ public class Path implements Iterable<StopEntry> {
 	private List<StopEntry> stops=new ArrayList<> ();
     private  Duration totalTravelTime=null;
     private List<Duration> travelDurations=null;
-    private List<LocalTime> timeTable=null;
+    private List<List<LocalTime>>timeTable=null;
+	
 
 	
 	public Path(List<StopEntry> l) {
@@ -149,15 +151,18 @@ public class Path implements Iterable<StopEntry> {
 	public void setTime(LocalTime firstPassing) {
 		if(timeTable==null){
 			timeTable=new ArrayList<>();
-			for(int i=0;i<stops.size();i++){
-				timeTable.add(LocalTime.of(0, 0, 0));
-			}
+			
 		}
-		this.timeTable.set(0, firstPassing);
+		ArrayList<LocalTime> times=new ArrayList<>();
+		for(int i=0;i<stops.size();i++){
+			times.add(LocalTime.of(0, 0, 0));
+		}
+		times.set(0, firstPassing);
 		for(int i=1;i<stops.size();i++) {
 			Duration travelDuration=this.travelDurations.get(i-1);
-			this.timeTable.set(i, this.timeTable.get(i-1).plusSeconds(travelDuration.getSeconds()));
+			times.set(i,times.get(i-1).plusSeconds(travelDuration.getSeconds()));
 		}
+		timeTable.add(times);
 	}
 
 	/**
@@ -197,7 +202,16 @@ public class Path implements Iterable<StopEntry> {
 	 */
 	
 	public List<LocalTime> getTimeTable(){
-		return new ArrayList<>(this.timeTable);
+		return new ArrayList<>(this.timeTable.get(0));
+	}
+
+
+	
+
+	public void setBiffucation( TraceEntry t ){
+		for(int i=1;i<stops.size();i++){
+			stops.get(i-1).setNextStop(stops.get(i), this,t);
+		}
 	}
 
 
