@@ -25,7 +25,7 @@ public class Path implements Iterable<StopEntry> {
 
 	
 	public Path(List<StopEntry> l) {
-		this.stops=Objects.requireNonNull(l, "La liste de stops ne peut pas être nulle");
+		this.stops=Objects.requireNonNull(new ArrayList<>(l), "La liste de stops ne peut pas être nulle");
 	}
 	/**
 	 * getter d'une station à la position index
@@ -167,7 +167,6 @@ public class Path implements Iterable<StopEntry> {
 	 */
 	
 	public Duration getTotalTraveledTime(TraceType type) {
-
 		
 		if(totalTravelTime==null) {
 			if(travelDurations==null) {
@@ -199,6 +198,11 @@ public class Path implements Iterable<StopEntry> {
 	
 	public List<LocalTime> getTimeTable(){
 		return new ArrayList<>(this.timeTable);
+	}
+
+
+	public List<StopEntry> getPath(){
+		return new ArrayList<>(this.stops);
 	}
 	
 }

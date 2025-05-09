@@ -1,4 +1,4 @@
-package fr.u_paris.gla.tuktuk;
+package fr.u_paris.gla.tuktuk.utils;
 
 import java.util.stream.Stream;
 
@@ -7,7 +7,6 @@ import org.junit.jupiter.params.*;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-import fr.u_paris.gla.tuktuk.utils.GPS;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.params.provider.Arguments.arguments;

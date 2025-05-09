@@ -123,6 +123,7 @@ public final class TraceEntry {
 
     /**
      * fonction qui permet de supprimer sur tous les chemin les doublons consecutif
+     * 
      * @param void
      * @return void
      */
@@ -133,7 +134,8 @@ public final class TraceEntry {
     }
 
     /**
-     * getter pour tous les chemin 
+     * getter tous les chemin
+     * 
      * @return
      */
 
@@ -143,25 +145,27 @@ public final class TraceEntry {
     }
 
     /**
-     * acheter un chemin 
+     * ajouter un chemin
+     * 
      * @param path
-     * void
+     *             void
      */
 
     public void addPath(List<StopEntry> path) {
-        paths.add(new Path(path));
+        paths.add(new Path(new ArrayList<>(path)));
     }
 
     /**
-     * attribuer un horaire de depart à  chaque station 
-     *  void
+     * attribuer un horaire de depart à chaque station
+     * void
      * void
      */
 
     public void fillHoraire() {
 
         for (Path path : paths) {
-            if (isNotValidTimeRange(lastAssignedTime.plusSeconds(path.getTotalTraveledTime(type).getSeconds()), type.firstpassing, type.lastPassing)) {
+            if (isNotValidTimeRange(lastAssignedTime.plusSeconds(path.getTotalTraveledTime(type).getSeconds()),
+                    type.firstpassing, type.lastPassing)) {
                 this.lastAssignedTime = type.firstpassing;
             }
             path.setTime(lastAssignedTime);
@@ -171,14 +175,25 @@ public final class TraceEntry {
     }
 
     /**
-     * verifie si le temps current est dans l'intervalle de first et last
-     * @param current
-     * @param firstPassing
-     * @param lastPassing
-     * @return
+     * Vérifie si une heure donnée {@code current} se trouve en dehors de
+     * l'intervalle horaire défini par {@code firstPassing} et {@code lastPassing}.
+     * <p>
+     * Cette méthode gère deux cas :
+     * <ul>
+     * <li>Si {@code firstPassing} est avant {@code lastPassing} : l'intervalle est
+     * considéré comme dans la même journée (ex: 06:00 - 22:00).</li>
+     * <li>Si {@code firstPassing} est après {@code lastPassing} : l'intervalle
+     * traverse minuit (ex: 22:00 - 05:00).</li>
+     * </ul>
+     *
+     * @param current      L'heure actuelle à tester.
+     * @param firstPassing L'heure de début de l'intervalle.
+     * @param lastPassing  L'heure de fin de l'intervalle.
+     * @return {@code true} si {@code current} est en dehors de l'intervalle,
+     *         {@code false} sinon.
      */
 
-    private boolean isNotValidTimeRange(LocalTime current, LocalTime firstPassing, LocalTime lastPassing) {
+    public static  boolean isNotValidTimeRange(LocalTime current, LocalTime firstPassing, LocalTime lastPassing) {
         if (firstPassing.isBefore(lastPassing)) {
             return current.isBefore(firstPassing) || current.isAfter(lastPassing);
         } else {
@@ -188,6 +203,7 @@ public final class TraceEntry {
 
     /**
      * get le type de la ligne
+     * 
      * @return
      */
 
@@ -195,14 +211,11 @@ public final class TraceEntry {
         return this.type;
     }
 
+    public static void main(String[] arg) {
+        Duration d = Duration.ofMinutes(5); // Durée de 5 minutes
+        long seconds = d.getSeconds(); // Retourne 300
+        System.out.println("Durée en secondes : " + seconds);
 
-
-public static void main(String []arg){
-    Duration d = Duration.ofMinutes(5);  // Durée de 5 minutes
-    long seconds = d.getSeconds();       // Retourne 300
-    System.out.println("Durée en secondes : " + seconds);
-
-}
+    }
 
 }
-

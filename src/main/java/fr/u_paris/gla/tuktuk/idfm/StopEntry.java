@@ -1,6 +1,4 @@
-/**
- * 
- */
+
 package fr.u_paris.gla.tuktuk.idfm;
 
 import java.text.MessageFormat;
