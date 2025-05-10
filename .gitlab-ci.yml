@@ -21,13 +21,13 @@ build:
   stage: build
   script:
     # mvn $MAVEN_CLI_OPTS clean compile
-    - echo "→ Compilation SKIPPÉE: pas d'internet pour télécharger les dépendances"
+    - echo "Build skip car pas d'internet pour télécharger les dépendances"
 
 test:
   stage: test
   script:
     # mvn $MAVEN_CLI_OPTS verify
-    - echo "→ Tests SKIPPÉS: pas d'internet pour télécharger plugins et dépendances"
+    - echo "Tests skip car pas d'internet pour télécharger plugins et dépendances"
   artifacts:
     when: always
     paths:
