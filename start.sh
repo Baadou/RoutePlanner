@@ -17,15 +17,16 @@ git pull
 
 # Compilation
 echo "Compilation du projet avec Maven..."
-mvn package -DskipTests
-if [ $? -ne 0 ]; then
-    echo "Échec de la compilation Maven."
-    exit 1
-fi
+
 
 # Analyse des arguments
 case "$1" in
     --term)
+        mvn package -DskipTests
+        if [ $? -ne 0 ]; then
+            echo "Échec de la compilation Maven."
+            exit 1
+        fi
         echo "Lancement en mode terminal..."
         java -jar "$applicationfile" --term
         ;;
@@ -34,6 +35,11 @@ case "$1" in
         mvn verify
         ;;
     ""|--gui)
+        mvn package -DskipTests
+        if [ $? -ne 0 ]; then
+            echo "Échec de la compilation Maven."
+            exit 1
+        fi
         echo "Lancement en mode graphique..."
         java -jar "$applicationfile" --gui
         ;;
