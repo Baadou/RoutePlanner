@@ -8,6 +8,10 @@ Ceci est le projet de Génie Logiciel Avancé (GLA).
 
 Il s'agit d'un projet Java. Ce dépôt définit un système de build et une application simple. Il est nécéssaire de consulter le fichier [CONTRIBUTING.md](CONTRIBUTING.md) pour utiliser ce dépôt.
 
+## Présentation
+
+Une vidéo explicative de l'application est disponible à l'adresse suivante : [https://youtu.be/IO-fnVfWXN4](https://youtu.be/IO-fnVfWXN4)
+
 ## Lancement du programme
 
 Ce projet utilise [maven](https://maven.apache.org/) de Apache pour la gestion de construction.
