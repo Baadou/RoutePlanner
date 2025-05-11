@@ -92,7 +92,7 @@ public class Itinerary {
     // Attributs de la classe Itinerary
     private Map<StopEntry, List<Edge>> adjencyList = new HashMap<>();
     private Map<String, StopEntry> stations = new HashMap<>();
-    private SpatialCoordinateFinder finder = new SpatialCoordinateFinder();
+    private static SpatialCoordinateFinder finder = new SpatialCoordinateFinder();
 
     // Compteurs pour le nombre de merges et de connections piétonnes
     private int aPiedCounter = 0;
@@ -196,10 +196,10 @@ public class Itinerary {
      */
     public void parseFile(String file, String stationFilter) {
         this.adjencyList.clear();
-        //this.stations=new HashMap<>();
+        //this.stations.clear();
         System.out.println(file);
         aPiedCounter=0;
-        //System.out.println("avant parse Nombre de stations: " + stations.size());
+        finder.mergecount=0;
 
         System.out.println("parse file");
         
@@ -222,7 +222,8 @@ public class Itinerary {
                 parseLine(l, stationFilter);
             }
         }
-        System.out.println("Nombre de stations: " + stations.size());
+        System.out.println("Nombre de stations: " + this.stations.size());
+        System.out.println("nombre de liste adgency liste "+this.adjencyList.size());
         System.out.println("Nombre de merges: " + finder.mergecount);
 
         addPedestrianConnections(PEDESTRIAN_RANGE_KM, PEDESTRIAN_SPEED_KMH);
