@@ -12,7 +12,6 @@ import javax.swing.SwingUtilities;
 import fr.u_paris.gla.tuktuk.idfm.IDFAddressManager;
 import fr.u_paris.gla.tuktuk.idfm.IDFMNetworkExtractor;
 import fr.u_paris.gla.tuktuk.idfm.Itinerary;
-import fr.u_paris.gla.tuktuk.idfm.OpenRouteService;
 import fr.u_paris.gla.tuktuk.idfm.StopEntry;
 import fr.u_paris.gla.tuktuk.mvc.Controller;
 import fr.u_paris.gla.tuktuk.mvc.Model;
@@ -21,9 +20,8 @@ import fr.u_paris.gla.tuktuk.mvc.ViewImpl;
 import fr.u_paris.gla.tuktuk.utils.GPS;
 
 /**
- * Simple application model.
+ * Main class of the application.
  *
- * @author Emmanuel Bigeon
  */
 public class App {
     /**
@@ -45,10 +43,6 @@ public class App {
                 }
                 if ("--gui".equals(string)) { //$NON-NLS-1$
                     showGui();
-                }
-                if ("--term".equals(string)) {
-                    runTerminal();
-                    return;
                 }
                 if ("--term".equals(string)) {
                     runTerminal();
@@ -131,18 +125,13 @@ public class App {
                 System.out.println("Coordonnées de départ : " + startCoords[0] + ", " + startCoords[1]);
                 System.out.println("Coordonnées d'arrivée : " + endCoords[0] + ", " + endCoords[1]);
 
-                StopEntry startStop = OpenRouteService.findNearestStop(stops, startCoords[0], startCoords[1]);
-                StopEntry endStop = OpenRouteService.findNearestStop(stops, endCoords[0], endCoords[1]);
-
-                System.out.println("Arrêt proche du départ : " + startStop.lname + " (" + startStop.latitude + ", "
-                        + startStop.longitude + ")");
-                System.out.println("Arrêt proche de l'arrivée : " + endStop.lname + " (" + endStop.latitude + ", "
-                        + endStop.longitude + ")");
+                StopEntry startStop = itinerary.addTemporaryStop(startCoords[0], startCoords[1], startAddress);
+                StopEntry endStop = itinerary.addTemporaryStop(endCoords[0], endCoords[1], destinationAddress);
 
                 double walkingDistance = GPS.distance(
                         startCoords[0], startCoords[1],
                         endCoords[0], endCoords[1]);
-                System.out.printf("Distance à pied directe entre les adresses : %.2f km\n", walkingDistance);
+                System.out.printf("Distance brute entre les adresses : %.2f km\n", walkingDistance);
 
                 double distanceToNearestStart = GPS.distance(
                         startCoords[0], startCoords[1],
@@ -168,7 +157,8 @@ public class App {
                 }
 
                 System.out.println("\nCalcul de l'itinéraire avec les transports...");
-                itinerary.printItinerary(startStop, endStop);
+                List<Itinerary.PathState> path = itinerary.findTopKDistinctPaths(startStop, endStop, 5);
+                itinerary.printAllItineraries(path);
 
             } catch (Exception e) {
                 System.err.println("Erreur lors du traitement de la requête : " + e.getMessage());

@@ -1,11 +1,12 @@
-package fr.u_paris.gla.tuktuk.idfm;
+package fr.u_paris.gla.tuktuk.io;
 
 public class AddressFormatter {
 
     /**
-     *  
-     * @param inputAddress
-     * @return address formated for the research in the csv file
+     * Formatte une adresse en séparant le numéro et la rue par une virgule.
+     *
+     * @param inputAddress l'adresse à formater
+     * @return l'adresse formatée
      */
     public static String formatAddress(String inputAddress) {
 
@@ -13,21 +14,19 @@ public class AddressFormatter {
         // Divise adresse en mots
         String[] parts = inputAddress.split("\\s+");
 
-        if (parts.length < 2){
+        if (parts.length < 2) {
             return inputAddress;
         }
         String number = "";
         String street = "";
 
         if (parts[0].matches("\\d+[a-zA-Z]?")) {
-            number = parts[0]; // First : number
-            street = String.join(" ", java.util.Arrays.copyOfRange(parts, 1, parts.length)); // select after the number
+            number = parts[0];
+            street = String.join(" ", java.util.Arrays.copyOfRange(parts, 1, parts.length));
         } else {
-            //if not number => street
+            // Sinon adresse sans numéro
             street = String.join(" ", parts);
         }
-
-        // Formatte with ,
         return (number.isEmpty() ? "" : number + ",") + street;
     }
 }

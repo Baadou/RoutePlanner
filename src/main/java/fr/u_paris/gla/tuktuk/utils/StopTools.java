@@ -24,4 +24,6 @@ public class StopTools {
     public static double computeDistance(StopEntry a, StopEntry b) {
         return GPS.distance(a.latitude, a.longitude, b.latitude, b.longitude);
     }
+    
+    
 }

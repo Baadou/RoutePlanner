@@ -21,17 +21,28 @@ import com.opencsv.ICSVWriter;
 import com.opencsv.exceptions.CsvValidationException;
 
 /**
- * A CSV tool class.
+ * Outils pour la lecture et l'écriture de fichiers CSV.
+ * Classe utilitaire ne pouvant pas être instanciée.
  * 
- * @author Emmanuel Bigeon
  */
 public final class CSVTools {
 
-    /** Hidden constructor of tool class */
+    /**
+     * Constructeur privé pour classe utilitaire.
+     */
     private CSVTools() {
-        // Tool class
+        // Classe utilitaire
     }
 
+    /**
+     * Lit un fichier CSV accessible via une URL et transmet chaque ligne
+     * (après entête) à un consommateur.
+     *
+     * @param url                 l'URL du fichier CSV à lire
+     * @param contentLineConsumer consommateur qui traite chaque ligne lue
+     * @throws IOException        en cas d'erreur d'entrée/sortie lors de la lecture
+     * @throws URISyntaxException si l'URL fournie n'est pas une URI valide
+     */
     public static void readCSVFromURL(String url, Consumer<String[]> contentLineConsumer)
             throws IOException, URISyntaxException {
         ICSVParser parser = new CSVParserBuilder().withSeparator(';').build();
@@ -41,17 +52,26 @@ public final class CSVTools {
             CSVReaderBuilder csvBuilder = new CSVReaderBuilder(reader)
                     .withCSVParser(parser);
             try (CSVReader csv = csvBuilder.build()) {
-                String[] line = csv.readNextSilently(); // Eliminate header
+                String[] line = csv.readNextSilently(); // élimine l'entête
                 while (csv.peek() != null) {
                     line = csv.readNext();
                     contentLineConsumer.accept(line);
                 }
             }
         } catch (CsvValidationException e) {
-            throw new IOException("Invalid csv file", e); //$NON-NLS-1$
+            throw new IOException("Fichier CSV invalide", e);
         }
     }
 
+    /**
+     * Écrit un flux de lignes CSV dans un fichier local en respectant le
+     * séparateur ';'.
+     *
+     * @param filename            chemin du fichier de sortie
+     * @param contentLineConsumer flux de tableaux de chaînes représentant
+     *                            chacune une ligne CSV à écrire
+     * @throws IOException en cas d'erreur d'écriture dans le fichier
+     */
     public static void writeCSVToFile(String filename,
             Stream<String[]> contentLineConsumer) throws IOException {
         try (FileWriter writer = new FileWriter(filename, StandardCharsets.UTF_8)) {

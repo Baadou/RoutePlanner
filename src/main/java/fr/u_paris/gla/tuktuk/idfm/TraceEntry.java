@@ -1,71 +1,112 @@
-/**
- * 
- */
 package fr.u_paris.gla.tuktuk.idfm;
 
-import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map.Entry;
 
 /**
- * Representation of a transport line
+ * Représente une ligne de transport.
+ * 
+ * Contient le nom de la ligne, son type, sa couleur, ainsi que la liste des
+ * chemins (Path) associés et leurs terminus.
  * 
  * @author Emmanuel Bigeon
  */
 public final class TraceEntry {
+
+    /**
+     * Nom de la ligne (ex : "1", "A", "T2").
+     */
     public final String lname;
-    private List<List<StopEntry>> paths = new ArrayList<>();
+
+    /**
+     * Liste des chemins possibles pour cette ligne.
+     */
+    private List<Path> paths = new ArrayList<>();
+
+    /**
+     * Ensemble des stations de terminus pour cette ligne.
+     */
+    private HashSet<StopEntry> terminus = new HashSet<>();
+
+    /**
+     * Type de la ligne (BUS, METRO, etc.) avec ses propriétés associées :
+     * fréquence, horaire du premier et dernier passage, vitesse maximale.
+     */
     public final TraceType type;
 
     /**
-     * Create a transport line.
-     * 
-     * @param lname the name of the line
+     * Couleur associée à la ligne (code hexadécimal ou nom de couleur).
      */
-    public TraceEntry(String lname, String type) {
-        super();
-        this.lname = lname;
-        this.type = convertoTraceType(type, lname);
+    public final String color;
 
-    }
+    /**
+     * Heure du dernier passage attribué, utilisée pour générer les horaires.
+     */
+    private LocalTime lastAssignedTime;
 
+    /**
+     * Enumération des types de ligne disponibles.
+     * 
+     * Chaque type définit :
+     * - la fréquence de passage en minutes,
+     * - l'heure du premier passage,
+     * - l'heure du dernier passage,
+     * - la vitesse maximale en km/h.
+     */
     public enum TraceType {
 
-        BUS(10, LocalDateTime.of(LocalDate.now(), LocalTime.of(5, 45)),
-                LocalDateTime.of(LocalDate.now().plusDays(1), LocalTime.of(00, 45)), 40, 0.8),
-        METRO(5, LocalDateTime.of(LocalDate.now(), LocalTime.of(5, 30)),
-                LocalDateTime.of(LocalDate.now().plusDays(1), LocalTime.of(1, 15)), 70, 1.0),
-        TRAM(10, LocalDateTime.of(LocalDate.now(), LocalTime.of(5, 00)),
-                LocalDateTime.of(LocalDate.now().plusDays(1), LocalTime.of(1, 0)), 50, 1.2),
-        RAIL(15, LocalDateTime.of(LocalDate.now(), LocalTime.of(4, 30)),
-                LocalDateTime.of(LocalDate.now().plusDays(1), LocalTime.of(1, 15)), 120, 1.0),
-        FUNICULAR(20, LocalDateTime.of(LocalDate.now(), LocalTime.of(8, 00)),
-                LocalDateTime.of(LocalDate.now(), LocalTime.of(22, 00)), 30, 0.5),
-        NOCTILIEN(15, LocalDateTime.of(LocalDate.now(), LocalTime.of(00, 30)),
-                LocalDateTime.of(LocalDate.now(), LocalTime.of(05, 30)), 80, 1.2);
-        ;
+        BUS(10, LocalTime.of(5, 45), LocalTime.of(0, 45), 10),
+        METRO(5, LocalTime.of(5, 30), LocalTime.of(1, 15), 30),
+        TRAM(10, LocalTime.of(5, 0), LocalTime.of(1, 0), 25),
+        RAIL(15, LocalTime.of(4, 30), LocalTime.of(1, 15), 60),
+        FUNICULAR(20, LocalTime.of(8, 0), LocalTime.of(22, 0), 8),
+        NOCTILIEN(15, LocalTime.of(0, 30), LocalTime.of(5, 30), 10);
 
+        /**
+         * Fréquence de passage en minutes.
+         */
         public final int frequence;
-        public final LocalDateTime firstpassing;
-        public final LocalDateTime lastPassing;
-        /* speed in km/h */
+
+        /**
+         * Horaire du premier passage.
+         */
+        public final LocalTime firstpassing;
+
+        /**
+         * Horaire du dernier passage.
+         */
+        public final LocalTime lastPassing;
+
+        /**
+         * Vitesse maximale en km/h.
+         */
         public final int max_speed;
-        public final double acceleration;
 
-        private TraceType(int frequence, LocalDateTime d, LocalDateTime e, int speed, double acc) {
-
+        /**
+         * Constructeur interne de l'énumération TraceType.
+         * 
+         * @param frequence    fréquence de passage en minutes
+         * @param firstpassing heure du premier passage
+         * @param lastPassing  heure du dernier passage
+         * @param speed        vitesse maximale en km/h
+         */
+        private TraceType(int frequence, LocalTime firstpassing, LocalTime lastPassing, int speed) {
             this.frequence = frequence;
-            this.firstpassing = d;
-            this.lastPassing = e;
-            max_speed = speed;
-            acceleration = acc;
-
+            this.firstpassing = firstpassing;
+            this.lastPassing = lastPassing;
+            this.max_speed = speed;
         }
 
+        /**
+         * Retourne le nom du type de ligne tel que reconnu dans le réseau.
+         * 
+         * @return chaîne descriptive du type
+         */
+        @Override
         public String toString() {
-
             switch (this) {
                 case BUS:
                     return "BUS";
@@ -79,110 +120,173 @@ public final class TraceEntry {
                     return "Noctilien";
                 default:
                     return "Metro";
-
             }
-
         }
-
-    }
-
-    private TraceType convertoTraceType(String type, String lname) {
-
-        switch (type) {
-            case "Bus":
-                if (lname.length() >= 2 &&
-                        lname.toUpperCase().charAt(0) == 'N' &&
-                        Character.isDigit(lname.toUpperCase().charAt(1))) {
-                    return TraceType.NOCTILIEN;
-                }
-                return TraceType.BUS;
-
-            case "Tram":
-                return TraceType.TRAM;
-            case "Rail":
-                return TraceType.RAIL;
-            case "Funicular":
-                return TraceType.FUNICULAR;
-            default:
-                return TraceType.METRO;
-
-        }
-
-    }
-
-    public void cleanPaths() {
-        for (int i = 0; i < paths.size(); i++) {
-            List<StopEntry> originalPath = paths.get(i);
-            List<StopEntry> cleanedPath = new ArrayList<>();
-
-            StopEntry last = null;
-            for (StopEntry s : originalPath) {
-                if (s != last) {
-                    cleanedPath.add(s);
-                } else {
-                    System.out.println("[CLEAN] doublon consécutif supprimé dans path " + i + " : " + s.lname);
-                }
-                last = s;
-            }
-
-            paths.set(i, cleanedPath);
-        }
-    }
-
-    // FIXME list of lists are bad practice in direct access...
-    /** @return the list of paths */
-
-    /*
-     * public StopEntry[][] getPaths() {
-     * return paths.stream()
-     * .map(path->path.toArray(new StopEntry[path.size()]))
-     * .collect(Collectors.toList());
-     * 
-     * 
-     * }
-     */
-
-    public List<List<StopEntry>> getPaths() {
-        return new ArrayList<>(paths);
-
-    }
-
-    public void addPath(List<StopEntry> path) {
-        paths.add(new ArrayList<>(path));
     }
 
     /**
-     * @param void
-     *             All terminus stop will fill with first passing time
-     *             need to be called before use traceEntry
+     * Construit une nouvelle TraceEntry.
+     * 
+     * @param lname nom de la ligne
+     * @param type  chaîne indiquant le type de transport ("bus", "tram", etc.)
+     * @param color couleur de la ligne
      */
+    public TraceEntry(String lname, String type, String color) {
+        super();
+        this.lname = lname;
+        this.type = convertoTraceType(type, lname);
+        this.color = color;
+        this.lastAssignedTime = this.type.firstpassing;
+    }
 
-    public void fillHoraire() {
-        for (int i = 0; i < paths.size(); i++) {
-            List<StopEntry> l = paths.get(i);
-            l.get(0).setTime(type.firstpassing.plusMinutes(i * 60), type.lastPassing, type.frequence);
-            l.get(0).setTrace(this);
-            for (int j = 1; j < l.size(); j++) {
-                StopEntry current = l.get(j);
-                StopEntry previous = l.get(j - 1);
-                if (current != previous) {
-                    current.setPrec(previous);
-                } else {
-                    System.out.println("[DEBUG] Boucle directe dans path " + i + " : " + current.lname);
+    /**
+     * Convertit une chaîne de type en TraceType.
+     * 
+     * Gère également les noctiliens (lignes commençant par 'N' suivi d'un chiffre).
+     * 
+     * @param type  chaîne de type (par exemple "bus", "tram", "rail", "funicular")
+     * @param lname nom de la ligne pour détecter les "Noctilien"
+     * @return TraceType correspondant
+     */
+    private TraceType convertoTraceType(String type, String lname) {
+        switch (type.toLowerCase()) {
+            case "bus":
+                if (lname.length() >= 2 &&
+                        Character.toUpperCase(lname.charAt(0)) == 'N' &&
+                        Character.isDigit(lname.charAt(1))) {
+                    return TraceType.NOCTILIEN;
                 }
-                current.setTrace(this);
-
-            }
-
+                return TraceType.BUS;
+            case "tram":
+                return TraceType.TRAM;
+            case "rail":
+                return TraceType.RAIL;
+            case "funicular":
+                return TraceType.FUNICULAR;
+            default:
+                return TraceType.METRO;
         }
     }
 
-    public LocalDateTime lastPassing() {
-        return this.type.lastPassing;
+    /**
+     * Supprime les doublons consécutifs dans chacun des chemins de la ligne.
+     */
+    public void cleanPaths() {
+        for (Path p : paths) {
+            p.clean();
+        }
     }
 
-    public String getTypeTrace() {
-        return this.type.toString();
+    /**
+     * Retourne la liste des chemins configurés pour cette ligne.
+     * 
+     * @return nouvelle liste de Path
+     */
+    public List<Path> getPaths() {
+        return new ArrayList<>(paths);
     }
 
+    /**
+     * Ajoute un chemin défini par une liste de StopEntry.
+     * 
+     * @param path liste de StopEntry formant le chemin
+     */
+    public void addPath(List<StopEntry> path) {
+        Path p = new Path(new ArrayList<>(path));
+        paths.add(p);
+        ajouteTerminus(path.get(0));
+    }
+
+    /**
+     * Ajoute un chemin déjà instancié.
+     * 
+     * @param path instance de Path à ajouter
+     */
+    public void addPath(Path path) {
+        paths.add(path);
+        ajouteTerminus(path.getStop(0));
+    }
+
+    /**
+     * Enregistre un terminus (arrêt de départ) de la ligne.
+     * 
+     * @param terminus arrêt de départ d'un chemin
+     */
+    public void ajouteTerminus(StopEntry terminus) {
+        this.terminus.add(terminus);
+    }
+
+    /**
+     * Détermine toutes les bifurcations pour chaque chemin de la ligne.
+     */
+    public void setAllBifucation() {
+        for (Path p : paths) {
+            p.setBiffucation(this);
+        }
+    }
+
+    /**
+     * Génère les horaires de passage pour chaque chemin de la ligne.
+     * 
+     * Réinitialise lastAssignedTime si on dépasse le créneau valide.
+     */
+    public void fillHoraire() {
+        for (Path path : paths) {
+            if (isNotValidTimeRange(lastAssignedTime.plusSeconds(path.getTotalTraveledTime(type).getSeconds()),
+                    type.firstpassing, type.lastPassing)) {
+                this.lastAssignedTime = type.firstpassing;
+            }
+            path.setTime(lastAssignedTime);
+            this.lastAssignedTime = this.lastAssignedTime.plusMinutes(this.type.frequence);
+        }
+    }
+
+    /**
+     * Vérifie si un horaire est hors de l'intervalle [firstPassing, lastPassing].
+     * 
+     * Gère les intervalles traversant minuit.
+     * 
+     * @param current      heure à tester
+     * @param firstPassing heure de début de service
+     * @param lastPassing  heure de fin de service
+     * @return true si hors service, false sinon
+     */
+    public static boolean isNotValidTimeRange(LocalTime current, LocalTime firstPassing, LocalTime lastPassing) {
+        if (firstPassing.isBefore(lastPassing)) {
+            return current.isBefore(firstPassing) || current.isAfter(lastPassing);
+        } else {
+            return current.isAfter(lastPassing) && current.isBefore(firstPassing);
+        }
+    }
+
+    /**
+     * Retourne le type de la ligne.
+     * 
+     * @return TraceType de cette ligne
+     */
+    public TraceType getType() {
+        return this.type;
+    }
+
+    /**
+     * Récupère le chemin associé aux indices de bifurcation fournis, à partir
+     * d'un terminus donné.
+     * 
+     * Parcourt récursivement les bifurcations selon la liste d'indices.
+     * 
+     * @param l        liste d'indices de bifurcation (1-based)
+     * @param terminus arrêt de départ pour la recherche
+     * @return Path correspondant ou null si introuvable
+     */
+    public Path getPathWithBifurcationIndices(List<Integer> l, StopEntry terminus) {
+        Entry<StopEntry, Path> resul = null;
+        for (Integer indice : l) {
+            if (resul == null) {
+                resul = terminus.getPathEntry(indice, this);
+            } else {
+                resul = resul.getKey().getPathEntry(indice, this);
+            }
+        }
+        return resul.getValue();
+    }
 }

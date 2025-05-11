@@ -1,41 +1,45 @@
-/**
- * 
- */
 package fr.u_paris.gla.tuktuk.idfm;
 
 import java.text.MessageFormat;
+import java.util.AbstractMap;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Map.Entry;
 import java.util.Objects;
-import java.time.LocalDateTime;
-
-import fr.u_paris.gla.tuktuk.io.NetworkFormat;
-import fr.u_paris.gla.tuktuk.utils.GPS;
 
 /**
- * A transport stop data.
+ * Représente une station de transport.
  * 
- * @author Emmanuel Bigeon
+ * Contient le nom de la station, ses coordonnées géographiques et
+ * les bifurcations vers les arrêts suivants pour chaque trace.
+ * 
  */
 public class StopEntry implements Comparable<StopEntry> {
+    /**
+     * Nom de la station.
+     */
     public final String lname;
+    /**
+     * Longitude de la station.
+     */
     public final double longitude;
+    /**
+     * Latitude de la station.
+     */
     public final double latitude;
-
-    private LocalDateTime departTime = null;
-    private LocalDateTime firsTime = null;
-    private LocalDateTime finDateTime = null;
-
-    private StopEntry precStop = null;
-
-    private int frequence = 0;
-
-    private TraceEntry trace;
+    /**
+     * Map reliant chaque trace à la liste des paires (arrêt suivant, chemin).
+     */
+    private Map<TraceEntry, List<Entry<StopEntry, Path>>> nextstops = new HashMap<>();
 
     /**
-     * Create the stop
+     * Crée une nouvelle instance de StopEntry.
      * 
-     * @param lname
-     * @param longitude
-     * @param latitude
+     * @param lname     nom de la station
+     * @param latitude  latitude de la station
+     * @param longitude longitude de la station
      */
     public StopEntry(String lname, double latitude, double longitude) {
         super();
@@ -44,20 +48,37 @@ public class StopEntry implements Comparable<StopEntry> {
         this.latitude = latitude;
     }
 
+    /**
+     * Copie une instance de StopEntry.
+     * 
+     * @param stop instance à copier
+     */
     public StopEntry(StopEntry stop) {
         super();
         this.lname = stop.lname;
         this.latitude = stop.latitude;
         this.longitude = stop.longitude;
-
     }
 
+    /**
+     * Retourne une représentation textuelle de la station sous la forme :
+     * "nom [latitude, longitude]".
+     * 
+     * @return chaîne représentant la station
+     */
     @Override
     public String toString() {
         return MessageFormat.format("{0} [{1}, {2}]", this.lname, this.latitude, //$NON-NLS-1$
                 this.longitude);
     }
 
+    /**
+     * Compare cette station à une autre selon latitude, longitude puis nom.
+     * 
+     * @param o autre {@link StopEntry} à comparer
+     * @return un entier négatif, zéro ou positif si cette instance est
+     *         respectivement avant, égale ou après l'autre instance
+     */
     @Override
     public int compareTo(StopEntry o) {
         if (latitude < o.latitude) {
@@ -75,11 +96,22 @@ public class StopEntry implements Comparable<StopEntry> {
         return lname.compareTo(o.lname);
     }
 
+    /**
+     * Calcule le code de hachage de la station.
+     * 
+     * @return code de hachage basé sur le nom et les coordonnées
+     */
     @Override
     public int hashCode() {
         return Objects.hash(latitude, lname, longitude);
     }
 
+    /**
+     * Vérifie l'égalité entre cette station et un autre objet.
+     * 
+     * @param obj objet à comparer
+     * @return true si l'objet est une station équivalente, false sinon
+     */
     @Override
     public boolean equals(Object obj) {
         if (this == obj)
@@ -95,62 +127,47 @@ public class StopEntry implements Comparable<StopEntry> {
                         .doubleToLongBits(other.longitude);
     }
 
-    public void setTime(LocalDateTime t, LocalDateTime end, int freq) {
-        this.frequence = freq;
-        firsTime = t;
-        departTime = t;
-        finDateTime = end;
-    }
-
-    private static LocalDateTime calculArrivedTime(double latitude1, double longitude1,
-            double latitude2, double longitude2, LocalDateTime precDepartDateTime,
-            int speed, double acceleration, TraceEntry trace) {
-
-        double distance = GPS.distance(latitude1, longitude1, latitude2, longitude2);
-        long duration = NetworkFormat.estimateTravelSeconds(distance, trace.getTypeTrace());
-        return precDepartDateTime.plusSeconds(duration);
-
-    }
-
-    public LocalDateTime getTime() {
-        if (precStop == null) {
-            int i = 1;
-            while (departTime.isBefore(LocalDateTime.now())) {
-                i = i * 2;
-                departTime = departTime.plusMinutes(frequence * i);
-                if (departTime.isBefore(this.finDateTime)) {
-                    departTime = firsTime.plusDays(1);
-                    break;
-                }
-
-            }
-        } else {
-
-            if (departTime == null || departTime.isBefore(LocalDateTime.now())) {
-
-                LocalDateTime starttime = precStop.getTime();
-                departTime = calculArrivedTime(precStop.latitude, precStop.longitude, latitude, longitude, starttime,
-                        trace.type.max_speed, trace.type.acceleration, trace);
-            }
-
-        }
-
-        return departTime;
-
+    /**
+     * Ajoute un arrêt suivant pour une trace donnée.
+     * 
+     * @param s arrêt suivant
+     * @param p chemin menant à cet arrêt
+     * @param t trace associée à la bifurcation
+     */
+    public void setNextStop(StopEntry s, Path p, TraceEntry t) {
+        this.nextstops.computeIfAbsent(t, key -> new ArrayList<>()).add(new AbstractMap.SimpleEntry<>(s, p));
     }
 
     /**
-     * @par
+     * Récupère la paire (arrêt suivant, chemin) correspondant à une bifurcation
+     * donnée pour une trace.
+     * 
+     * Si l'indice fourni est supérieur au nombre d'entrées :
+     * - s'il n'y a qu'une entrée, on effectue une recherche récursive sur cette
+     * entrée ;
+     * - sinon, renvoie null.
+     * 
+     * @param indiceBuffurcation numéro de la bifurcation (1-based)
+     * @param t                  trace pour laquelle on recherche la bifurcation
+     * @return paire (arrêt suivant, chemin) ou null si introuvable
      */
+    public Entry<StopEntry, Path> getPathEntry(int indiceBuffurcation, TraceEntry t) {
+        List<Entry<StopEntry, Path>> entries = nextstops.get(t);
+        if (entries == null)
+            return null;
 
-    public void setPrec(StopEntry prec) {
-        if (prec == this) {
-            throw new IllegalArgumentException("Un Stop ne peut pas être son propre précédent");
+        int index = indiceBuffurcation - 1; // ajustement en base 0
+        System.out.println("taille entry " + entries.size());
+        System.out.println("indicebuff " + indiceBuffurcation);
+        if (indiceBuffurcation > entries.size()) {
+            if (entries.size() == 1) {
+                StopEntry nextStop = entries.get(0).getKey();
+                System.out.println("dans nextstop " + nextStop);
+                return nextStop.getPathEntry(indiceBuffurcation, t);
+            } else {
+                return null;
+            }
         }
-        this.precStop = prec;
-    }
-
-    public void setTrace(TraceEntry trace) {
-        this.trace = trace;
+        return entries.get(index);
     }
 }
