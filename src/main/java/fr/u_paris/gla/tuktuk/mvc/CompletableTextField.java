@@ -22,9 +22,19 @@ import javax.swing.event.AncestorListener;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
+/**
+ * Champ de texte avec complétion automatique.
+ * Affiche une liste de suggestions dans une fenêtre popup sous le champ
+ * lors de la saisie et gère les interactions de sélection.
+ */
 final class CompletableTextField extends JTextField {
     private final JWindow popup;
 
+    /**
+     * Initialise le champ de texte et configure le popup de complétion.
+     * Le popup est positionné automatiquement sous le champ et s'affiche
+     * lorsque le champ reçoit le focus.
+     */
     CompletableTextField() {
         super(50);
         this.setMaximumSize(this.getPreferredSize());
@@ -81,6 +91,13 @@ final class CompletableTextField extends JTextField {
         });
     }
 
+    /**
+     * Met à jour la liste des suggestions affichées dans le popup.
+     * Chaque suggestion peut afficher un libellé et, si présent,
+     * un type de transport et un numéro de ligne.
+     *
+     * @param completions liste des suggestions à afficher
+     */
     public void setCompletions(List<Suggestion> completions) {
         var textfield = this;
         Container container = popup.getContentPane();
@@ -130,6 +147,13 @@ final class CompletableTextField extends JTextField {
         container.setVisible(true);
     }
 
+    /**
+     * Définit une action à exécuter à chaque modification du texte.
+     * Appelle la fonction callback avec le contenu actuel du champ.
+     * Le popup est masqué si le texte est vide, sinon il reste visible.
+     *
+     * @param callback fonction à appeler avec le texte saisi
+     */
     public void onModified(Consumer<String> callback) {
         var textfield = this;
         getDocument().addDocumentListener(new DocumentListener() {

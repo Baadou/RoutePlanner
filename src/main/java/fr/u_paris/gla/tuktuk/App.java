@@ -20,9 +20,8 @@ import fr.u_paris.gla.tuktuk.mvc.ViewImpl;
 import fr.u_paris.gla.tuktuk.utils.GPS;
 
 /**
- * Simple application model.
+ * Main class of the application.
  *
- * @author Emmanuel Bigeon
  */
 public class App {
     /**
